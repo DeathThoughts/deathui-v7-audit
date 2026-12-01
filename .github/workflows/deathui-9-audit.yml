@@ -8,62 +8,34 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
-  build:
+  audit:
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - name: Install image tools
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46767158182
+          name: DeathUI9-A556E-BYI4-test-images
+          path: images
+      - name: Verify the shipped Privacy Display flag
         shell: bash
         run: |
           sudo apt-get update
-          sudo apt-get install -y lz4 liblz4-1 liblzma5 libdeflate0 libselinux1 libuuid1 libzstd1
+          sudo apt-get install -y liblz4-1 liblzma5 libdeflate0 libselinux1 libuuid1 libzstd1
           curl -fLsS --retry 3 https://deb.debian.org/debian/pool/main/e/erofs-utils/erofs-utils_1.8.6-1_amd64.deb -o "$RUNNER_TEMP/erofs.deb"
           dpkg-deb -x "$RUNNER_TEMP/erofs.deb" "$RUNNER_TEMP/erofs"
-          "$RUNNER_TEMP/erofs/usr/bin/mkfs.erofs" -V
-      - name: Download and verify inputs
-        shell: bash
-        run: |
-          mkdir -p d9
-          release=https://github.com/DeathThoughts/deathui-v7-audit/releases/download/v7
-          apex=A556E-BYI4-com.android.vndk.v34.apex
-          for attempt in $(seq 1 40); do
-            if curl -fLsS --max-time 120 "$release/$apex" -o "d9/$apex"; then
-              break
-            fi
-            sleep 30
-          done
-          printf '%s  %s\n' a918c3bac8584b71062712ea0c6cfc55a744ca579a8f46baf48cb73b4fab8b37 "d9/$apex" | sha256sum -c
-          curl -fLsS --retry 3 'https://api.github.com/repos/DeathThoughts/deathui-v7-audit/releases/465075636/assets?per_page=100' -o d9/assets.json
+          (cd images && sha256sum -c SHA256SUMS)
+          "$RUNNER_TEMP/erofs/usr/bin/dump.erofs" --cat --path=/system/etc/floating_feature.xml images/system.img > floating_feature.xml
           python3 - <<'PY'
-          import concurrent.futures, hashlib, json, pathlib, subprocess
-          by_name = {a['name']: a for a in json.load(open('d9/assets.json')) if a['state'] == 'uploaded'}
-          def download(index):
-              name = f'super.img.zip.{index:03d}'
-              asset = by_name[name]
-              path = pathlib.Path('d9') / name
-              subprocess.run(['curl', '-fLsS', '--retry', '3', '--max-time', '420',
-                              '-o', path, asset['browser_download_url']], check=True)
-              with path.open('rb') as source:
-                  digest = hashlib.file_digest(source, 'sha256').hexdigest()
-              if asset['digest'] != 'sha256:' + digest or asset['size'] != path.stat().st_size:
-                  raise ValueError(name)
-          with concurrent.futures.ThreadPoolExecutor(6) as pool:
-              list(pool.map(download, range(1, 7)))
+          import xml.etree.ElementTree as ET
+          root = ET.parse('floating_feature.xml').getroot()
+          for name in ('LCD_CONFIG_PRIVACY_DISPLAY', 'LCD_CONFIG_AOD_FULLSCREEN',
+                       'LCD_CONFIG_AOD_BRIGHTNESS_ANIMATION', 'BIOAUTH_CONFIG_FINGERPRINT_FEATURES'):
+              key = 'SEC_FLOATING_FEATURE_' + name
+              values = [(node.text or '').strip() for node in root.iter(key)]
+              print(f'{key} = {values if values else "absent"}')
           PY
-      - name: Inspect fingerprint, AOD and AI
-        shell: bash
-        run: |
-          tools="$RUNNER_TEMP/erofs/usr/bin"
-          python3 tools/extract-donor.py
-          curl -fLsS --retry 3 'https://github.com/DeathThoughts/deathui-v7-audit/releases/download/v7/A556E-BYI4-vendor.img' -o d9/vendor.img
-          printf '%s  %s\n' 77808534a62c6a8cf743569bbc3b1bca697c0124c3264d8f7bee82246c16a96d d9/vendor.img | sha256sum -c
-          "$tools/dump.erofs" --cat --path=/system/etc/floating_feature.xml d9/system.img |
-            grep -Ei 'BIOPARAM|FINGERPRINT|FOD|PRIVACY_DISPLAY|AOD|GENAI|AI_AGENT|AI_VERSION|AI_FEATURE|LIVE.?BLUR'
-          "$tools/dump.erofs" --cat --path=/build.prop d9/vendor.img |
-            grep -Ei 'fingerprint|udfps|fod'
-          "$tools/dump.erofs" --ls --path=/apex d9/vendor.img | grep -i 'fingerprint'
-          "$tools/dump.erofs" --ls --path=/etc/vintf/manifest d9/vendor.img | grep -i 'fingerprint' || true
-          "$tools/dump.erofs" --ls --path=/system/priv-app d9/system.img | grep -Ei 'AOD|GalaxyAI|Gallery|Wallpaper' || true
