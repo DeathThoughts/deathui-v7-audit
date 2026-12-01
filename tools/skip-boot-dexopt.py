@@ -5,7 +5,7 @@ import re
 import subprocess
 from pathlib import Path
 
-BOOT_REASONS = (b"first-boot", b"boot-after-ota", b"boot-after-mainline-update")
+BOOT_REASONS = (b"first-boot", b"post-boot", b"boot-after-ota", b"boot-after-mainline-update")
 PROPERTIES = {b"pm.dexopt." + reason for reason in BOOT_REASONS}
 EXTENT = re.compile(r"^\s*\d+:\s+(\d+)\.\.\s*(\d+)\s*\|\s*\d+\s*:\s*(\d+)\.\.\s*(\d+)", re.M)
 
