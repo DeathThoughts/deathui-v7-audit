@@ -1,0 +1,80 @@
+name: DeathUI 9 BYI4 test images
+
+on:
+  push:
+    branches: [deathui-9]
+    paths: [.github/workflows/deathui-9.yml, 'tools/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install image tools
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lz4 liblz4-1 liblzma5 libdeflate0 libselinux1 libuuid1 libzstd1
+          curl -fLsS --retry 3 https://deb.debian.org/debian/pool/main/e/erofs-utils/erofs-utils_1.8.6-1_amd64.deb -o "$RUNNER_TEMP/erofs.deb"
+          dpkg-deb -x "$RUNNER_TEMP/erofs.deb" "$RUNNER_TEMP/erofs"
+          "$RUNNER_TEMP/erofs/usr/bin/mkfs.erofs" -V
+      - name: Download and verify inputs
+        shell: bash
+        run: |
+          mkdir -p d9
+          release=https://github.com/DeathThoughts/deathui-v7-audit/releases/download/v7
+          apex=A556E-BYI4-com.android.vndk.v34.apex
+          for attempt in $(seq 1 40); do
+            if curl -fLsS --max-time 120 "$release/$apex" -o "d9/$apex"; then
+              break
+            fi
+            sleep 30
+          done
+          printf '%s  %s\n' a918c3bac8584b71062712ea0c6cfc55a744ca579a8f46baf48cb73b4fab8b37 "d9/$apex" | sha256sum -c
+          curl -fLsS --retry 3 'https://api.github.com/repos/DeathThoughts/deathui-v7-audit/releases/465075636/assets?per_page=100' -o d9/assets.json
+          python3 - <<'PY'
+          import concurrent.futures, hashlib, json, pathlib, subprocess
+          by_name = {a['name']: a for a in json.load(open('d9/assets.json')) if a['state'] == 'uploaded'}
+          def download(index):
+              name = f'super.img.zip.{index:03d}'
+              asset = by_name[name]
+              path = pathlib.Path('d9') / name
+              subprocess.run(['curl', '-fLsS', '--retry', '3', '--max-time', '420',
+                              '-o', path, asset['browser_download_url']], check=True)
+              with path.open('rb') as source:
+                  digest = hashlib.file_digest(source, 'sha256').hexdigest()
+              if asset['digest'] != 'sha256:' + digest or asset['size'] != path.stat().st_size:
+                  raise ValueError(name)
+          with concurrent.futures.ThreadPoolExecutor(6) as pool:
+              list(pool.map(download, range(1, 7)))
+          PY
+      - name: Assemble images
+        shell: bash
+        run: |
+          tools="$RUNNER_TEMP/erofs/usr/bin"
+          python3 tools/extract-donor.py
+          sha256sum -c <<'EOF'
+          061f6ccc07e275e9bbbe64a72bdc249c6642f1b14b7a35f006d3465799b74dcf  d9/product.img
+          618c44d6579faee2d624ca93103984ef56156b1c41bec0f688bc85e6d4dac449  d9/system.img
+          ee65b14d154f25c72d9119b60d5b94cab022c1815a331026a418de3f0ba531a1  d9/system_ext.img
+          EOF
+          python3 tools/set-a55-device.py d9 --dump-erofs "$tools/dump.erofs"
+          mkdir dist
+          python3 tools/add-vndk34.py d9/system_ext.img d9/A556E-BYI4-com.android.vndk.v34.apex dist/system_ext.img --tools "$tools"
+          mv d9/system.img d9/product.img dist/
+          for image in dist/*.img; do "$tools/fsck.erofs" "$image"; done
+          "$tools/dump.erofs" --cat --path=/etc/build.prop dist/system_ext.img | grep -Fx 'ro.product.system_ext.device=a55x'
+          (cd dist && sha256sum *.img > SHA256SUMS)
+      - name: Publish images
+        uses: actions/upload-artifact@v7
+        with:
+          name: DeathUI9-A556E-BYI4-test-images
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
