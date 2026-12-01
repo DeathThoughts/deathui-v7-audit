@@ -61,7 +61,7 @@ jobs:
           curl -fLsS --retry 3 'https://github.com/DeathThoughts/deathui-v7-audit/releases/download/v7/A556E-BYI4-vendor.img' -o d9/vendor.img
           printf '%s  %s\n' 77808534a62c6a8cf743569bbc3b1bca697c0124c3264d8f7bee82246c16a96d d9/vendor.img | sha256sum -c
           "$tools/dump.erofs" --cat --path=/system/etc/floating_feature.xml d9/system.img |
-            grep -Ei 'BIOPARAM|FINGERPRINT|FOD|AOD|GENAI|AI_AGENT|AI_VERSION|AI_FEATURE|LIVE.?BLUR'
+            grep -Ei 'BIOPARAM|FINGERPRINT|FOD|PRIVACY_DISPLAY|AOD|GENAI|AI_AGENT|AI_VERSION|AI_FEATURE|LIVE.?BLUR'
           "$tools/dump.erofs" --cat --path=/build.prop d9/vendor.img |
             grep -Ei 'fingerprint|udfps|fod'
           "$tools/dump.erofs" --ls --path=/apex d9/vendor.img | grep -i 'fingerprint'
