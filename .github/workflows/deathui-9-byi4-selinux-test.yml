@@ -1,0 +1,63 @@
+name: DeathUI 9 A556E BYI4 SELinux mapping fix
+
+on:
+  push:
+    branches: [deathui-9]
+    paths: [.github/workflows/deathui-9-byi4-selinux-test.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46772805829
+          name: DeathUI9-A556E-BYI4-boot-skip-test
+          path: images
+      - name: Build and verify the system-only test image
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y liblz4-1 liblzma5 libdeflate0 libselinux1 libuuid1 libzstd1
+          curl -fLsS --retry 3 https://deb.debian.org/debian/pool/main/e/erofs-utils/erofs-utils_1.8.6-1_amd64.deb -o "$RUNNER_TEMP/erofs.deb"
+          dpkg-deb -x "$RUNNER_TEMP/erofs.deb" "$RUNNER_TEMP/erofs"
+          tools="$RUNNER_TEMP/erofs/usr/bin"
+          (cd images && sha256sum -c SHA256SUMS)
+          mapping=/etc/selinux/mapping/34.0.cil
+          "$tools/dump.erofs" --cat --path="$mapping" images/system_ext.img > "$RUNNER_TEMP/donor-mapping.cil"
+          printf '%s  %s\n' 434ffdfba61525e4c1c9584e275a4202e48d3fed7d8645381c0d9d89675f8784 "$RUNNER_TEMP/donor-mapping.cil" | sha256sum -c -
+          sed '/^(expandtypeattribute (kumihosync_app_data_file_34_0) true)$/d; /^(typeattributeset kumihosync_app_data_file_34_0 (kumihosync_app_data_file))$/d' \
+            "$RUNNER_TEMP/donor-mapping.cil" > "$RUNNER_TEMP/patched-mapping.cil"
+          printf '%s  %s\n' 740b542ce5070c2ceffde298f8c47099cb7db1c2f836cb83549d639cd03f75e5 "$RUNNER_TEMP/patched-mapping.cil" | sha256sum -c -
+          mkdir dist
+          python3 tools/merge-system-ext.py images/system.img images/system_ext.img dist/system.img \
+            --tools "$tools" --system-ext-mapping "$RUNNER_TEMP/patched-mapping.cil" > "$RUNNER_TEMP/repack.log" 2>&1 || {
+            tail -100 "$RUNNER_TEMP/repack.log"
+            exit 1
+          }
+          tail -12 "$RUNNER_TEMP/repack.log"
+          "$tools/dump.erofs" --cat --path="/system/system_ext$mapping" dist/system.img | cmp - "$RUNNER_TEMP/patched-mapping.cil"
+          "$tools/dump.erofs" --cat --path=/system_ext dist/system.img | grep -Fx '/system/system_ext'
+          "$tools/dump.erofs" --cat --path=/system/system_ext/apex/com.android.vndk.v34.apex dist/system.img |
+            sha256sum -c <(printf '%s  -\n' a918c3bac8584b71062712ea0c6cfc55a744ca579a8f46baf48cb73b4fab8b37)
+          "$tools/dump.erofs" --cat --path=/system/build.prop dist/system.img | grep -E 'DeathUI|pm.dexopt.first-boot=skip'
+          system_bytes=$(stat -c %s dist/system.img)
+          printf 'System image: %s bytes (BYI4 system_a: 6937096192 bytes)\n' "$system_bytes"
+          test "$system_bytes" -le 6937096192
+          "$tools/fsck.erofs" dist/system.img
+          (cd dist && sha256sum system.img > SHA256SUMS)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DeathUI9-A556E-BYI4-selinux-system-only
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
