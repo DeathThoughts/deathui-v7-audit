@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Stream two EROFS trees into one Android system image, preserving file metadata."""
 import argparse
+import io
 import os
 import re
 import stat
@@ -19,6 +20,7 @@ class Erofs:
         self.meta = int(re.search(r"inode metadata start block:\s*(\d+)", header)[1]) * block
         self.shared = int(re.search(r"shared xattr metadata start block:\s*(\d+)", header)[1]) * block
         self.links = {}
+        self.file_overrides = {}
 
     def read(self, *options):
         return subprocess.check_output([self.dump, *options, self.image])
@@ -103,6 +105,11 @@ class Erofs:
                 tar.addfile(info)
                 return
             self.links[nid] = mounted_path
+            if source_path in self.file_overrides:
+                data = self.file_overrides[source_path]
+                info.size = len(data)
+                tar.addfile(info, io.BytesIO(data))
+                return
             info.size = size
             with subprocess.Popen([self.dump, "--cat", selector, self.image],
                                   stdout=subprocess.PIPE) as stream:
@@ -123,11 +130,17 @@ def main():
     parser.add_argument("system_ext", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--tools", type=Path, required=True)
+    parser.add_argument("--system-ext-mapping", type=Path,
+                        help="Replace the contents of the system_ext 34.0 CIL mapping")
     args = parser.parse_args()
     if args.output.exists():
         parser.error("output already exists")
     dump = args.tools / "dump.erofs"
     system, extension = Erofs(dump, args.system), Erofs(dump, args.system_ext)
+    if args.system_ext_mapping:
+        mapping_path = "/etc/selinux/mapping/34.0.cil"
+        extension.read("--path=" + mapping_path)
+        extension.file_overrides[mapping_path] = args.system_ext_mapping.read_bytes()
     replaced = ("/system_ext", "/system/system_ext")
     for path in replaced:
         result = subprocess.run([dump, "--path=" + path, args.system], capture_output=True)
