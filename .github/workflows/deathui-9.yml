@@ -3,7 +3,7 @@ name: DeathUI 9 BYI4 test images
 on:
   push:
     branches: [deathui-9]
-    paths: [.github/workflows/deathui-9.yml, 'tools/**']
+    paths: [.github/workflows/deathui-9.yml]
   workflow_dispatch:
 
 permissions:
