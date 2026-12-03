@@ -1,0 +1,41 @@
+name: DeathUI 9 DVFS diagnostics
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [deathui-9]
+    paths: [.github/workflows/deathui-9-dvfs-diagnostics.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46908658891
+          name: DeathUI9-A556E-BYI4-selinux-system-only
+          path: images
+      - name: Extract the framework and service jars
+        shell: bash
+        run: |
+          (cd images && sha256sum -c SHA256SUMS)
+          curl -fLsS --retry 3 https://deb.debian.org/debian/pool/main/e/erofs-utils/erofs-utils_1.8.6-1_amd64.deb -o "$RUNNER_TEMP/erofs.deb"
+          dpkg-deb -x "$RUNNER_TEMP/erofs.deb" "$RUNNER_TEMP/erofs"
+          dump="$RUNNER_TEMP/erofs/usr/bin/dump.erofs"
+          mkdir dvfs
+          for jar in framework services; do
+            "$dump" --cat --path="/system/framework/$jar.jar" images/system.img > "dvfs/$jar.jar"
+            unzip -tq "dvfs/$jar.jar"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DeathUI9-framework-dvfs-inputs
+          path: dvfs/
+          if-no-files-found: error
+          retention-days: 2
