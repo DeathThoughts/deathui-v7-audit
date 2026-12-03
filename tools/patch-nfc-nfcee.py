@@ -1,31 +1,33 @@
 #!/usr/bin/env python3
-"""Normalize the donor NFC HAL's unavailable NFCEE result before Binder returns."""
+"""Normalize an unavailable NFCEE result at the Samsung NFC framework API."""
 import argparse
 import hashlib
 from pathlib import Path
-import re
 import runpy
 import tempfile
 
-SOURCE_SHA256 = "bb7030fd0563b7621278e67f39be16fb59f4d8d3409d89d497f1415d33309435"
-CLASS = "com/android/nfc/NfcService$NfcAdapterService"
-METHOD = ".method public fetchActiveNfceeList()Ljava/util/Map;\n"
+SOURCE_SHA256 = "df853e496c746ee3651a9e9af407839bf605bdd8d673cf2e71108c6fffc084a8"
+CLASS = "android/nfc/NfcOemExtension"
+METHOD = ".method public whitelist getActiveNfceeList()Ljava/util/Map;\n"
 
 
 def patch_smali(text):
     prefix, separator, remainder = text.partition(METHOD)
     method, end, tail = remainder.partition(".end method")
-    old = "    move-result-object p0\n\n    return-object p0\n"
-    if not separator or not end or method.count(old) != 1:
-        raise ValueError("unexpected fetchActiveNfceeList bytecode")
-    matches = re.findall(r"(?m)^    if-eqz v1, (:\w+)\n", method)
-    if len(matches) != 1 or f"    {matches[0]}\n    return-object v0\n" not in method:
-        raise ValueError("the original empty-map fallback was not found")
-    replacement = (
-        "    move-result-object p0\n\n"
-        f"    if-eqz p0, {matches[0]}\n\n"
-        "    return-object p0\n"
-    )
+    old = "    check-cast v0, Ljava/util/Map;\n\n    return-object v0\n"
+    if (not separator or not end or method.count(old) != 1
+            or "new-instance v1, Ljava/util/HashMap;" not in method
+            or "invoke-static {v0, v1}, Landroid/nfc/NfcAdapter;->callServiceReturn" not in method):
+        raise ValueError("unexpected getActiveNfceeList bytecode")
+    replacement = """    check-cast v0, Ljava/util/Map;
+
+    if-nez v0, :deathui_return_nfcee_map
+
+    return-object v1
+
+    :deathui_return_nfcee_map
+    return-object v0
+"""
     return prefix + separator + method.replace(old, replacement, 1) + end + tail
 
 
@@ -56,9 +58,13 @@ def main():
         verify = work / "verify"
         run_smali(args.smali_jar, "baksmali", "disassemble", "--classes", f"L{CLASS};", "-o", verify, patched)
         method = (verify / f"{CLASS}.smali").read_text().split(METHOD, 1)[1].split(".end method", 1)[0]
-        branch = re.search(r"(?m)^    if-eqz p0, (:\w+)\n\n    return-object p0\n", method)
-        if not branch or f"    {branch[1]}\n    return-object v0\n" not in method:
+        lines = [line.strip() for line in method.splitlines() if line.strip()]
+        branch = next((line for line in lines if line.startswith("if-nez v0, :")), None)
+        if branch is None:
             raise ValueError("assembled dex lost the NFCEE fallback")
+        index = lines.index(branch)
+        if lines[index + 1:index + 4] != ["return-object v1", branch.split()[-1], "return-object v0"]:
+            raise ValueError("assembled dex did not preserve both NFC return paths")
         with args.output_dex.open("xb") as stream:
             stream.write(data)
 
