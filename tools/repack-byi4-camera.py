@@ -23,6 +23,7 @@ def main():
     parser.add_argument("system", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--tools", type=Path, required=True)
+    parser.add_argument("--source-camera-sha256", default=SOURCE_CAMERA_SHA256)
     args = parser.parse_args()
     partial = args.output.with_suffix(".partial")
     if args.output.exists() or partial.exists():
@@ -36,7 +37,7 @@ def main():
     source = erofs(dump, args.system)
 
     camera_xml = source.read("--cat", f"--path={CAMERA}")
-    if hashlib.sha256(camera_xml).hexdigest() != SOURCE_CAMERA_SHA256:
+    if hashlib.sha256(camera_xml).hexdigest() != args.source_camera_sha256:
         raise ValueError("unexpected camera XML in the stability image")
     source.file_overrides[CAMERA] = patch_config(camera_xml)
 
