@@ -24,11 +24,9 @@ capture kg-context sh -c 'getent passwd 5959; ps -A -Z | grep -Ei "knoxguard|kgc
 capture vintf sh -c 'if command -v checkvintf >/dev/null; then checkvintf --check-compat; elif command -v vintf >/dev/null; then vintf --check-compat; else echo "No VINTF command found"; fi'
 # Sample new events without erasing existing evidence.
 echo "Sampling SDHMS and compatibility events for 45 seconds. Keep the phone idle."
-logcat -b main -b system -b crash -v threadtime -T 1 2>&1 | grep -Ei 'SDHMS|OverheatComplexType|SiopExpression|ThermalService|NfcOemExtension|NFCEE|CellBroadcast|kg30|tlc[.]kg|avc: denied' > "$out/compat-live.txt" &
-collector=$!
+since="$(date '+%m-%d %H:%M:%S.000')"
 sleep 45
-kill "$collector" 2>/dev/null || :
-wait "$collector" 2>/dev/null || :
+logcat -b main -b system -b crash -v threadtime -d -T "$since" 2>&1 | grep -Ei 'SDHMS|OverheatComplexType|SiopExpression|ThermalService|NfcOemExtension|NFCEE|CellBroadcast|kg30|tlc[.]kg|avc: denied' > "$out/compat-live.txt"
 capture sdhms-process-end sh -c 'date; pidof com.sec.android.sdhms; ps -A -Z | grep -F com.sec.android.sdhms'
 capture sdhms-exit-after dumpsys activity exit-info com.sec.android.sdhms
 echo "Results: $out"
