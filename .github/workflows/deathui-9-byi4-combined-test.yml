@@ -2,7 +2,7 @@ name: DeathUI 9 BYI4 combined test
 on:
   workflow_dispatch:
   push:
-    branches: [deathui-9]
+    branches: [deathui-9, deathui-9-a55-compat]
     paths: [.github/workflows/deathui-9-byi4-combined-test.yml]
 permissions:
   actions: read
@@ -29,6 +29,8 @@ jobs:
         shell: bash
         run: |
           (cd source && sha256sum -c SHA256SUMS)
+          echo '8bbf0e11e9f4b9925ecea38f5d54e7da276e3b4f0dd4ed5d40c4ae4f4483a444  source/system.img' | sha256sum -c
+          echo '31d8d8add65e5c7fcc130c9acc006a45466a1345155d722fb6577e0975136ecf  tools-cache/jadx-1.5.7-all.jar' | sha256sum -c
           curl -fLsS --retry 4 https://deb.debian.org/debian/pool/main/e/erofs-utils/erofs-utils_1.8.6-1_amd64.deb -o "$RUNNER_TEMP/erofs.deb"
           dpkg-deb -x "$RUNNER_TEMP/erofs.deb" "$RUNNER_TEMP/erofs"
       - name: Apply and validate camera, VINTF and SIOP fixes
@@ -67,11 +69,22 @@ jobs:
             --source-camera-sha256 abd79e952fbedc836a6565deb84de06a257eb22e7b1a584423f58754d2e17b0b \
             --declare-byi4-vndk \
             --stock-byi4-sdhms "$RUNNER_TEMP/siop-byi4.xml" \
+            --stock-recording \
             --smali-jar "$PWD/tools-cache/jadx-1.5.7-all.jar"
+          dump="$RUNNER_TEMP/erofs/usr/bin/dump.erofs"
+          "$dump" --cat --path=/system/cameradata/camera-feature.xml output/system.img > "$RUNNER_TEMP/camera-feature.xml"
+          echo "4b6be1b741ae61c9dcb8a3ea2b5d649481b288e9b64d88af4a09f0cb34336b02  $RUNNER_TEMP/camera-feature.xml" | sha256sum -c
           (cd output && sha256sum system.img > SHA256SUMS && cat SHA256SUMS && stat -c '%s' system.img)
+          cat > output/BUILD-MANIFEST.txt <<'MANIFEST'
+          Target: SM-A556E / a55x with A556EXXSABYI4 firmware
+          Baseline system: Actions run 47035294060
+          Baseline system SHA-256: 8bbf0e11e9f4b9925ecea38f5d54e7da276e3b4f0dd4ed5d40c4ae4f4483a444
+          Expected stock vendor SHA-256: 77808534a62c6a8cf743569bbc3b1bca697c0124c3264d8f7bee82246c16a96d
+          Payload: system.img only. Use the stock BYI4 vendor, ODM and existing boot chain.
+          MANIFEST
       - uses: actions/upload-artifact@v7
         with:
-          name: DeathUI9-A556E-BYI4-combined-test
+          name: DeathUI9-A556E-BYI4-SIOP-camera-candidate
           path: output/
           compression-level: 0
           if-no-files-found: error
