@@ -19,6 +19,7 @@ SOURCE_DEX = "classes.dex"
 FRAMEWORK_DEX_SHA256 = "5af0a5c2a1df6d66779e0d18e8b41fac383d9a14e07e4d3da4b787c94911293f"
 STOCK_SDHMS_SHA256 = "ad661229fa06bb8827e05538e17ce0379fb66253b2e3e8eec28056e9e85e58dd"
 DONOR_SDHMS_SHA256 = "7a0fcd54afdd969235c1244a5a83d83af30dca138d8dbbc3ef62abf3c1d05152"
+STOCK_POLICY_SHA256 = "e893a47329c19518b55f2a1c6b01737c82acc0c6253b8c10461ae9dd51dd007c"
 STOCK_POLICY = "res/raw/siop_a55x_s5e8845.xml"
 DONOR_PROFILE_NAME = "siop_r14s_s5e9955"
 OPEN_METHOD = re.compile(
@@ -29,10 +30,13 @@ OPEN_METHOD = re.compile(
 
 
 def packaged_policy(stock_sdhms):
-    if hashlib.sha256(stock_sdhms.read_bytes()).hexdigest() != STOCK_SDHMS_SHA256:
-        raise ValueError("the input APK is not the verified A556E BYI4 SDHMS")
-    with ZipFile(stock_sdhms) as apk:
-        stock = apk.read(STOCK_POLICY)
+    stock = stock_sdhms.read_bytes()
+    digest = hashlib.sha256(stock).hexdigest()
+    if digest == STOCK_SDHMS_SHA256:
+        with ZipFile(stock_sdhms) as apk:
+            stock = apk.read(STOCK_POLICY)
+    if hashlib.sha256(stock).hexdigest() != STOCK_POLICY_SHA256:
+        raise ValueError("the input is not the verified A556E BYI4 model policy or SDHMS APK")
     policy = ET.fromstring(stock)
     if policy.tag != "siop_document" or not policy.findall('.//limiter[@name="GPUFreqMax"]'):
         raise ValueError("unexpected BYI4 model policy")
@@ -131,7 +135,7 @@ def patch_framework(source, stock_sdhms, output, smali_jar):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("framework", type=Path)
-    parser.add_argument("stock_sdhms", type=Path)
+    parser.add_argument("stock_sdhms", type=Path, help="Verified BYI4 APK or its extracted model XML")
     parser.add_argument("output", type=Path)
     parser.add_argument("--smali-jar", required=True, type=Path)
     args = parser.parse_args()
