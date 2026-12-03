@@ -22,6 +22,9 @@ DONOR_SDHMS_SHA256 = "7a0fcd54afdd969235c1244a5a83d83af30dca138d8dbbc3ef62abf3c1
 STOCK_POLICY_SHA256 = "e893a47329c19518b55f2a1c6b01737c82acc0c6253b8c10461ae9dd51dd007c"
 STOCK_POLICY = "res/raw/siop_a55x_s5e8845.xml"
 DONOR_PROFILE_NAME = "siop_r14s_s5e9955"
+# The verified donor's OverheatComplexType enum has no legacy DeX controller.
+DONOR_OVERHEAT_TYPES = {"LTB", "LCD", "GDM", "GDMLTB", "SS", "EMR"}
+LEGACY_DEX_ENTRY = rb'^[ \t]*<DEX\s+formula="SKIN"\s+temp="470"\s*/>[ \t]*\r?\n'
 OPEN_METHOD = re.compile(
     r"^\.method [^\n]*\bopen\(Ljava/lang/String;I\)Ljava/io/InputStream;\n"
     r"    \.registers (\d+)\n",
@@ -29,7 +32,7 @@ OPEN_METHOD = re.compile(
 )
 
 
-def packaged_policy(stock_sdhms):
+def adapted_policy(stock_sdhms):
     stock = stock_sdhms.read_bytes()
     digest = hashlib.sha256(stock).hexdigest()
     if digest == STOCK_SDHMS_SHA256:
@@ -38,15 +41,31 @@ def packaged_policy(stock_sdhms):
     if hashlib.sha256(stock).hexdigest() != STOCK_POLICY_SHA256:
         raise ValueError("the input is not the verified A556E BYI4 model policy or SDHMS APK")
     policy = ET.fromstring(stock)
-    if policy.tag != "siop_document" or not policy.findall('.//limiter[@name="GPUFreqMax"]'):
+    complex_policy = policy.find("./overheatcontrol/complex")
+    if (policy.tag != "siop_document" or complex_policy is None
+            or not policy.findall('.//limiter[@name="GPUFreqMax"]')):
         raise ValueError("unexpected BYI4 model policy")
+    dex = complex_policy.findall("DEX")
+    if len(dex) != 1 or dex[0].attrib != {"formula": "SKIN", "temp": "470"}:
+        raise ValueError("unexpected legacy DeX thermal rule")
 
+    # The donor has no execution path for this controller. Keep the other
+    # BYI4 thresholds, sensor formulas, and rule ordering byte-for-byte.
+    updated, count = re.subn(LEGACY_DEX_ENTRY, b"", stock, flags=re.M)
+    complex_policy.remove(dex[0])
+    if (count != 1 or ET.tostring(ET.fromstring(updated)) != ET.tostring(policy)
+            or {entry.tag for entry in complex_policy} - DONOR_OVERHEAT_TYPES):
+        raise ValueError("BYI4 policy contains unsupported thermal rules")
+    return updated
+
+
+def packaged_policy(stock_sdhms):
     # Keep the input format expected by the donor SDHMS model asset reader.
     iv = os.urandom(16)
     key = hashlib.sha256(DONOR_PROFILE_NAME.encode()).hexdigest()
     encrypted = subprocess.run(
         ["openssl", "enc", "-aes-256-cbc", "-K", key, "-iv", iv.hex()],
-        input=stock, capture_output=True, check=True,
+        input=adapted_policy(stock_sdhms), capture_output=True, check=True,
     ).stdout
     return base64.b64encode(iv + encrypted).decode("ascii")
 
