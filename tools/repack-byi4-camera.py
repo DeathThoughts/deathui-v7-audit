@@ -73,7 +73,7 @@ def main():
     parser.add_argument("--source-camera-sha256", default=SOURCE_CAMERA_SHA256)
     parser.add_argument("--declare-byi4-vndk", action="store_true",
                         help="Declare the verified BYI4 VNDK 34 in the framework manifest")
-    parser.add_argument("--stock-byi4-sdhms", type=Path)
+    parser.add_argument("--stock-byi4-sdhms", type=Path, help="Verified BYI4 APK or its extracted model XML")
     parser.add_argument("--smali-jar", type=Path)
     args = parser.parse_args()
     if (args.stock_byi4_sdhms is None) != (args.smali_jar is None):
