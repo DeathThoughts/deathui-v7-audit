@@ -77,6 +77,8 @@ def main():
     parser.add_argument("--smali-jar", type=Path)
     parser.add_argument("--stock-recording", action="store_true",
                         help="Match the stock BYI4 HDR10 and HLG recording settings")
+    parser.add_argument("--a55-branding", action="store_true",
+                        help="Use the A55 public name in Samsung settings")
     args = parser.parse_args()
     if (args.stock_byi4_sdhms is None) != (args.smali_jar is None):
         parser.error("--stock-byi4-sdhms and --smali-jar must be supplied together")
@@ -102,6 +104,10 @@ def main():
 
     if args.stock_byi4_sdhms:
         apply_byi4_siop(source, scripts, args.stock_byi4_sdhms, args.smali_jar)
+    if args.a55_branding:
+        patch_brand = runpy.run_path(str(scripts / "patch-a55-branding.py"))["patch_features"]
+        source.file_overrides[FLOATING_FEATURES] = patch_brand(
+            source.read("--cat", f"--path={FLOATING_FEATURES}"))
     preserved = tuple(path for path in PRESERVE if path not in source.file_overrides)
     if args.stock_byi4_sdhms:
         preserved += (SDHMS,)
