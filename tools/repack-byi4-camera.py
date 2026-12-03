@@ -75,6 +75,8 @@ def main():
                         help="Declare the verified BYI4 VNDK 34 in the framework manifest")
     parser.add_argument("--stock-byi4-sdhms", type=Path, help="Verified BYI4 APK or its extracted model XML")
     parser.add_argument("--smali-jar", type=Path)
+    parser.add_argument("--stock-recording", action="store_true",
+                        help="Match the stock BYI4 HDR10 and HLG recording settings")
     args = parser.parse_args()
     if (args.stock_byi4_sdhms is None) != (args.smali_jar is None):
         parser.error("--stock-byi4-sdhms and --smali-jar must be supplied together")
@@ -92,7 +94,7 @@ def main():
     camera_xml = source.read("--cat", f"--path={CAMERA}")
     if hashlib.sha256(camera_xml).hexdigest() != args.source_camera_sha256:
         raise ValueError("unexpected camera XML in the stability image")
-    source.file_overrides[CAMERA] = patch_config(camera_xml)
+    source.file_overrides[CAMERA] = patch_config(camera_xml, stock_recording=args.stock_recording)
     if args.declare_byi4_vndk:
         verify_byi4_vndk(source)
         manifest = source.read("--cat", f"--path={FRAMEWORK_MANIFEST}")
