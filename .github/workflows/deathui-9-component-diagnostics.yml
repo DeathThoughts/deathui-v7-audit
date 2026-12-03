@@ -1,0 +1,57 @@
+name: DeathUI 9 component diagnostics
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [deathui-9]
+    paths: [.github/workflows/deathui-9-component-diagnostics.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46908658891
+          name: DeathUI9-A556E-BYI4-selinux-system-only
+          path: images
+      - name: Extract signed components and policy metadata
+        shell: bash
+        run: |
+          (cd images && sha256sum -c SHA256SUMS)
+          curl -fLsS --retry 3 https://deb.debian.org/debian/pool/main/e/erofs-utils/erofs-utils_1.8.6-1_amd64.deb -o "$RUNNER_TEMP/erofs.deb"
+          dpkg-deb -x "$RUNNER_TEMP/erofs.deb" "$RUNNER_TEMP/erofs"
+          dump="$RUNNER_TEMP/erofs/usr/bin/dump.erofs"
+          mkdir -p components
+          for parent in /system/apex /system/system_ext/apex /apex /system/etc/selinux /system/system_ext/etc/selinux /system/etc/sysconfig; do
+            list=$("$dump" --ls --path="$parent" images/system.img)
+            printf '%s\n' "$list" >> components/index.txt
+            while read -r nid kind name; do
+              [[ "$nid" =~ ^[0-9]+$ && "$kind" == 1 ]] || continue
+              case "$name" in
+                *nfcservices*.apex|*nfcservices*.capex|*cellbroadcast*.apex|*cellbroadcast*.capex|*seapp_contexts|*cellbroadcast*.xml|*nfc*.xml)
+                  out="components$parent/$name"
+                  mkdir -p "$(dirname "$out")"
+                  "$dump" --cat --nid="$nid" images/system.img > "$out"
+                  test -s "$out"
+                  ;;
+              esac
+            done <<< "$list"
+          done
+          for f in /system/app/NfcRROverlayDefault/NfcRROverlayDefault.apk /system/priv-app/SecNfc/SecNfc.apk; do
+            out="components$f"
+            mkdir -p "$(dirname "$out")"
+            "$dump" --cat --path="$f" images/system.img > "$out"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DeathUI9-component-diagnostics
+          path: components/
+          if-no-files-found: error
+          retention-days: 2
