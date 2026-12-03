@@ -6,15 +6,19 @@ from pathlib import Path
 import runpy
 import subprocess
 import tarfile
+import tempfile
 import xml.etree.ElementTree as ET
 
 CAMERA = "/system/cameradata/camera-feature.xml"
 FRAMEWORK_MANIFEST = "/system/etc/vintf/manifest.xml"
+FRAMEWORK = "/system/framework/framework.jar"
+FLOATING_FEATURES = "/system/etc/floating_feature.xml"
+SDHMS = "/system/priv-app/SamsungDeviceHealthManagerService/SamsungDeviceHealthManagerService.apk"
 VNDK_APEX = "/system/system_ext/apex/com.android.vndk.v34.apex"
 VNDK_APEX_SHA256 = "a918c3bac8584b71062712ea0c6cfc55a744ca579a8f46baf48cb73b4fab8b37"
 PRESERVE = (
-    "/system/framework/framework.jar",
-    "/system/etc/floating_feature.xml",
+    FRAMEWORK,
+    FLOATING_FEATURES,
     "/system/etc/sysconfig/framework-sysconfig.xml",
     "/system/system_ext/etc/selinux/mapping/34.0.cil",
 )
@@ -43,6 +47,24 @@ def verify_byi4_vndk(image):
         raise ValueError("VNDK declaration requires the verified stock BYI4 APEX")
 
 
+def apply_byi4_siop(source, scripts, stock_sdhms, smali_jar):
+    siop = runpy.run_path(str(scripts / "patch-byi4-siop.py"))
+    donor = source.read("--cat", f"--path={SDHMS}")
+    if hashlib.sha256(donor).hexdigest() != siop["DONOR_SDHMS_SHA256"]:
+        raise ValueError("the SIOP model requires the verified donor SDHMS APK")
+    features = ET.fromstring(source.read("--cat", f"--path={FLOATING_FEATURES}"))
+    model = features.findtext("SEC_FLOATING_FEATURE_SYSTEM_CONFIG_SIOP_POLICY_FILENAME")
+    if model != siop["DONOR_PROFILE_NAME"]:
+        raise ValueError("unexpected SDHMS model asset selector in the input image")
+
+    with tempfile.TemporaryDirectory() as directory:
+        work = Path(directory)
+        framework, patched = work / "framework.jar", work / "patched-framework.jar"
+        framework.write_bytes(source.read("--cat", f"--path={FRAMEWORK}"))
+        siop["patch_framework"](framework, stock_sdhms, patched, smali_jar)
+        source.file_overrides[FRAMEWORK] = patched.read_bytes()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("system", type=Path)
@@ -51,7 +73,11 @@ def main():
     parser.add_argument("--source-camera-sha256", default=SOURCE_CAMERA_SHA256)
     parser.add_argument("--declare-byi4-vndk", action="store_true",
                         help="Declare the verified BYI4 VNDK 34 in the framework manifest")
+    parser.add_argument("--stock-byi4-sdhms", type=Path)
+    parser.add_argument("--smali-jar", type=Path)
     args = parser.parse_args()
+    if (args.stock_byi4_sdhms is None) != (args.smali_jar is None):
+        parser.error("--stock-byi4-sdhms and --smali-jar must be supplied together")
     partial = args.output.with_suffix(".partial")
     if args.output.exists() or partial.exists():
         parser.error("output already exists")
@@ -72,6 +98,12 @@ def main():
         manifest = source.read("--cat", f"--path={FRAMEWORK_MANIFEST}")
         source.file_overrides[FRAMEWORK_MANIFEST] = declare_vndk34(manifest)
 
+    if args.stock_byi4_sdhms:
+        apply_byi4_siop(source, scripts, args.stock_byi4_sdhms, args.smali_jar)
+    preserved = tuple(path for path in PRESERVE if path not in source.file_overrides)
+    if args.stock_byi4_sdhms:
+        preserved += (SDHMS,)
+
     try:
         with subprocess.Popen(
             [args.tools / "mkfs.erofs", "-zlz4hc,level=12", "-C65536", "--tar=f", partial],
@@ -91,10 +123,10 @@ def main():
                 raise ValueError(f"repacked contents differ from patch: {path}")
         if args.declare_byi4_vndk:
             verify_byi4_vndk(result)
-        for path in PRESERVE:
+        for path in preserved:
             if result.read("--cat", f"--path={path}") != source.read("--cat", f"--path={path}"):
                 raise ValueError(f"stability build file changed: {path}")
-        for path in (*source.file_overrides, *PRESERVE):
+        for path in (*source.file_overrides, *preserved):
             if metadata(result, path) != metadata(source, path):
                 raise ValueError(f"file metadata changed: {path}")
         subprocess.run([args.tools / "fsck.erofs", "--extract", partial], check=True)
