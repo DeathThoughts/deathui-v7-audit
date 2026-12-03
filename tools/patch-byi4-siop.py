@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Serve the authenticated A55 BYI4 SIOP model to the signed donor SDHMS."""
+import argparse
+import base64
+import hashlib
+import os
+from pathlib import Path
+import re
+import runpy
+import subprocess
+import tempfile
+import xml.etree.ElementTree as ET
+from zipfile import ZipFile
+
+
+ASSET_MANAGER = "android/content/res/AssetManager"
+ASSET_MANAGER_DESCRIPTOR = f"L{ASSET_MANAGER};"
+SOURCE_DEX = "classes.dex"
+FRAMEWORK_DEX_SHA256 = "5af0a5c2a1df6d66779e0d18e8b41fac383d9a14e07e4d3da4b787c94911293f"
+STOCK_SDHMS_SHA256 = "ad661229fa06bb8827e05538e17ce0379fb66253b2e3e8eec28056e9e85e58dd"
+DONOR_SDHMS_SHA256 = "7a0fcd54afdd969235c1244a5a83d83af30dca138d8dbbc3ef62abf3c1d05152"
+STOCK_POLICY = "res/raw/siop_a55x_s5e8845.xml"
+DONOR_PROFILE_NAME = "siop_r14s_s5e9955"
+OPEN_METHOD = re.compile(
+    r"^\.method [^\n]*\bopen\(Ljava/lang/String;I\)Ljava/io/InputStream;\n"
+    r"    \.registers (\d+)\n",
+    re.M,
+)
+
+
+def packaged_policy(stock_sdhms):
+    if hashlib.sha256(stock_sdhms.read_bytes()).hexdigest() != STOCK_SDHMS_SHA256:
+        raise ValueError("the input APK is not the verified A556E BYI4 SDHMS")
+    with ZipFile(stock_sdhms) as apk:
+        stock = apk.read(STOCK_POLICY)
+    policy = ET.fromstring(stock)
+    if policy.tag != "siop_document" or not policy.findall('.//limiter[@name="GPUFreqMax"]'):
+        raise ValueError("unexpected BYI4 model policy")
+
+    # Keep the input format expected by the donor SDHMS model asset reader.
+    iv = os.urandom(16)
+    key = hashlib.sha256(DONOR_PROFILE_NAME.encode()).hexdigest()
+    encrypted = subprocess.run(
+        ["openssl", "enc", "-aes-256-cbc", "-K", key, "-iv", iv.hex()],
+        input=stock, capture_output=True, check=True,
+    ).stdout
+    return base64.b64encode(iv + encrypted).decode("ascii")
+
+
+def patch_smali(source, policy):
+    match = OPEN_METHOD.search(source)
+    if not match or not 4 <= int(match[1]) <= 16:
+        raise ValueError("unexpected AssetManager.open method layout")
+    marker = ":deathui_open_original_asset"
+    if marker in source:
+        raise ValueError("AssetManager already contains the DeathUI policy dispatch")
+    # This path is specific to the signed SDHMS process and its model asset.
+    dispatch = f"""
+    const-string v0, "siop_model"
+    invoke-virtual {{v0, p1}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, {marker}
+
+    invoke-static {{}}, Landroid/app/ActivityThread;->currentPackageName()Ljava/lang/String;
+    move-result-object v0
+    const-string v1, "com.sec.android.sdhms"
+    invoke-virtual {{v1, v0}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, {marker}
+
+    const-string/jumbo v0, "{policy}"
+    const/4 v1, 0x0
+    invoke-static {{v0, v1}}, Landroid/util/Base64;->decode(Ljava/lang/String;I)[B
+    move-result-object v0
+    new-instance v1, Ljava/io/ByteArrayInputStream;
+    invoke-direct {{v1, v0}}, Ljava/io/ByteArrayInputStream;-><init>([B)V
+    return-object v1
+
+    {marker}
+"""
+    return source[:match.end()] + dispatch + source[match.end():]
+
+
+def patch_framework(source, stock_sdhms, output, smali_jar):
+    if output.exists():
+        raise FileExistsError(output)
+    policy = packaged_policy(stock_sdhms)
+    run_smali = runpy.run_path(str(Path(__file__).with_name("patch-sdhms-npu.py")))["run_smali"]
+
+    with tempfile.TemporaryDirectory() as directory, ZipFile(source) as original:
+        work = Path(directory)
+        dex = original.read(SOURCE_DEX)
+        if hashlib.sha256(dex).hexdigest() != FRAMEWORK_DEX_SHA256:
+            raise ValueError("unexpected donor AssetManager dex")
+        source_dex = work / "source.dex"
+        source_dex.write_bytes(dex)
+
+        smali = work / "smali"
+        run_smali(smali_jar, "baksmali", "disassemble", "-j", "2", "-o", smali, source_dex)
+        target = smali / f"{ASSET_MANAGER}.smali"
+        target.write_text(patch_smali(target.read_text(), policy))
+        assembled = work / "patched.dex"
+        run_smali(smali_jar, "smali", "assemble", "-a", "29", "-j", "2", "-o", assembled, smali)
+        patched = assembled.read_bytes()
+        if patched[:8] != dex[:8]:
+            raise ValueError("assembled dex version differs from donor")
+
+        verify = work / "verify"
+        run_smali(smali_jar, "baksmali", "disassemble", "--classes", ASSET_MANAGER_DESCRIPTOR,
+                  "-o", verify, assembled)
+        source = (verify / f"{ASSET_MANAGER}.smali").read_text()
+        match = OPEN_METHOD.search(source)
+        if not match:
+            raise ValueError("patched AssetManager.open method missing")
+        method = source[match.end():].split(".end method", 1)[0]
+        for marker in (policy, '"com.sec.android.sdhms"', '"siop_model"', "->nativeOpenAsset"):
+            if marker not in method:
+                raise ValueError("assembled AssetManager lost its policy dispatch or original path")
+
+        staged = output.with_name(output.name + ".partial")
+        try:
+            with ZipFile(staged, "x") as updated:
+                for entry in original.infolist():
+                    data = patched if entry.filename == SOURCE_DEX else original.read(entry)
+                    updated.writestr(entry, data)
+            staged.rename(output)
+        finally:
+            staged.unlink(missing_ok=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("framework", type=Path)
+    parser.add_argument("stock_sdhms", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--smali-jar", required=True, type=Path)
+    args = parser.parse_args()
+    patch_framework(args.framework, args.stock_sdhms, args.output, args.smali_jar)
+
+
+if __name__ == "__main__":
+    main()
