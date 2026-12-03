@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply BYI4 sensor crops and camcorder snapshot sizes to the DeathUI 9 camera feature XML."""
+"""Apply BYI4 camera sizes and portrait zoom configuration to the DeathUI 9 camera feature XML."""
 import argparse
 from pathlib import Path
 import re
@@ -14,6 +14,11 @@ FEATURES = {
     "BACK_CAMCORDER_RESOLUTION_FEATURE_MAP_1920X1080": ("snapshot-size", "4080x2296"),
     "BACK_CAMCORDER_RESOLUTION_FEATURE_MAP_1920X1080_60FPS": ("snapshot-size", "4080x2296"),
     "BACK_CAMCORDER_RESOLUTION_FEATURE_MAP_1280X720": ("snapshot-size", "4080x2296"),
+    "FRONT_CAMCORDER_RESOLUTION_FEATURE_MAP_3840X2160": ("snapshot-size", "4000x2250"),
+    "FRONT_CAMCORDER_RESOLUTION_FEATURE_MAP_1920X1080": ("snapshot-size", "4000x2250"),
+    "FRONT_CAMCORDER_RESOLUTION_FEATURE_MAP_1920X1080_60FPS": ("snapshot-size", "4000x2250"),
+    "FRONT_CAMCORDER_RESOLUTION_FEATURE_MAP_1280X720": ("snapshot-size", "4000x2250"),
+    "SUPPORT_PORTRAIT_SEAMLESS_ZOOM": ("value", "false"),
 }
 DONOR_ANCHORS = {
     "FRONT_CAMERA_SENSOR_CROP_RESOLUTION_4BY3_LARGE": "3056x2296",
@@ -21,7 +26,18 @@ DONOR_ANCHORS = {
     "BACK_CAMCORDER_RESOLUTION_FEATURE_MAP_1920X1080": "4000x2252",
     "BACK_CAMCORDER_RESOLUTION_FEATURE_MAP_1920X1080_60FPS": "4000x2252",
     "BACK_CAMCORDER_RESOLUTION_FEATURE_MAP_1280X720": "4000x2252",
+    "FRONT_CAMCORDER_RESOLUTION_FEATURE_MAP_3840X2160": "4000x2252",
+    "FRONT_CAMCORDER_RESOLUTION_FEATURE_MAP_1920X1080": "4000x2252",
+    "FRONT_CAMCORDER_RESOLUTION_FEATURE_MAP_1920X1080_60FPS": "4000x2252",
+    "FRONT_CAMCORDER_RESOLUTION_FEATURE_MAP_1280X720": "4000x2252",
+    "SUPPORT_PORTRAIT_SEAMLESS_ZOOM": "true",
 }
+
+
+def value_pattern(expected):
+    if expected in {"true", "false"}:
+        return r"(?:true|false)"
+    return r"[1-9]\d*x[1-9]\d*"
 
 
 def feature_values(xml):
@@ -30,9 +46,9 @@ def feature_values(xml):
         key = entry.get("name")
         if key not in FEATURES:
             continue
-        attribute, _ = FEATURES[key]
+        attribute, expected = FEATURES[key]
         value = entry.get(attribute, "")
-        if key in values or not re.fullmatch(r"[1-9]\d*x[1-9]\d*", value):
+        if key in values or not re.fullmatch(value_pattern(expected), value):
             raise ValueError(f"invalid or duplicate camera feature: {key}")
         values[key] = value
     if values.keys() != FEATURES.keys():
@@ -49,7 +65,8 @@ def patch_config(xml):
         if original[key] == value:
             continue
         pattern = (rb'(<local\s+name="' + key.encode()
-                   + rb'"[^>]*?\s' + attribute.encode() + rb'=")[0-9]+x[0-9]+(")')
+                   + rb'"[^>]*?\s' + attribute.encode() + rb'=")'
+                   + value_pattern(value).encode() + rb'(")')
         xml, count = re.subn(pattern, lambda m: m[1] + value.encode() + m[2], xml)
         if count != 1:
             raise ValueError(f"expected exactly one camera XML entry: {key}")
