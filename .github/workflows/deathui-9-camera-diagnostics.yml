@@ -1,0 +1,55 @@
+name: DeathUI 9 camera diagnostics
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [deathui-9]
+    paths: [.github/workflows/deathui-9-camera-diagnostics.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46908658891
+          name: DeathUI9-A556E-BYI4-selinux-system-only
+          path: images
+      - name: Extract camera configuration and app
+        shell: bash
+        run: |
+          (cd images && sha256sum -c SHA256SUMS)
+          curl -fLsS --retry 3 https://deb.debian.org/debian/pool/main/e/erofs-utils/erofs-utils_1.8.6-1_amd64.deb -o "$RUNNER_TEMP/erofs.deb"
+          dpkg-deb -x "$RUNNER_TEMP/erofs.deb" "$RUNNER_TEMP/erofs"
+          dump="$RUNNER_TEMP/erofs/usr/bin/dump.erofs"
+          mkdir -p camera
+          copy_config() {
+            local dir="$1" list nid type name path
+            list=$("$dump" --ls --path="$dir" images/system.img)
+            printf '\n%s\n%s\n' "$dir" "$list" >> camera/index.txt
+            while read -r nid type name; do
+              [[ "$nid" =~ ^[0-9]+$ && "$name" != . && "$name" != .. ]] || continue
+              path="$dir/$name"
+              if [[ "$type" == 2 ]]; then
+                copy_config "$path"
+              elif [[ "$type" == 1 && "$name" =~ \.(xml|json|conf|cfg|txt)$ ]]; then
+                mkdir -p "camera$dir"
+                "$dump" --cat --nid="$nid" images/system.img > "camera$path"
+              fi
+            done <<< "$list"
+          }
+          copy_config /system/cameradata/S741
+          "$dump" --cat --path=/system/priv-app/SamsungCamera/SamsungCamera.apk images/system.img > camera/SamsungCamera.apk
+          unzip -tq camera/SamsungCamera.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DeathUI9-camera-compatibility-inputs
+          path: camera/
+          if-no-files-found: error
+          retention-days: 2
