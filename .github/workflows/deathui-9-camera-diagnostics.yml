@@ -38,15 +38,14 @@ jobs:
               path="$dir/$name"
               if [[ "$type" == 2 ]]; then
                 copy_config "$path"
-              elif [[ "$type" == 1 && "$name" =~ \.(xml|json|conf|cfg|txt)$ ]]; then
+              elif [[ "$type" == 1 && ( "$name" =~ \.(xml|json|conf|cfg|txt)$ || "$name" == *S741* || "$name" == *camera-feature* ) ]]; then
                 mkdir -p "camera$dir"
                 "$dump" --cat --nid="$nid" images/system.img > "camera$path"
               fi
             done <<< "$list"
           }
-          copy_config /system/cameradata/S741
-          "$dump" --cat --path=/system/priv-app/SamsungCamera/SamsungCamera.apk images/system.img > camera/SamsungCamera.apk
-          unzip -tq camera/SamsungCamera.apk
+          copy_config /system/cameradata
+          find camera -type f -printf '%P\n' | sort
       - uses: actions/upload-artifact@v7
         with:
           name: DeathUI9-camera-compatibility-inputs
