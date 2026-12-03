@@ -1,0 +1,78 @@
+name: DeathUI 9 BYI4 combined test
+on:
+  workflow_dispatch:
+  push:
+    branches: [deathui-9]
+    paths: [.github/workflows/deathui-9-byi4-combined-test.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47035294060
+          name: DeathUI9-A556E-BYI4-stability-camera
+          path: source
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47144627987
+          name: DeathUI9-bytecode-tools
+          path: tools-cache
+      - name: Verify source and EROFS tools
+        shell: bash
+        run: |
+          (cd source && sha256sum -c SHA256SUMS)
+          curl -fLsS --retry 4 https://deb.debian.org/debian/pool/main/e/erofs-utils/erofs-utils_1.8.6-1_amd64.deb -o "$RUNNER_TEMP/erofs.deb"
+          dpkg-deb -x "$RUNNER_TEMP/erofs.deb" "$RUNNER_TEMP/erofs"
+      - name: Apply and validate camera, VINTF and SIOP fixes
+        shell: bash
+        env:
+          JAVA_TOOL_OPTIONS: -Xmx1200m
+        run: |
+          base64 -d <<'BYI4_PROFILE' | gzip -dc > "$RUNNER_TEMP/siop-byi4.xml"
+          H4sIAAAAAAAAA+1YbVPiSBD+7q+YnfviuoJJIMimQCsEdLkFzRmsXevqipqFWUwZkmwSXK3ix1/P
+          5IW8QQ7v/LB1gpikZ7r76We6Zxo6509LCz1Szzcdu4vFuoARtWfO3LQXXXw7uai18fnZwUHnXf9a
+          m9zpAwQT3encma2W1A7QnzAyGA3Gg6tJbuQwoEuXeiRYedQ/RhZ9pBZcZ87SdWyYAPf+jNrEMx3/
+          /P1Zyk5aMTTzoTCOBmN9csek6mQyGhqh9AAlr+DZpehQ1dc9dbK+NXpr7dPlWlfXX4YXw/fot5vB
+          H7fDm0E/pTGn38nKCpDWVycqwiJOjS1Nu1xOnkrlfkDd0gHTNhMPcnrg3rHmpRoLklgScJqGkFF0
+          yK9ZhrioSBEXp8HEHsvo4CznhtM+NguJDpP7LIxEDCDNpRlQLxyP8STjKbc2WdIKVBO2tDuQJWmF
+          DuPbo02yTRees3KP3pdp5HDWaujZWaEZsdHKp+gbtZyfkCbRHOTYG0UOu1aLtPA7jBRY6wBiO0ZY
+          YU8umT2QBYXHY/5orTxisZBCrZiT2OK/pyQ1xQWDnhk8lydSlpkNaR/KOSqk1f6QYwa3z0gXUC1T
+          D8A/SQWSGpk59hzQU9t3vOnsns4e1t/hzqM/VtQP+D3jyvGI9wxbwHCsj4bbUh43ToUtVShlBh6J
+          tdqZjXGsxWoMB/45a786J3+xcyRzSICAze84cADdUxIA2sBzrLPEVodtERZ9OktZB2l/8JVdAf1y
+          ZZEuNj4Pr3AacRc3ASs6yemNJr2MnqofMdUjXcWxniwIddCtNz+W6Wv9Kv1mG3RlbqOof9kfV+q3
+          QLchMxul+iyEav9yuX/DQFX+W6JclwFDq/kyffkj+G7L9ZYkY+TRBW8rftcztjonmWXtnBTWP5Qv
+          HUhsnwYBNCN+St14gOOYHfBdPLrRJZw2Haa6X1z4qTG4Mq5vIj1dHY1zmDKanZOc81C6OfQiSVbK
+          K5jRgpNdOU7OHKB4VwgVriH+EZPgiMVGW1CaAnygsMJy6mIJBPBSJElosytsASyAXXY1/fYCSn1M
+          njCCFQtMP4AjCNo8jDJqyavgXeF5yOsCI5NrzmECPKygk4FnQILLbVkOmU9hjwDkCn9vmQe91fTe
+          XNzDvCgySRBb7Cq2ecyK2GpI2/2APqiWqyhik7NWydTlqzPV3B2A2AhXVxRlKX0FqzH+BPpJknC7
+          srA/NPSReldIxZ2Z2PNgJQKb+j7eHqbCNxeE4sysiYokyop4Kimi1FJEQeSj+0PWioWzE63mjpyf
+          YyjUpG6agtJoAUARPo1N7TCE8BaLW1rW4JWnaX3PcTfbqZgtQjBUacRQ+6ZPvlkJKm6kuZ+RUUBj
+          KJGRRpRi24y8nONkn/5qXO5JeAnRr8DPfxDaZ0P9RUJLSZJzJ/lKkw4/8+UDfA91IyBeUOQgbv+h
+          PioOovSBwVrHLs50iElU8R6QKq9wA64i6PLFDqINEef2lZiEHcSorvtGTBkxPTJf0DdWcqxoxLLe
+          8qWMmS/kgd66b7TkaLkij+aCBHDM7KJGrKAm3XllTvwMUAC56bH2BfoJPOTdbMAe9dRJDnC6L6hY
+          2MLp2RTqjVMeQJ23j+w7tZBlnB2F/KeLLmadOzSYletbPGDlyE8r8tPe38/rksc6j/87eRr894gW
+          fr3fVSVSFVXc0IXrxz/3RH0/9Pw8AKnQJEtN9ifKu0FvBKzFgqfMz1R/Ay4uZIkmGQAA
+          BYI4_PROFILE
+          mkdir -p output
+          python3 tools/repack-byi4-camera.py source/system.img output/system.img \
+            --tools "$RUNNER_TEMP/erofs/usr/bin" \
+            --source-camera-sha256 abd79e952fbedc836a6565deb84de06a257eb22e7b1a584423f58754d2e17b0b \
+            --declare-byi4-vndk \
+            --stock-byi4-sdhms "$RUNNER_TEMP/siop-byi4.xml" \
+            --smali-jar "$PWD/tools-cache/jadx-1.5.7-all.jar"
+          (cd output && sha256sum system.img > SHA256SUMS && cat SHA256SUMS && stat -c '%s' system.img)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DeathUI9-A556E-BYI4-combined-test
+          path: output/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 5
