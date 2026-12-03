@@ -20,6 +20,7 @@ FRAMEWORK_DEX_SHA256 = "5af0a5c2a1df6d66779e0d18e8b41fac383d9a14e07e4d3da4b787c9
 STOCK_SDHMS_SHA256 = "ad661229fa06bb8827e05538e17ce0379fb66253b2e3e8eec28056e9e85e58dd"
 DONOR_SDHMS_SHA256 = "7a0fcd54afdd969235c1244a5a83d83af30dca138d8dbbc3ef62abf3c1d05152"
 STOCK_POLICY_SHA256 = "e893a47329c19518b55f2a1c6b01737c82acc0c6253b8c10461ae9dd51dd007c"
+ADAPTED_POLICY_SHA256 = "a3ea4b9dc11e87661e2c99fbebfef42f3ce6473ebfa43987d5dafbc6c273ba89"
 STOCK_POLICY = "res/raw/siop_a55x_s5e8845.xml"
 DONOR_PROFILE_NAME = "siop_r14s_s5e9955"
 # The verified donor's OverheatComplexType enum has no legacy DeX controller.
@@ -56,6 +57,8 @@ def adapted_policy(stock_sdhms):
     if (count != 1 or ET.tostring(ET.fromstring(updated)) != ET.tostring(policy)
             or {entry.tag for entry in complex_policy} - DONOR_OVERHEAT_TYPES):
         raise ValueError("BYI4 policy contains unsupported thermal rules")
+    if hashlib.sha256(updated).hexdigest() != ADAPTED_POLICY_SHA256:
+        raise ValueError("adapted BYI4 policy does not match the verified reference")
     return updated
 
 
@@ -72,7 +75,8 @@ def packaged_policy(stock_sdhms):
 
 def patch_smali(source, policy):
     match = OPEN_METHOD.search(source)
-    if not match or not 4 <= int(match[1]) <= 16:
+    # The instance method has three parameter registers; v0/v1 must be locals.
+    if not match or not 5 <= int(match[1]) <= 16:
         raise ValueError("unexpected AssetManager.open method layout")
     marker = ":deathui_open_original_asset"
     if marker in source:
