@@ -1,0 +1,11 @@
+--- a/service-t/src/com/android/server/NsdService.java
++++ b/service-t/src/com/android/server/NsdService.java
+@@ -1508,3 +1508,7 @@
+                 clientInfo, discoveryRequest, useJavaBackend);
+-        if (permResult == null) {
++        // Reject Google Play services Cast requests that would interrupt the foreground app
++        // with a device picker. Keep the ordinary permission and consent paths for other requests.
++        if (permResult == null || (permResult.usePicker
++                && "com.google.android.gms".equals(clientInfo.mPackageName)
++                && "_googlecast._tcp".equalsIgnoreCase(serviceType))) {
+             clientInfo.onDiscoverServicesFailedPermissions(clientRequestId);
