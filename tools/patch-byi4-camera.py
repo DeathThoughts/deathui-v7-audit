@@ -101,7 +101,37 @@ def match_recording_profiles(xml):
     return xml
 
 
-def patch_config(xml, *, stock_recording=False):
+def restore_v7_uhd60(xml):
+    """Opt into the two UHD60 profiles observed in V7 for device testing."""
+    for facing, size, stabilization in (("BACK", "4080x2296", "true"),
+                                         ("FRONT", "4000x2250", "false")):
+        name = f"{facing}_CAMCORDER_RESOLUTION_FEATURE_MAP_3840X2160_60FPS"
+        match = list(re.finditer(rb'<local\s+name="' + name.encode() + rb'"[^>]*?/>', xml))
+        if len(match) != 1:
+            raise ValueError(f"expected exactly one UHD60 profile for {facing}")
+        entry = match[0]
+        row = entry[0]
+        expected = {"value": "true", "preview-size": "1920x1080", "snapshot-size": size,
+                    "vdis": stabilization, "object-tracking": "false"}
+        for key, value in expected.items():
+            attribute = f' {key}="{value}"'.encode()
+            row, count = re.subn(rb'\s+' + key.encode() + rb'="[^"]*"', attribute, row)
+            if count == 0:
+                row = row[:-2].rstrip() + attribute + b"/>"
+            elif count != 1:
+                raise ValueError(f"duplicate {key} in {name}")
+        parsed = ET.fromstring(row)
+        if any(parsed.get(key) != value for key, value in expected.items()):
+            raise ValueError(f"failed to validate {name}")
+        if any(parsed.get(key) != "false" for key in ("hdr10", "hlg")):
+            raise ValueError(f"unexpected HDR10 or HLG setting in {name}")
+        xml = xml[:entry.start()] + row + xml[entry.end():]
+    return xml
+
+
+def patch_config(xml, *, stock_recording=False, v7_uhd60=False):
+    if v7_uhd60 and not stock_recording:
+        raise ValueError("V7 UHD60 requires the A55 recording profile")
     original = feature_values(xml)
     for key, donor in DONOR_ANCHORS.items():
         if original[key] not in {donor, FEATURES[key][1]}:
@@ -117,7 +147,9 @@ def patch_config(xml, *, stock_recording=False):
             raise ValueError(f"expected exactly one camera XML entry: {key}")
     if feature_values(xml) != {key: value for key, (_, value) in FEATURES.items()}:
         raise ValueError("camera XML verification failed")
-    return match_recording_profiles(xml) if stock_recording else xml
+    if stock_recording:
+        xml = match_recording_profiles(xml)
+    return restore_v7_uhd60(xml) if v7_uhd60 else xml
 
 
 def main():
@@ -125,8 +157,10 @@ def main():
     parser.add_argument("donor", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--stock-recording", action="store_true")
+    parser.add_argument("--v7-uhd60", action="store_true")
     args = parser.parse_args()
-    patched = patch_config(args.donor.read_bytes(), stock_recording=args.stock_recording)
+    patched = patch_config(args.donor.read_bytes(), stock_recording=args.stock_recording,
+                           v7_uhd60=args.v7_uhd60)
     with args.output.open("xb") as destination:
         destination.write(patched)
 

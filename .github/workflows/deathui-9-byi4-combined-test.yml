@@ -1,6 +1,11 @@
 name: DeathUI 9 BYI4 combined test
 on:
   workflow_dispatch:
+    inputs:
+      v7_uhd60:
+        description: Test V7-style 4K60 camera profiles
+        type: boolean
+        default: false
   push:
     branches: [deathui-9, deathui-9-a55-compat]
     paths: [.github/workflows/deathui-9-byi4-combined-test.yml]
@@ -37,6 +42,7 @@ jobs:
         shell: bash
         env:
           JAVA_TOOL_OPTIONS: -Xmx1200m
+          V7_UHD60: ${{ inputs.v7_uhd60 }}
         run: |
           base64 -d <<'BYI4_PROFILE' | gzip -dc > "$RUNNER_TEMP/siop-byi4.xml"
           H4sIAAAAAAAAA+1YbVPiSBD+7q+YnfviuoJJIMimQCsEdLkFzRmsXevqipqFWUwZkmwSXK3ix1/P
@@ -64,6 +70,12 @@ jobs:
           fr3fVSVSFVXc0IXrxz/3RH0/9Pw8AKnQJEtN9ifKu0FvBKzFgqfMz1R/Ay4uZIkmGQAA
           BYI4_PROFILE
           mkdir -p output
+          recording_args=()
+          camera_sha=b95aa0569df86b59e3b768dcb59905fd99213d842265a522c630a9c6cc0bb37f
+          if [[ "$V7_UHD60" == true ]]; then
+            recording_args+=(--v7-uhd60)
+            camera_sha=480b1cdaf2858b835127837492cb2ef582f4eed4dfd025854aae558ba07962a1
+          fi
           python3 tools/repack-byi4-camera.py source/system.img output/system.img \
             --tools "$RUNNER_TEMP/erofs/usr/bin" \
             --source-camera-sha256 abd79e952fbedc836a6565deb84de06a257eb22e7b1a584423f58754d2e17b0b \
@@ -71,10 +83,10 @@ jobs:
             --stock-byi4-sdhms "$RUNNER_TEMP/siop-byi4.xml" \
             --stock-recording \
             --a55-branding \
-            --smali-jar "$PWD/tools-cache/jadx-1.5.7-all.jar"
+            --smali-jar "$PWD/tools-cache/jadx-1.5.7-all.jar" "${recording_args[@]}"
           dump="$RUNNER_TEMP/erofs/usr/bin/dump.erofs"
           "$dump" --cat --path=/system/cameradata/camera-feature.xml output/system.img > "$RUNNER_TEMP/camera-feature.xml"
-          echo "b95aa0569df86b59e3b768dcb59905fd99213d842265a522c630a9c6cc0bb37f  $RUNNER_TEMP/camera-feature.xml" | sha256sum -c
+          echo "$camera_sha  $RUNNER_TEMP/camera-feature.xml" | sha256sum -c
           "$dump" --cat --path=/system/etc/floating_feature.xml output/system.img > "$RUNNER_TEMP/floating-feature.xml"
           python3 -c 'import sys, xml.etree.ElementTree as E; r=E.parse(sys.argv[1]).getroot(); assert r.findtext("SEC_FLOATING_FEATURE_SETTINGS_CONFIG_BRAND_NAME") == "Galaxy A55 5G"; assert r.findtext("SEC_FLOATING_FEATURE_SYSTEM_CONFIG_SIOP_POLICY_FILENAME") == "siop_r14s_s5e9955"' "$RUNNER_TEMP/floating-feature.xml"
           for file in /system/framework/framework.jar /system/etc/floating_feature.xml /system/etc/vintf/manifest.xml; do
@@ -90,6 +102,7 @@ jobs:
           Fixes: verified BYI4 SIOP adaptation, VNDK 34, stock recording flags, A55 public branding.
           Payload: system.img only. Use the stock BYI4 vendor, ODM and existing boot chain.
           MANIFEST
+          printf 'Experimental V7 UHD60 profiles: %s\nCamera XML SHA-256: %s\n' "${V7_UHD60:-false}" "$camera_sha" >> output/BUILD-MANIFEST.txt
       - uses: actions/upload-artifact@v7
         with:
           name: DeathUI9-A556E-BYI4-followup-system-candidate

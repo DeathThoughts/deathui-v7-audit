@@ -77,11 +77,15 @@ def main():
     parser.add_argument("--smali-jar", type=Path)
     parser.add_argument("--stock-recording", action="store_true",
                         help="Match stock BYI4 recording capability limits")
+    parser.add_argument("--v7-uhd60", action="store_true",
+                        help="Enable the experimental V7 front and rear UHD60 profiles")
     parser.add_argument("--a55-branding", action="store_true",
                         help="Use the A55 public name in Samsung settings")
     args = parser.parse_args()
     if (args.stock_byi4_sdhms is None) != (args.smali_jar is None):
         parser.error("--stock-byi4-sdhms and --smali-jar must be supplied together")
+    if args.v7_uhd60 and not args.stock_recording:
+        parser.error("--v7-uhd60 requires --stock-recording")
     partial = args.output.with_suffix(".partial")
     if args.output.exists() or partial.exists():
         parser.error("output already exists")
@@ -96,7 +100,8 @@ def main():
     camera_xml = source.read("--cat", f"--path={CAMERA}")
     if hashlib.sha256(camera_xml).hexdigest() != args.source_camera_sha256:
         raise ValueError("unexpected camera XML in the stability image")
-    source.file_overrides[CAMERA] = patch_config(camera_xml, stock_recording=args.stock_recording)
+    source.file_overrides[CAMERA] = patch_config(camera_xml, stock_recording=args.stock_recording,
+                                                 v7_uhd60=args.v7_uhd60)
     if args.declare_byi4_vndk:
         verify_byi4_vndk(source)
         manifest = source.read("--cat", f"--path={FRAMEWORK_MANIFEST}")
