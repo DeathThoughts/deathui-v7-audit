@@ -11,7 +11,7 @@ capture() {
     name="$1"; shift
     "$@" > "$out/$name.txt" 2>&1
 }
-capture build sh -c 'getprop ro.build.fingerprint; getprop ro.build.version.incremental; getprop ro.vendor.build.fingerprint; getprop ro.boot.slot_suffix; getenforce; uptime; sha256sum /system/framework/framework.jar /system/etc/floating_feature.xml /system/etc/vintf/manifest.xml'
+capture build sh -c 'getprop ro.build.fingerprint; getprop ro.build.version.incremental; getprop ro.vendor.build.fingerprint; getprop ro.boot.slot_suffix; getenforce; uptime; sha256sum /system/cameradata/camera-feature.xml /system/framework/framework.jar /system/etc/floating_feature.xml /system/etc/vintf/manifest.xml'
 capture sdhms-process-start sh -c 'date; pidof com.sec.android.sdhms; ps -A -Z | grep -F com.sec.android.sdhms'
 capture sdhms-exit dumpsys activity exit-info com.sec.android.sdhms
 capture thermal dumpsys thermalservice
