@@ -19,6 +19,7 @@ capture nfc dumpsys nfc
 capture nfc-bootclasspath sh -c 'ls -lZ /apex/com.android.nfcservices/javalib/framework-nfc.jar; sha256sum /apex/com.android.nfcservices/javalib/framework-nfc.jar'
 capture apex sh -c 'cmd apexservice list --active || dumpsys apexservice'
 capture wifi-capabilities sh -c 'cmd wifi status; cmd wifi get-country-code'
+capture hotspot-tethering dumpsys tethering
 capture display dumpsys display
 capture camera dumpsys media.camera
 capture quick-settings settings --user current get secure sysui_qs_tiles
@@ -31,7 +32,7 @@ echo "Sampling SDHMS and compatibility events for 45 seconds. Keep the phone idl
 since="$(date '+%m-%d %H:%M:%S.000')"
 sleep 45
 logcat -b main -b system -b crash -v threadtime -d -T "$since" 2>"$out/logcat-errors.txt" |
-    grep -Ei 'SDHMS|OverheatComplexType|SiopExpression|ThermalService|NfcOemExtension|NFCEE|CellBroadcast|kg30|tlc[.]kg|avc: denied|CameraService|SRIB|JPEG' > "$out/compat-live.txt"
+    grep -Ei 'SDHMS|OverheatComplexType|SiopExpression|ThermalService|NfcOemExtension|NFCEE|CellBroadcast|kg30|tlc[.]kg|avc: denied|CameraService|SRIB|JPEG|SoftAp|hostapd|Tethering' > "$out/compat-live.txt"
 capture sdhms-process-end sh -c 'date; pidof com.sec.android.sdhms; ps -A -Z | grep -F com.sec.android.sdhms'
 capture sdhms-exit-after dumpsys activity exit-info com.sec.android.sdhms
 echo "Results: $out"

@@ -76,7 +76,7 @@ def main():
     parser.add_argument("--stock-byi4-sdhms", type=Path, help="Verified BYI4 APK or its extracted model XML")
     parser.add_argument("--smali-jar", type=Path)
     parser.add_argument("--stock-recording", action="store_true",
-                        help="Match the stock BYI4 HDR10 and HLG recording settings")
+                        help="Match stock BYI4 recording capability limits")
     parser.add_argument("--a55-branding", action="store_true",
                         help="Use the A55 public name in Samsung settings")
     args = parser.parse_args()

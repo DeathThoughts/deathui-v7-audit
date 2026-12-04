@@ -74,7 +74,7 @@ jobs:
             --smali-jar "$PWD/tools-cache/jadx-1.5.7-all.jar"
           dump="$RUNNER_TEMP/erofs/usr/bin/dump.erofs"
           "$dump" --cat --path=/system/cameradata/camera-feature.xml output/system.img > "$RUNNER_TEMP/camera-feature.xml"
-          echo "4b6be1b741ae61c9dcb8a3ea2b5d649481b288e9b64d88af4a09f0cb34336b02  $RUNNER_TEMP/camera-feature.xml" | sha256sum -c
+          echo "b95aa0569df86b59e3b768dcb59905fd99213d842265a522c630a9c6cc0bb37f  $RUNNER_TEMP/camera-feature.xml" | sha256sum -c
           "$dump" --cat --path=/system/etc/floating_feature.xml output/system.img > "$RUNNER_TEMP/floating-feature.xml"
           python3 -c 'import sys, xml.etree.ElementTree as E; r=E.parse(sys.argv[1]).getroot(); assert r.findtext("SEC_FLOATING_FEATURE_SETTINGS_CONFIG_BRAND_NAME") == "Galaxy A55 5G"; assert r.findtext("SEC_FLOATING_FEATURE_SYSTEM_CONFIG_SIOP_POLICY_FILENAME") == "siop_r14s_s5e9955"' "$RUNNER_TEMP/floating-feature.xml"
           for file in /system/framework/framework.jar /system/etc/floating_feature.xml /system/etc/vintf/manifest.xml; do

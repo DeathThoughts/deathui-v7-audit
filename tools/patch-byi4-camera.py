@@ -57,33 +57,45 @@ def feature_values(xml):
 
 
 def match_recording_profiles(xml):
-    """Use the stock A55 recording profile for dynamic range."""
+    """Apply the A55 recording limits to the donor resolution and HDR flags."""
     root = ET.fromstring(xml)
-    maps = {
-        node.get("name"): node for node in root.iter("local")
-        if node.get("name", "").startswith(("BACK_CAMCORDER_RESOLUTION_FEATURE_MAP_",
-                                            "FRONT_CAMCORDER_RESOLUTION_FEATURE_MAP_"))
-    }
-    hlg = [node for node in root.iter("local") if node.get("name") == "SUPPORT_HLG"]
-    if (len(hlg) != 1 or hlg[0].get("value") not in {"true", "false"}
-            or "BACK_CAMCORDER_RESOLUTION_FEATURE_MAP_1920X1080" not in maps):
+    global_flags = {"SUPPORT_HLG", "SUPPORT_PRO_VIDEO_8K"}
+    mode_name = re.compile(
+        r"(?:BACK|FRONT)_CAMCORDER_RESOLUTION_FEATURE_MAP_(\d+)X\d+(?:_(\d+)FPS)?"
+    )
+    names = [node.get("name") for node in root.iter("local")]
+    if (any(names.count(name) != 1 for name in global_flags)
+            or "BACK_CAMCORDER_RESOLUTION_FEATURE_MAP_1920X1080" not in names):
         raise ValueError("unexpected donor recording profile")
-    for name, node in maps.items():
-        for feature in ("hdr10", "hlg"):
+
+    def disable(node, feature):
+        nonlocal xml
+        name = node.get("name")
+        pattern = (rb'(<local\s+name="' + re.escape(name.encode())
+                   + rb'"[^>]*?\s' + feature.encode() + rb'=")true(")')
+        xml, count = re.subn(pattern, rb'\g<1>false\2', xml)
+        if count != 1:
+            raise ValueError(f"expected exactly one {feature} setting for {name}")
+        node.set(feature, "false")
+
+    for node in root.iter("local"):
+        name = node.get("name", "")
+        match = mode_name.fullmatch(name)
+        if name in global_flags:
+            features = ["value"]
+        elif match:
+            width, fps = int(match[1]), int(match[2] or 30)
+            features = ["hdr10", "hlg"]
+            if width >= 7680 or (width >= 3840 and fps > 30):
+                features.append("value")
+        else:
+            continue
+        for feature in features:
+            if feature == "value" and node.get(feature) not in {"true", "false"}:
+                raise ValueError(f"unexpected recording capability value for {name}")
             if node.get(feature) != "true":
                 continue
-            pattern = (rb'(<local\s+name="' + re.escape(name.encode())
-                       + rb'"[^>]*?\s' + feature.encode() + rb'=")true(")')
-            xml, count = re.subn(pattern, rb'\g<1>false\2', xml)
-            if count != 1:
-                raise ValueError(f"expected exactly one {feature} setting for {name}")
-            node.set(feature, "false")
-    if hlg[0].get("value") == "true":
-        xml, count = re.subn(rb'(<local\s+name="SUPPORT_HLG"\s+value=")true(")',
-                             rb'\g<1>false\2', xml)
-        if count != 1:
-            raise ValueError("expected exactly one global HLG setting")
-        hlg[0].set("value", "false")
+            disable(node, feature)
     if ET.tostring(ET.fromstring(xml)) != ET.tostring(root):
         raise ValueError("camera recording profile verification failed")
     return xml

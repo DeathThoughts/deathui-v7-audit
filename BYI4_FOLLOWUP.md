@@ -48,3 +48,8 @@ python3 tools/build-byi4-nfc-apex.py com.android.nfcservices.capex com.android.n
 ```
 
 The staging output requires production trust integration, module activation and bootclasspath verification before inclusion in the combined image. Verify the original CAPEX is the active module on the exact baseline. The combined system workflow still contains the stock NFC module. No additional system image was generated in this follow-up.
+
+## Camera recording modes and hotspot report
+
+- The SM-A556E stock recording maximum is UHD at 30 fps. The previous camera adaptation left the donor's 8K and high-frame-rate UHD entries enabled. The new recording patch disables those entries for the front and rear cameras, including cropped variants and the Pro Video 8K flag. The exact workflow input produced XML SHA-256 `b95aa0569df86b59e3b768dcb59905fd99213d842265a522c630a9c6cc0bb37f`. The XML comparison against the previous output found ten capability switches and no other changes. UHD30, other recording profiles, snapshot sizes and portrait zoom settings were preserved.
+- An intermittent close while using a supported camera mode still needs its mode, reproduction timestamp and a matching camera or native crash stack. The current report also identifies hotspot failure. BYI4 declares the AIDL hostapd service. No hotspot start failure was captured in the existing logs. The smoke test now captures tethering state and SoftAP/hostapd events. Determine whether starting the AP, associating a client or routing client traffic fails before changing any firmware, framework overlay or regulatory setting.
