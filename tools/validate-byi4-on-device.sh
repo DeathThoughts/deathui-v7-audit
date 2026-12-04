@@ -20,6 +20,9 @@ capture nfc-bootclasspath sh -c 'ls -lZ /apex/com.android.nfcservices/javalib/fr
 capture apex sh -c 'cmd apexservice list --active || dumpsys apexservice'
 capture wifi-capabilities sh -c 'cmd wifi status; cmd wifi get-country-code'
 capture hotspot-tethering dumpsys tethering
+capture bluetooth-offload sh -c 'getprop ro.bluetooth.a2dp_offload.supported; getprop persist.bluetooth.a2dp_offload.disabled'
+capture bluetooth-profiles dumpsys bluetooth_manager
+capture audio-routing dumpsys media.audio_policy
 capture display dumpsys display
 capture camera dumpsys media.camera
 capture quick-settings settings --user current get secure sysui_qs_tiles
@@ -28,11 +31,11 @@ capture health-exit dumpsys activity exit-info com.sec.android.app.shealth
 capture kg-context sh -c 'getent passwd 5959; ps -A -Z | grep -Ei "knoxguard|kgclient|vendor_kg|kg_app"; service list | grep -Ei "kg30|tlc[.]kg"; lshal 2>/dev/null | grep -Ei "kg30|tlc[.]kg"'
 capture vintf sh -c 'if command -v checkvintf >/dev/null; then checkvintf --check-compat; elif command -v vintf >/dev/null; then vintf --check-compat; else echo "No VINTF command found"; fi'
 # Sample new events without erasing existing evidence.
-echo "Sampling SDHMS and compatibility events for 45 seconds. Keep the phone idle."
+echo "Sampling compatibility events for 45 seconds. Reproduce the issue now, or leave the phone idle for a baseline."
 since="$(date '+%m-%d %H:%M:%S.000')"
 sleep 45
 logcat -b main -b system -b crash -v threadtime -d -T "$since" 2>"$out/logcat-errors.txt" |
-    grep -Ei 'SDHMS|OverheatComplexType|SiopExpression|ThermalService|NfcOemExtension|NFCEE|CellBroadcast|kg30|tlc[.]kg|avc: denied|CameraService|SRIB|JPEG|SoftAp|hostapd|Tethering' > "$out/compat-live.txt"
+    grep -Ei 'SDHMS|OverheatComplexType|SiopExpression|ThermalService|NfcOemExtension|NFCEE|CellBroadcast|kg30|tlc[.]kg|avc: denied|CameraService|SRIB|JPEG|SoftAp|hostapd|Tethering|A2DP|BluetoothAudioHal|NsdPicker|_googlecast[.]_tcp' > "$out/compat-live.txt"
 capture sdhms-process-end sh -c 'date; pidof com.sec.android.sdhms; ps -A -Z | grep -F com.sec.android.sdhms'
 capture sdhms-exit-after dumpsys activity exit-info com.sec.android.sdhms
 echo "Results: $out"
