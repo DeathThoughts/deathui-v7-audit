@@ -26,3 +26,25 @@ The V7 floating-feature XML SHA-256 is `a478082eea3ffa8acdc23baacfc5fbc5c718080b
 - Wi-Fi: verify 5 GHz association and country/channel state; do not force unsupported bands or regulatory changes. Toggles/AOD: compare resource gating and actual display capabilities before enabling; preserve existing fingerprint path.
 - On-device smoke test: `su -c '/system/bin/sh /sdcard/Download/validate-byi4-on-device.sh'` after copying tools/validate-byi4-on-device.sh to Downloads. Review captured data for personal identifiers before sharing. This is read-only and does not clear logs.
 - Do not claim device validation from successful offline compilation. Do not launch a new multi-GB build until remaining integration decisions are reviewed. The follow-up commits and diagnostics have not undergone CI or hardware testing yet.
+
+## Follow-up offline verification
+
+- **SDHMS and build identity.** Recovered the pinned framework and signed SDHMS APK. Reassembled the framework DEX using the workflow's BYI4 XML, then independently decrypted the model asset from the assembled bytecode. It matches the pinned adapted policy. Every other framework JAR entry was byte-identical. The patch now performs the decryption check during assembly and rejects a changed payload. The combined workflow exports `SYSTEM-FILES.sha256` for comparison with `build.txt` from the tester, including framework JAR, floating features and the VINTF manifest. Initialization and thermal protection still need verification on hardware after matching those hashes.
+- **NFC.** Artifacts from the component-diagnostics run supplied the original `com.android.nfcservices.capex`. The new packaging tool reproduces the verified NFCEE patch from this pinned CAPEX, stages its ext4 payload, compares every file's contents, modes, owners and xattrs, and checks that only `framework-nfc.jar` changes. It verifies the AVB hashtree, payload key fingerprint, container certificate fingerprint, v3 signature and 4096-byte payload alignment. The resulting uncompressed `.apex` was verified offline with distinct fixture keys. A wrong expected container fingerprint was rejected and produced no output.
+- **Knox Guard and SELinux.** Rechecked the recovered compatibility matrix and stock vendor manifest. The donor uses `vendor.samsung.hardware.kg30.ISehKg30/default` and stock BYI4 declares `vendor.samsung.hardware.tlc.kg.ISehKg/default` at version 2. The previously staged UID/GID correction addresses identity lookup. Restoring service functionality requires a genuine compatible Samsung backend and matching framework/JNI/HAL contracts. No policy relaxation, vendor update or build deployment was applied.
+- **Camera, branding and protected fixes.** The recovered camera configuration repatches to the exact workflow output digest `4b6be1b741ae61c9dcb8a3ea2b5d649481b288e9b64d88af4a09f0cb34336b02`. The recorded HDR10/HLG overrides are off. The branding test changes only the public name and is idempotent on the recovered floating features. These checks leave camera hardware validation, VNDK 34 activation and the existing fingerprint path in the usual system test.
+- **Device evidence.** The read-only smoke test now captures the active NFC framework hash and SELinux file label, the display and camera dumps and the current Quick Settings tile list. It also saves logcat errors separately from sampled events. Use those results to compare a real 5 GHz connection, AOD display modes and Quick Settings behavior. Enable fullscreen AOD only after demonstrating support on the A55 display. CellBroadcast still requires an authorized alert test and Samsung Health remains unpatched.
+
+### Build a signed NFC staging APEX
+
+Run with `avbtool`, `apksigner`, `debugfs`, `e2fsck`, OpenSSL and Java on PATH. Use the payload and container signing keys approved by the target ROM. The two fingerprints must come from that build's trusted key configuration. Keep private keys local.
+
+```sh
+python3 tools/build-byi4-nfc-apex.py com.android.nfcservices.capex com.android.nfcservices.apex \
+  --smali-jar /path/to/jadx-all.jar \
+  --payload-key /path/to/apex-payload.pem --payload-pubkey-sha256 TRUSTED_AVB_PUBKEY_SHA256 \
+  --container-key /path/to/apex-container.pk8 --container-cert /path/to/apex-container.x509.pem \
+  --container-cert-sha256 TRUSTED_CONTAINER_CERT_SHA256
+```
+
+The staging output requires production trust integration, module activation and bootclasspath verification before inclusion in the combined image. Verify the original CAPEX is the active module on the exact baseline. The combined system workflow still contains the stock NFC module. No additional system image was generated in this follow-up.

@@ -108,6 +108,20 @@ def patch_smali(source, policy):
     return source[:match.end()] + dispatch + source[match.end():]
 
 
+def verify_embedded_policy(method):
+    entries = re.findall(r'^    const-string/jumbo v0, "([A-Za-z0-9+/=]+)"$', method, re.M)
+    if len(entries) != 1:
+        raise ValueError("expected one encoded SIOP policy in AssetManager.open")
+    sealed = base64.b64decode(entries[0], validate=True)
+    key = hashlib.sha256(DONOR_PROFILE_NAME.encode()).hexdigest()
+    decoded = subprocess.run(
+        ["openssl", "enc", "-d", "-aes-256-cbc", "-K", key, "-iv", sealed[:16].hex()],
+        input=sealed[16:], capture_output=True, check=True,
+    ).stdout
+    if hashlib.sha256(decoded).hexdigest() != ADAPTED_POLICY_SHA256:
+        raise ValueError("assembled AssetManager does not contain the verified BYI4 policy")
+
+
 def patch_framework(source, stock_sdhms, output, smali_jar):
     if output.exists():
         raise FileExistsError(output)
@@ -143,6 +157,7 @@ def patch_framework(source, stock_sdhms, output, smali_jar):
         for marker in (policy, '"com.sec.android.sdhms"', '"siop_model"', "->nativeOpenAsset"):
             if marker not in method:
                 raise ValueError("assembled AssetManager lost its policy dispatch or original path")
+        verify_embedded_policy(method)
 
         staged = output.with_name(output.name + ".partial")
         try:
