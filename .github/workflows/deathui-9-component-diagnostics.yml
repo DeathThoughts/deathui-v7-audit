@@ -3,7 +3,7 @@ name: DeathUI 9 component diagnostics
 on:
   workflow_dispatch:
   push:
-    branches: [deathui-9]
+    branches: [deathui-9, deathui-9-a55-followup]
     paths: [.github/workflows/deathui-9-component-diagnostics.yml]
 
 permissions:
@@ -18,13 +18,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 46908658891
-          name: DeathUI9-A556E-BYI4-selinux-system-only
+          run-id: 47035294060
+          name: DeathUI9-A556E-BYI4-stability-camera
           path: images
       - name: Extract signed components and policy metadata
         shell: bash
         run: |
           (cd images && sha256sum -c SHA256SUMS)
+          echo '8bbf0e11e9f4b9925ecea38f5d54e7da276e3b4f0dd4ed5d40c4ae4f4483a444  images/system.img' | sha256sum -c
           curl -fLsS --retry 3 https://deb.debian.org/debian/pool/main/e/erofs-utils/erofs-utils_1.8.6-1_amd64.deb -o "$RUNNER_TEMP/erofs.deb"
           dpkg-deb -x "$RUNNER_TEMP/erofs.deb" "$RUNNER_TEMP/erofs"
           dump="$RUNNER_TEMP/erofs/usr/bin/dump.erofs"
@@ -35,7 +36,7 @@ jobs:
             while read -r nid kind name; do
               [[ "$nid" =~ ^[0-9]+$ && "$kind" == 1 ]] || continue
               case "$name" in
-                *nfcservices*.apex|*nfcservices*.capex|*cellbroadcast*.apex|*cellbroadcast*.capex|*seapp_contexts|*cellbroadcast*.xml|*nfc*.xml)
+                *nfcservices*.apex|*nfcservices*.capex|*tethering*.apex|*tethering*.capex|*cellbroadcast*.apex|*cellbroadcast*.capex|*seapp_contexts|*cellbroadcast*.xml|*nfc*.xml)
                   out="components$parent/$name"
                   mkdir -p "$(dirname "$out")"
                   "$dump" --cat --nid="$nid" images/system.img > "$out"
@@ -44,6 +45,8 @@ jobs:
               esac
             done <<< "$list"
           done
+          (cd components && find . -type f -name '*tethering*apex' -print0 | xargs -0 -r sha256sum) > components/tethering-sha256.txt
+          test -s components/tethering-sha256.txt
           for f in /system/app/NfcRROverlayDefault/NfcRROverlayDefault.apk /system/priv-app/SecNfc/SecNfc.apk; do
             out="components$f"
             mkdir -p "$(dirname "$out")"
