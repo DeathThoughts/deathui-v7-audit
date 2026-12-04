@@ -19,6 +19,7 @@ capture nfc dumpsys nfc
 capture nfc-bootclasspath sh -c 'ls -lZ /apex/com.android.nfcservices/javalib/framework-nfc.jar; sha256sum /apex/com.android.nfcservices/javalib/framework-nfc.jar'
 capture apex sh -c 'cmd apexservice list --active || dumpsys apexservice'
 capture wifi-capabilities sh -c 'cmd wifi status; cmd wifi get-country-code'
+capture network-before dumpsys connectivity
 capture hotspot-tethering dumpsys tethering
 capture bluetooth-offload sh -c 'getprop ro.bluetooth.a2dp_offload.supported; getprop persist.bluetooth.a2dp_offload.disabled'
 capture bluetooth-profiles dumpsys bluetooth_manager
@@ -35,7 +36,12 @@ echo "Sampling compatibility events for 45 seconds. Reproduce the issue now, or 
 since="$(date '+%m-%d %H:%M:%S.000')"
 sleep 45
 logcat -b main -b system -b crash -v threadtime -d -T "$since" 2>"$out/logcat-errors.txt" |
-    grep -Ei 'SDHMS|OverheatComplexType|SiopExpression|ThermalService|NfcOemExtension|NFCEE|CellBroadcast|kg30|tlc[.]kg|avc: denied|CameraService|SRIB|JPEG|SoftAp|hostapd|Tethering|A2DP|BluetoothAudioHal|NsdPicker|_googlecast[.]_tcp' > "$out/compat-live.txt"
+    grep -Ei 'SDHMS|OverheatComplexType|SiopExpression|ThermalService|NfcOemExtension|NFCEE|CellBroadcast|kg30|tlc[.]kg|avc: denied|CameraService|MediaRecorder|CCodec|SRIB|photoretouching|JPEG|SoftAp|hostapd|Tethering|A2DP|BluetoothAudioHal|NsdPicker|_googlecast[.]_tcp' > "$out/compat-live.txt"
+logcat -b main -b system -b radio -v threadtime -d -T "$since" 2>"$out/network-logcat-errors.txt" |
+    grep -Ei 'ConnectivityService|NetworkMonitor|DnsResolver|DataNetwork|DcTracker|SoftAp|hostapd|Tethering|UpstreamNetworkMonitor' > "$out/network-live.txt"
+capture network-after dumpsys connectivity
+capture hotspot-tethering-after dumpsys tethering
+capture camera-after dumpsys media.camera
 capture sdhms-process-end sh -c 'date; pidof com.sec.android.sdhms; ps -A -Z | grep -F com.sec.android.sdhms'
 capture sdhms-exit-after dumpsys activity exit-info com.sec.android.sdhms
 echo "Results: $out"
