@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Apply BYI4 camera and VINTF corrections to a verified stability build."""
 import argparse
+import gzip
 import hashlib
 from pathlib import Path
 import runpy
@@ -24,6 +25,26 @@ PRESERVE = (
 )
 SYSTEM_CAPACITY = 6_937_096_192
 SOURCE_CAMERA_SHA256 = "b1cf9ebe1573fb8e95d8ec7218de5dcfe92d91ed99007412622ece0820c490cb"
+STOCK_SRIB = {
+    "libsrib_CNNInterface.camera.samsung.so": "4361c1f7c81175784deba612cb822aa4553e6609cecef84610cde83b4784dae6",
+    "libsrib_humanaware_engine.camera.samsung.so": "3a52699e789e8621cac05551b2ce929817dc6c38a07e8325e26a644f94b35268",
+    "libOpenCv.camera.samsung.so": "a040f3c2d75958faf8118d535f991d7d28158a02b7846f15d0d02eae0b3acb49",
+}
+
+
+def add_stock_srib(source, directory):
+    for name, expected in STOCK_SRIB.items():
+        path = f"/system/lib64/{name}"
+        original = source.read("--cat", f"--path={path}")
+        stock = gzip.decompress((directory / f"{name}.gz").read_bytes())
+        if hashlib.sha256(stock).hexdigest() != expected:
+            raise ValueError(f"unexpected A556E BYI4 library: {name}")
+        # Require an ELF64 little-endian AArch64 shared object at the exact path.
+        if original[:6] != b"\x7fELF\x02\x01" or stock[:6] != original[:6]:
+            raise ValueError(f"unexpected ELF format: {name}")
+        if original[16:20] != b"\x03\x00\xb7\x00" or stock[16:20] != original[16:20]:
+            raise ValueError(f"unexpected ELF architecture or type: {name}")
+        source.file_overrides[path] = stock
 
 
 def declare_vndk34(xml):
@@ -81,6 +102,8 @@ def main():
                         help="Enable the experimental V7 front and rear UHD60 profiles")
     parser.add_argument("--a55-camera-config", type=Path,
                         help="Use the verified stock A55 XML that restores macro")
+    parser.add_argument("--experimental-stock-srib", type=Path,
+                        help="Directory with the three pinned BYI4 native camera libraries")
     parser.add_argument("--a55-branding", action="store_true",
                         help="Use the A55 public name in Samsung settings")
     args = parser.parse_args()
@@ -118,6 +141,8 @@ def main():
         patch_brand = runpy.run_path(str(scripts / "patch-a55-branding.py"))["patch_features"]
         source.file_overrides[FLOATING_FEATURES] = patch_brand(
             source.read("--cat", f"--path={FLOATING_FEATURES}"))
+    if args.experimental_stock_srib:
+        add_stock_srib(source, args.experimental_stock_srib)
     preserved = tuple(path for path in PRESERVE if path not in source.file_overrides)
     if args.stock_byi4_sdhms:
         preserved += (SDHMS,)

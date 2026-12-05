@@ -7,13 +7,14 @@ on:
         type: boolean
         default: true
   push:
-    branches: [deathui-9, deathui-9-a55-compat]
+    branches: [deathui-9, deathui-9-a55-compat, deathui-9-a55-followup]
     paths: [.github/workflows/deathui-9-byi4-combined-test.yml]
 permissions:
   actions: read
   contents: read
 jobs:
   build:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.ref_name != 'deathui-9-a55-followup' || contains(github.event.head_commit.message, '[build tester]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
@@ -42,7 +43,7 @@ jobs:
         shell: bash
         env:
           JAVA_TOOL_OPTIONS: -Xmx1200m
-          V7_UHD60: ${{ inputs.v7_uhd60 }}
+          V7_UHD60: ${{ (github.event_name == 'push' && github.ref_name == 'deathui-9-a55-followup') || inputs.v7_uhd60 }}
         run: |
           base64 -d <<'BYI4_PROFILE' | gzip -dc > "$RUNNER_TEMP/siop-byi4.xml"
           H4sIAAAAAAAAA+1YbVPiSBD+7q+YnfviuoJJIMimQCsEdLkFzRmsXevqipqFWUwZkmwSXK3ix1/P
@@ -83,6 +84,7 @@ jobs:
             --stock-byi4-sdhms "$RUNNER_TEMP/siop-byi4.xml" \
             --stock-recording \
             --a55-camera-config inputs/byi4-camera-feature.xml \
+            --experimental-stock-srib inputs/experimental-srib \
             --a55-branding \
             --smali-jar "$PWD/tools-cache/jadx-1.5.7-all.jar" "${recording_args[@]}"
           dump="$RUNNER_TEMP/erofs/usr/bin/dump.erofs"
@@ -103,15 +105,39 @@ jobs:
           Fixes: verified BYI4 SIOP adaptation, VNDK 34, A55 public branding and stock A55 macro/camera IDs.
           Payload: system.img only. Use the stock BYI4 vendor, ODM and existing boot chain.
           Validation: offline EROFS readback, file metadata and partition size checks.
+          Experimental native camera: BYI4 CNN, HumanAware and OpenCV. Verify Portrait, AI Eraser and regular camera use.
+          Separate component: SoftapOverlay-wificond-test.apk targets the product overlay slot and is signed with a CI test certificate.
+          The optional overlay selects the legacy wificond backend and carries the stock channel settings.
           Excluded: Knox Guard identity changes, NFC and Cast picker APEX changes. The image retains its original signed modules.
-          Open: hotspot startup, cellular Roblox connectivity, silent A2DP, Photo Editor crash, fullscreen AOD and emergency alert reception.
+          Open: hardware validation of hotspot and camera candidates, saved hotspot bands, cellular drops, silent A2DP, fullscreen AOD and emergency alert reception.
           MANIFEST
           printf 'Experimental V7 UHD60 profiles: %s\nCamera XML SHA-256: %s\n' "${V7_UHD60:-false}" "$camera_sha" >> output/BUILD-MANIFEST.txt
           printf 'Source commit: %s\n' "$GITHUB_SHA" >> output/BUILD-MANIFEST.txt
           cp tools/validate-byi4-on-device.sh output/
+      - name: Package the experimental product Wi-Fi overlay
+        shell: bash
+        run: |
+          sdk="${ANDROID_HOME:?Android SDK unavailable}"
+          build_tools=$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          platform=$(find "$sdk/platforms" -maxdepth 2 -name android.jar | sort -V | tail -1)
+          test -x "$build_tools/aapt2" && test -f "$platform"
+          src=inputs/wificond-test
+          work=$(mktemp -d "$RUNNER_TEMP/wificond-test.XXXXXX")
+          "$build_tools/aapt2" compile --dir "$src/res" -o "$work/compiled.zip"
+          "$build_tools/aapt2" link -I "$platform" --manifest "$src/AndroidManifest.xml" \
+            --min-sdk-version 35 --target-sdk-version 35 -o "$work/unsigned.apk" "$work/compiled.zip"
+          "$build_tools/zipalign" -p 4 "$work/unsigned.apk" "$work/aligned.apk"
+          keytool -genkeypair -storetype PKCS12 -keystore "$work/overlay.p12" -storepass changeit \
+            -alias tester -keyalg RSA -keysize 2048 -validity 14 -dname "CN=DeathUI Wi-Fi Component Test"
+          "$build_tools/apksigner" sign --ks "$work/overlay.p12" --ks-pass pass:changeit \
+            --out output/SoftapOverlay-wificond-test.apk "$work/aligned.apk"
+          "$build_tools/apksigner" verify --print-certs output/SoftapOverlay-wificond-test.apk
+          "$build_tools/aapt2" dump resources output/SoftapOverlay-wificond-test.apk |
+            grep -A 1 'bool/config_wificondMigrationEnabled'
+          (cd output && sha256sum SoftapOverlay-wificond-test.apk > COMPONENTS.sha256)
       - uses: actions/upload-artifact@v7
         with:
-          name: DeathUI9-A556E-BYI4-followup-system-candidate
+          name: DeathUI9-A556E-BYI4-macro-camera-test
           path: output/
           compression-level: 0
           if-no-files-found: error
