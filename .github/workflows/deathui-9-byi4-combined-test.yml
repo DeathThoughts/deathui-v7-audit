@@ -5,9 +5,9 @@ on:
       v7_uhd60:
         description: Test V7-style 4K60 camera profiles
         type: boolean
-        default: false
+        default: true
   push:
-    branches: [deathui-9, deathui-9-a55-compat, deathui-9-a55-followup]
+    branches: [deathui-9, deathui-9-a55-compat]
     paths: [.github/workflows/deathui-9-byi4-combined-test.yml]
 permissions:
   actions: read
@@ -42,7 +42,7 @@ jobs:
         shell: bash
         env:
           JAVA_TOOL_OPTIONS: -Xmx1200m
-          V7_UHD60: ${{ (github.event_name == 'push' && github.ref_name == 'deathui-9-a55-followup') || inputs.v7_uhd60 }}
+          V7_UHD60: ${{ inputs.v7_uhd60 }}
         run: |
           base64 -d <<'BYI4_PROFILE' | gzip -dc > "$RUNNER_TEMP/siop-byi4.xml"
           H4sIAAAAAAAAA+1YbVPiSBD+7q+YnfviuoJJIMimQCsEdLkFzRmsXevqipqFWUwZkmwSXK3ix1/P
@@ -71,10 +71,10 @@ jobs:
           BYI4_PROFILE
           mkdir -p output
           recording_args=()
-          camera_sha=b95aa0569df86b59e3b768dcb59905fd99213d842265a522c630a9c6cc0bb37f
+          camera_sha=2d08a0534bb9b7ee87d6e431e560eeba67bf0689bd20b9784b55cc1f99ca044a
           if [[ "$V7_UHD60" == true ]]; then
             recording_args+=(--v7-uhd60)
-            camera_sha=480b1cdaf2858b835127837492cb2ef582f4eed4dfd025854aae558ba07962a1
+            camera_sha=351f6529a18ab2373378acf784678bdc6731e24da9644254767c9d9ee8c5c92d
           fi
           python3 tools/repack-byi4-camera.py source/system.img output/system.img \
             --tools "$RUNNER_TEMP/erofs/usr/bin" \
@@ -82,6 +82,7 @@ jobs:
             --declare-byi4-vndk \
             --stock-byi4-sdhms "$RUNNER_TEMP/siop-byi4.xml" \
             --stock-recording \
+            --a55-camera-config inputs/byi4-camera-feature.xml \
             --a55-branding \
             --smali-jar "$PWD/tools-cache/jadx-1.5.7-all.jar" "${recording_args[@]}"
           dump="$RUNNER_TEMP/erofs/usr/bin/dump.erofs"
@@ -99,7 +100,7 @@ jobs:
           Baseline system: Actions run 47035294060
           Baseline system SHA-256: 8bbf0e11e9f4b9925ecea38f5d54e7da276e3b4f0dd4ed5d40c4ae4f4483a444
           Expected stock vendor SHA-256: 77808534a62c6a8cf743569bbc3b1bca697c0124c3264d8f7bee82246c16a96d
-          Fixes: verified BYI4 SIOP adaptation, VNDK 34, stock recording flags, A55 public branding.
+          Fixes: verified BYI4 SIOP adaptation, VNDK 34, A55 public branding and stock A55 macro/camera IDs.
           Payload: system.img only. Use the stock BYI4 vendor, ODM and existing boot chain.
           Validation: offline EROFS readback, file metadata and partition size checks.
           Excluded: Knox Guard identity changes, NFC and Cast picker APEX changes. The image retains its original signed modules.

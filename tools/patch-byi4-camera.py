@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Apply BYI4 camera sizes and portrait zoom configuration to the DeathUI 9 camera feature XML."""
 import argparse
+import hashlib
 from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
+
+A55_CAMERA_SHA256 = "2d08a0534bb9b7ee87d6e431e560eeba67bf0689bd20b9784b55cc1f99ca044a"
 
 FEATURES = {
     "FRONT_CAMERA_SENSOR_CROP_RESOLUTION_4BY3_LARGE": ("value", "3264x2448"),
@@ -129,9 +132,48 @@ def restore_v7_uhd60(xml):
     return xml
 
 
-def patch_config(xml, *, stock_recording=False, v7_uhd60=False):
+def a55_camera_config(stock_xml, uhd60_xml=None):
+    """Use the macro-tested A55 configuration, optionally adding the two tested-mode profiles."""
+    if hashlib.sha256(stock_xml).hexdigest() != A55_CAMERA_SHA256:
+        raise ValueError("unexpected stock A55 camera XML")
+    if uhd60_xml is None:
+        return stock_xml
+
+    original = ET.fromstring(stock_xml)
+    expected = ET.fromstring(stock_xml)
+    profile_source = ET.fromstring(uhd60_xml)
+    result = stock_xml
+    for facing in ("BACK", "FRONT"):
+        base_name = f"{facing}_CAMCORDER_RESOLUTION_FEATURE_MAP_3840X2160"
+        profile_name = f"{base_name}_60FPS"
+        anchors = expected.findall(f"./local[@name='{base_name}']")
+        profiles = profile_source.findall(f"./local[@name='{profile_name}']")
+        if len(anchors) != 1 or len(profiles) != 1:
+            raise ValueError(f"expected one stock UHD30 and one UHD60 profile for {facing}")
+        anchor, profile = anchors[0], profiles[0]
+        if (original.find(f"./local[@name='{profile_name}']") is not None
+                or profile.get("value") != "true"
+                or any(profile.get(tag) != "false" for tag in ("hdr10", "hlg"))):
+            raise ValueError(f"unexpected UHD60 profile for {facing}")
+        expected.insert(list(expected).index(anchor) + 1, profile)
+        anchor_pattern = rb'<local\s+name="' + base_name.encode() + rb'"[^>]*?/>[ \t]*\n'
+        profile_line = ET.tostring(profile).rstrip()
+        result, count = re.subn(anchor_pattern, lambda m: m[0] + b"    " + profile_line + b"\n", result)
+        if count != 1:
+            raise ValueError(f"could not insert UHD60 profile for {facing}")
+    # Compare parsed entries without comparing the inserted whitespace.
+    if [(n.tag, n.attrib) for n in ET.fromstring(result)] != [(n.tag, n.attrib) for n in expected]:
+        raise ValueError("stock A55 camera entries changed while adding UHD60")
+    return result
+
+
+def patch_config(xml, *, stock_recording=False, v7_uhd60=False, a55_config=None):
     if v7_uhd60 and not stock_recording:
         raise ValueError("V7 UHD60 requires the A55 recording profile")
+    if a55_config is not None and not stock_recording:
+        raise ValueError("stock A55 camera XML requires stock recording")
+    if a55_config is not None and not v7_uhd60:
+        return a55_camera_config(a55_config)
     original = feature_values(xml)
     for key, donor in DONOR_ANCHORS.items():
         if original[key] not in {donor, FEATURES[key][1]}:
@@ -149,7 +191,11 @@ def patch_config(xml, *, stock_recording=False, v7_uhd60=False):
         raise ValueError("camera XML verification failed")
     if stock_recording:
         xml = match_recording_profiles(xml)
-    return restore_v7_uhd60(xml) if v7_uhd60 else xml
+    if v7_uhd60:
+        xml = restore_v7_uhd60(xml)
+    if a55_config is not None:
+        return a55_camera_config(a55_config, xml)
+    return xml
 
 
 def main():
@@ -158,9 +204,11 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--stock-recording", action="store_true")
     parser.add_argument("--v7-uhd60", action="store_true")
+    parser.add_argument("--a55-camera-config", type=Path)
     args = parser.parse_args()
     patched = patch_config(args.donor.read_bytes(), stock_recording=args.stock_recording,
-                           v7_uhd60=args.v7_uhd60)
+                           v7_uhd60=args.v7_uhd60,
+                           a55_config=args.a55_camera_config.read_bytes() if args.a55_camera_config else None)
     with args.output.open("xb") as destination:
         destination.write(patched)
 

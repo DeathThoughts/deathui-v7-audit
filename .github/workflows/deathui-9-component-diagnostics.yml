@@ -15,6 +15,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
@@ -30,13 +31,13 @@ jobs:
           dpkg-deb -x "$RUNNER_TEMP/erofs.deb" "$RUNNER_TEMP/erofs"
           dump="$RUNNER_TEMP/erofs/usr/bin/dump.erofs"
           mkdir -p components
-          for parent in /system/apex /system/system_ext/apex /apex /system/etc/selinux /system/system_ext/etc/selinux /system/etc/sysconfig; do
+          for parent in /system/apex /system/system_ext/apex /apex /system/etc/selinux /system/system_ext/etc/selinux /system/etc/sysconfig /system/lib64; do
             list=$("$dump" --ls --path="$parent" images/system.img)
             printf '%s\n' "$list" >> components/index.txt
             while read -r nid kind name; do
               [[ "$nid" =~ ^[0-9]+$ && "$kind" == 1 ]] || continue
               case "$name" in
-                *nfcservices*.apex|*nfcservices*.capex|*tethering*.apex|*tethering*.capex|*cellbroadcast*.apex|*cellbroadcast*.capex|*seapp_contexts|*cellbroadcast*.xml|*nfc*.xml)
+                *nfcservices*.apex|*nfcservices*.capex|*tethering*.apex|*tethering*.capex|*cellbroadcast*.apex|*cellbroadcast*.capex|com.android.wifi.apex|com.android.wifi.capex|com.google.android.wifi*.apex|com.google.android.wifi*.capex|*seapp_contexts|*cellbroadcast*.xml|*nfc*.xml|libsrib_CNNInterface.camera.samsung.so|libsrib_MQA.camera.samsung.so|libsrib_humanaware_engine.camera.samsung.so)
                   out="components$parent/$name"
                   mkdir -p "$(dirname "$out")"
                   "$dump" --cat --nid="$nid" images/system.img > "$out"
@@ -47,11 +48,21 @@ jobs:
           done
           (cd components && find . -type f -name '*tethering*apex' -print0 | xargs -0 -r sha256sum) > components/tethering-sha256.txt
           test -s components/tethering-sha256.txt
-          for f in /system/app/NfcRROverlayDefault/NfcRROverlayDefault.apk /system/priv-app/SecNfc/SecNfc.apk; do
+          for f in /system/app/NfcRROverlayDefault/NfcRROverlayDefault.apk /system/priv-app/SecNfc/SecNfc.apk /system/cameradata/camera-feature.xml; do
             out="components$f"
             mkdir -p "$(dirname "$out")"
             "$dump" --cat --path="$f" images/system.img > "$out"
           done
+          (
+            cd components
+            find system -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+            sha256sum -c SHA256SUMS
+          )
+          python3 tools/patch-byi4-camera.py components/system/cameradata/camera-feature.xml \
+            "$RUNNER_TEMP/a55-uhd60.xml" --stock-recording --v7-uhd60 \
+            --a55-camera-config inputs/byi4-camera-feature.xml
+          echo "351f6529a18ab2373378acf784678bdc6731e24da9644254767c9d9ee8c5c92d  $RUNNER_TEMP/a55-uhd60.xml" | sha256sum -c
+          cp "$RUNNER_TEMP/a55-uhd60.xml" components/
       - uses: actions/upload-artifact@v7
         with:
           name: DeathUI9-component-diagnostics
