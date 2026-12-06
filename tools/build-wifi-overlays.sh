@@ -27,6 +27,7 @@ test -f "$jar"
 command -v keytool >/dev/null && command -v zip >/dev/null
 
 mkdir -p "$out"
+out=$(cd "$out" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
