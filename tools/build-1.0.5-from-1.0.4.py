@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Patch the 1.0.4 system image in place into 1.0.5: camera-feature.xml (UHD60 + A55 extras)
 and ro.hdeath.rom.version. Nothing else changes. EROFS metadata and filesystem UUID are kept."""
-import argparse, hashlib, io, pathlib, re, runpy, stat, subprocess, tarfile, uuid
+import argparse, hashlib, io, os, pathlib, re, runpy, stat, subprocess, tarfile, uuid
 P = pathlib.Path
 CAP = 6617055232
 BASE_SHA = "be01480349e5a2527776751dd85e5f43378f400df16044b7e41cd9aee4da9262"
@@ -41,13 +41,24 @@ keep = ["/system/framework/framework.jar", "/system/etc/floating_feature.xml",
         "/system/system_ext/overlay/DeathUIWifiWificondFallbackA55/DeathUIWifiWificondFallbackA55.apk"]
 before = {p: sha(read(p)) for p in keep}
 with a.source.open("rb") as f:
+    f.seek(1024+24); build_time = int.from_bytes(f.read(8), "little")
     f.seek(1024+48); fsuuid = str(uuid.UUID(bytes=f.read(16)))
+# Reproducible output: mkfs.erofs writes the current time into the superblock unless
+# SOURCE_DATE_EPOCH is set. Reuse 1.0.4's build time. mkfs clamps newer file mtimes to it,
+# so every emitted entry is checked to be no newer (no mtime changes).
+env = dict(os.environ, SOURCE_DATE_EPOCH=str(build_time))
+newest = [0]
+class Tar(tarfile.TarFile):
+    def addfile(self, info, fileobj=None, **kw):
+        newest[0] = max(newest[0], int(info.mtime))
+        return super().addfile(info, fileobj, **kw)
 partial = a.output.with_suffix(".partial"); assert not a.output.exists() and not partial.exists()
 try:
     with subprocess.Popen([a.erofs/"mkfs.erofs", "-zlz4hc,level=12", "-C65536", "-U", fsuuid,
-                           "--tar=f", partial], stdin=subprocess.PIPE) as proc:
-        with tarfile.open(fileobj=proc.stdin, mode="w|", format=tarfile.PAX_FORMAT) as tar:
+                           "--tar=f", partial], stdin=subprocess.PIPE, env=env) as proc:
+        with Tar.open(fileobj=proc.stdin, mode="w|", format=tarfile.PAX_FORMAT) as tar:
             src.emit(tar, src.root(), ".")
+        assert newest[0] <= build_time, f"an mtime ({newest[0]}) is newer than {build_time}"
         proc.stdin.close()
         if proc.wait(): raise RuntimeError("mkfs failed")
     assert 0 < partial.stat().st_size <= CAP, "exceeds system_a"
@@ -60,5 +71,6 @@ try:
     subprocess.run([a.erofs/"fsck.erofs", partial], check=True)
     partial.rename(a.output)
     print("camera", sha(old_cam), "->", sha(new_cam))
+    print("newest mtime", newest[0], "build_time", build_time)
     print("Verified", a.output, a.output.stat().st_size, fsha(a.output), "uuid", fsuuid)
 finally: partial.unlink(missing_ok=True)
