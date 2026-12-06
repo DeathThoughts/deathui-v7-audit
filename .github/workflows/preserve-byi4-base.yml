@@ -1,0 +1,89 @@
+name: Preserve BYI4 stability base
+
+on:
+  push:
+    branches: [infra/preserve-byi4-base]
+    paths: [.github/workflows/preserve-byi4-base.yml]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: preserve-byi4-stability-base-15685653225
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: deathui9-byi4-stability-base-15685653225
+      EXPECTED_SHA: 8bbf0e11e9f4b9925ecea38f5d54e7da276e3b4f0dd4ed5d40c4ae4f4483a444
+    steps:
+      - name: Refuse to overwrite an existing release
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::Archive release already exists; inspect it before retrying."
+            exit 1
+          fi
+          df -h
+      - name: Download exact original build input
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47035294060
+          name: DeathUI9-A556E-BYI4-stability-camera
+          path: source
+      - name: Verify and split the original image
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd source && sha256sum -c SHA256SUMS)
+          printf '%s  source/system.img\n' "$EXPECTED_SHA" | sha256sum -c
+          mkdir -p archive
+          stat -c '%s' source/system.img > archive/SYSTEM-IMAGE.size
+          split -b 1900M -d -a 3 --numeric-suffixes=1 source/system.img archive/system.img.part-
+          (cd archive && sha256sum system.img.part-* > PARTS.sha256)
+          printf '%s  system.img\n' "$EXPECTED_SHA" > archive/SHA256SUMS
+          [[ "$(cat archive/system.img.part-* | sha256sum | cut -d ' ' -f 1)" == "$EXPECTED_SHA" ]]
+          cat > archive/BUILD-BASE.txt <<'EOF'
+          DeathUI 9 A556E BYI4 stability-camera build input
+          Original Actions run: 47035294060
+          Original artifact: 15685653225
+          Original source commit: 060e64ccc272b5ad4d1402a38e668d446f1db786
+          Format: raw system.img split into numbered byte ranges; concatenate in order.
+          This is an internal build input, not a release candidate or a flash recommendation.
+          EOF
+          ls -lh archive
+          rm -rf source
+      - name: Create draft and upload verified pieces
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" --draft --prerelease --target 060e64ccc272b5ad4d1402a38e668d446f1db786 \
+            --title "DeathUI 9 BYI4 — archived stability build input" \
+            --notes "Pinned original build input from Actions run 47035294060, artifact 15685653225. Not a flashable release. Reassemble numbered parts and verify SHA256SUMS. Do not replace these assets."
+          gh release upload "$TAG" archive/*
+          rm -rf archive
+      - name: Download archived assets and verify the complete round trip
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir verified
+          gh release download "$TAG" --dir verified
+          (cd verified && sha256sum -c PARTS.sha256)
+          [[ "$(cat verified/system.img.part-* | sha256sum | cut -d ' ' -f 1)" == "$EXPECTED_SHA" ]]
+          [[ "$(cat verified/system.img.part-* | wc -c | tr -d '[:space:]')" == "$(cat verified/SYSTEM-IMAGE.size)" ]]
+          printf '%s\n' "All remote parts and reconstructed image verified."
+      - name: Publish verified archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release edit "$TAG" --draft=false --prerelease --latest=false
+          gh release view "$TAG" --json url,assets,isDraft
