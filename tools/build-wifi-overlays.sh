@@ -49,8 +49,8 @@ grep -Eq 'policies="([a-z_]+\|)*product(\|[a-z_]+)*"' "$work/wc.txt"
 keytool -genkeypair -storetype PKCS12 -keystore "$work/overlay.p12" -storepass changeit \
     -alias tester -keyalg RSA -keysize 2048 -validity 14 -dname "CN=DeathUI Wi-Fi Component Test" >/dev/null 2>&1
 
-build_rro() {  # name source-dir package key value
-    local name=$1 src=$2 pkg=$3 key=$4 value=$5 w="$work/$1"
+build_rro() {  # name source-dir package key value [static|dynamic]
+    local name=$1 src=$2 pkg=$3 key=$4 value=$5 kind=${6:-static} w="$work/$1"
     mkdir -p "$w"
     "$aapt2" compile --dir "$src/res" -o "$w/compiled.zip"
     "$aapt2" link -I "$jar" --manifest "$src/AndroidManifest.xml" \
@@ -69,18 +69,29 @@ build_rro() {  # name source-dir package key value
     grep -q "package=\"$pkg\"" "$out/$name.manifest.txt"
     grep -q 'targetPackage(0x01010021)="com.android.wifi.resources"' "$out/$name.manifest.txt"
     grep -q 'targetName(0x0101044d)="WifiCustomization"' "$out/$name.manifest.txt"
-    grep -q 'isStatic(0x0101055a)=true' "$out/$name.manifest.txt"
-    grep -q 'priority(0x0101001c)=100' "$out/$name.manifest.txt"
+    if [[ $kind == static ]]; then
+        grep -q 'isStatic(0x0101055a)=true' "$out/$name.manifest.txt"
+        grep -q 'priority(0x0101001c)=100' "$out/$name.manifest.txt"
+    else
+        # Non-static: ships disabled and mutable, enabled only on request.
+        if grep -Eq 'isStatic\(0x0101055a\)|priority\(0x0101001c\)' "$out/$name.manifest.txt"; then
+            echo "$name: a fallback overlay must be non-static" >&2; exit 1
+        fi
+    fi
 }
 
 build_rro DeathUIWifiBandA55 "$root/inputs/wifi-band-a55" \
     com.deathui.a55.wifi.band.resources bool/config_wifi5ghzSupport true
 build_rro DeathUIWifiWificondA55 "$root/inputs/wifi-wificond-only" \
     com.deathui.a55.wifi.wificond.resources bool/config_wificondMigrationEnabled false
+# System image fallback (installed under /system/system_ext/overlay, disabled by default).
+build_rro DeathUIWifiWificondFallbackA55 "$root/inputs/wifi-wificond-fallback" \
+    com.deathui.a55.wifi.wificond.fallback.resources bool/config_wificondMigrationEnabled false dynamic
 
 # Coexistence: the two overlays define no common resource, so their relative order cannot
 # change either value.
 [[ -z $(comm -12 "$work/DeathUIWifiBandA55/keys" "$work/DeathUIWifiWificondA55/keys") ]]
+[[ -z $(comm -12 "$work/DeathUIWifiBandA55/keys" "$work/DeathUIWifiWificondFallbackA55/keys") ]]
 
 # Root-manager modules (Magisk; KernelSU and APatch with a mount metamodule). One module id for
 # every variant: installing one replaces the previous one, removal restores the stock overlay set.
@@ -111,5 +122,5 @@ make_module wificond DeathUIWifiWificondA55
 make_module band-wificond DeathUIWifiBandA55 DeathUIWifiWificondA55
 cp "$root/tools/wifi-overlay-test.sh" "$out/"
 
-(cd "$out" && sha256sum DeathUIWifiBandA55.apk DeathUIWifiWificondA55.apk deathui-wifi-overlay-band.zip \
+(cd "$out" && sha256sum DeathUIWifiBandA55.apk DeathUIWifiWificondA55.apk DeathUIWifiWificondFallbackA55.apk deathui-wifi-overlay-band.zip \
     deathui-wifi-overlay-wificond.zip deathui-wifi-overlay-band-wificond.zip wifi-overlay-test.sh > COMPONENTS.sha256 && cat COMPONENTS.sha256)

@@ -3,17 +3,23 @@
 #   su -c 'sh /sdcard/Download/wifi-overlay-test.sh status'
 #   su -c 'sh /sdcard/Download/wifi-overlay-test.sh install /sdcard/Download/deathui-wifi-overlay-band.zip'
 #   su -c 'sh /sdcard/Download/wifi-overlay-test.sh remove'
-# install and remove take effect after a reboot. status only reads.
+#   su -c 'sh /sdcard/Download/wifi-overlay-test.sh fallback on|off'   (images with built-in overlays)
+# install, remove and fallback take effect after a reboot. status only reads.
 set -u
 ID=deathui_wifi_overlay_test
 MOD=/data/adb/modules/$ID
 UPD=/data/adb/modules_update/$ID
 TARGET=com.android.wifi.resources
-OURS="com.deathui.a55.wifi.band.resources com.deathui.a55.wifi.wificond.resources"
+OURS="com.deathui.a55.wifi.band.resources com.deathui.a55.wifi.wificond.resources com.deathui.a55.wifi.wificond.fallback.resources"
+BAND=com.deathui.a55.wifi.band.resources
+FALLBACK=com.deathui.a55.wifi.wificond.fallback.resources
+IMAGE_OVERLAY=/system/system_ext/overlay/DeathUIWifiBandA55/DeathUIWifiBandA55.apk
 SAMSUNG="com.samsung.android.wifi.resources com.samsung.android.wifi.softap.resources com.samsung.android.wifi.softapwpathree.resources com.samsung.android.wifi.softapqc.resources com.samsung.android.wifi.p2paware.resources com.samsung.android.wifi.h2e.resources"
 KEYS="bool/config_wifi5ghzSupport bool/config_wifiSoftap5ghzSupported bool/config_wifi24ghzSupport bool/config_wifiSoftap24ghzSupported bool/config_wifi6ghzSupport bool/config_wifiSoftap6ghzSupported bool/config_wificondMigrationEnabled string/config_wifiSoftap2gChannelList string/config_wifiSoftap5gChannelList string/config_wifiSoftap6gChannelList bool/config_wifi_softap_acs_supported bool/config_wifiSoftapAcsIncludeDfs bool/config_wifi_softap_sae_supported bool/config_wifiBridgedSoftApSupported integer/config_wifiHardwareSoftapMaxClientCount"
 
 die() { echo "ERROR: $*" >&2; exit 1; }
+image_has_overlays() { [ -f "$IMAGE_OVERLAY" ]; }
+overlay_state() { cmd overlay list --user 0 2>/dev/null | grep -F " $1" | head -n 1; }
 [ "$(id -u)" = 0 ] || die "run with su"
 
 manager() {
@@ -28,6 +34,7 @@ manager() {
 cmd_install() {
     zip=${1:-}
     [ -f "$zip" ] || die "module zip not found: $zip"
+    image_has_overlays && die "this system image already contains the Wi-Fi overlays; use 'fallback on|off' instead of a module"
     sums="$(dirname "$zip")/COMPONENTS.sha256"
     if [ -f "$sums" ]; then
         want=$(grep " $(basename "$zip")\$" "$sums" | cut -d' ' -f1)
@@ -68,6 +75,35 @@ cmd_remove() {
     [ $found = 1 ] || echo "The test module is not installed"
 }
 
+soft_ap_5g_channels() {
+    # dumpsys prints e.g. SupportedChannelListIn5g[149, 153]; report the latest non-empty list.
+    dumpsys wifi 2>/dev/null | grep -oE 'SupportedChannelListIn5g=?\[[^]]*\]' | grep -v '\[\]' | tail -n 1 | sed 's/.*\[//; s/\]$//'
+}
+
+cmd_fallback() {
+    action=${1:-}; force=${2:-}
+    image_has_overlays || die "this image has no built-in Wi-Fi overlays (use the modules instead)"
+    pm path "$FALLBACK" >/dev/null 2>&1 || die "$FALLBACK is not installed in this image"
+    case $action in
+        on)
+            if [ "$force" != --force ]; then
+                case "$(overlay_state "$BAND")" in *"[x]"*) ;; *) die "the band overlay is not active; run status and send the results first (or use --force)";; esac
+                [ "$(cmd wifi status 2>/dev/null | grep -c 'Wifi is enabled')" -ge 1 ] || die "turn Wi-Fi on first, so the 5 GHz channel list can be checked (or use --force)"
+                ch=$(soft_ap_5g_channels)
+                [ -z "$ch" ] || die "5 GHz SoftAP channels are already listed ($ch); the fallback is not needed (use --force to test it anyway)"
+            fi
+            cmd overlay enable --user 0 "$FALLBACK" || die "could not enable $FALLBACK"
+            echo "Enabled $FALLBACK (wificond backend). Reboot, then run status and repeat the hotspot test. Undo: fallback off"
+            ;;
+        off)
+            cmd overlay disable --user 0 "$FALLBACK" || die "could not disable $FALLBACK"
+            echo "Disabled $FALLBACK. Reboot to return to the default nl80211 backend."
+            ;;
+        *) die "usage: fallback on [--force] | fallback off" ;;
+    esac
+    echo "state: $(overlay_state "$FALLBACK")"
+}
+
 cmd_status() {
     out=${1:-/sdcard/Download/wifi-overlay-status-$(date +%Y%m%d-%H%M%S)}
     mkdir -p "$out" || die "cannot create $out"
@@ -83,6 +119,7 @@ cmd_status() {
         echo "== module"; ls -la "$MOD" "$UPD" 2>&1; cat "$MOD/module.prop" 2>&1
         for f in disable remove update skip_mount; do [ -e "$MOD/$f" ] && echo "flag present: $f"; done
         echo "== module files"; (cd "$MOD" 2>/dev/null && find system -type f 2>/dev/null)
+        echo "== built into the system image"; ls -lnZ /system/system_ext/overlay/DeathUIWifi*/*.apk 2>&1
         echo "== visible to Android"; ls -lnZ /product/overlay/DeathUIWifi* 2>&1
         ls -lnZ /product/overlay/DeathUIWifi*/*.apk 2>&1
         echo "== neighbouring stock overlays"; ls -lnZ /product/overlay | head -n 80
@@ -110,7 +147,10 @@ cmd_status() {
     logcat -d -b main -b system -v threadtime 2>&1 | grep -Ei 'OverlayManager|OverlayConfig|OverlayScanner|idmap2|Idmap|PackageManager.*(overlay|DeathUIWifi|deathui)|deathui\.a55|failed to find target package' | tail -n 400 > "$out/overlay-errors.txt"
 
     echo "Results: $out"
-    if ls /product/overlay/DeathUIWifi*/*.apk >/dev/null 2>&1; then
+    if image_has_overlays; then
+        echo "Wi-Fi overlays are built into this system image (band static; wificond fallback off unless enabled)."
+        echo "5 GHz SoftAP channels: $(soft_ap_5g_channels)"
+    elif ls /product/overlay/DeathUIWifi*/*.apk >/dev/null 2>&1; then
         echo "Test overlay files are visible under /product/overlay."
     elif [ -d "$MOD/system" ]; then
         echo "Module installed but its files are NOT visible: not mounted. KernelSU/APatch need a mount metamodule; check the manager."
@@ -120,6 +160,7 @@ cmd_status() {
     for p in $OURS; do
         line=$(cmd overlay list --user 0 2>/dev/null | grep -F "$p")
         [ -n "$line" ] && echo "state: $line"
+        [ "$p" = "$FALLBACK" ] && continue
         case "$line" in *"[ ]"*) echo "  $p is installed but disabled (a partition config.xml may list overlays). Reversible: cmd overlay enable --user 0 $p   (undo: cmd overlay disable --user 0 $p)";; esac
     done
     echo "config_wifi5ghzSupport = $(cmd overlay lookup --user 0 $TARGET $TARGET:bool/config_wifi5ghzSupport 2>&1)"
@@ -131,5 +172,6 @@ case "${1:-}" in
     install) cmd_install "${2:-}" ;;
     remove) cmd_remove ;;
     status) cmd_status "${2:-}" ;;
-    *) echo "usage: $0 status [dir] | install <module.zip> | remove" >&2; exit 2 ;;
+    fallback) cmd_fallback "${2:-}" "${3:-}" ;;
+    *) echo "usage: $0 status [dir] | install <module.zip> | remove | fallback on [--force]|off" >&2; exit 2 ;;
 esac

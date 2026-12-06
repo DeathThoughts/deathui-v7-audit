@@ -8,6 +8,7 @@ on:
       - .github/workflows/deathui-9-wifi-overlays.yml
       - inputs/wifi-band-a55/**
       - inputs/wifi-wificond-only/**
+      - inputs/wifi-wificond-fallback/**
       - inputs/wifi-overlayable/**
       - tools/build-wifi-overlays.sh
       - tools/wifi-overlay-module/**

@@ -8,6 +8,11 @@ case "$vendor_fp" in
   *) abort "! This test requires the stock A556EXXSABYI4 vendor (found: ${vendor_fp:-none})" ;;
 esac
 
+# Images from the wifi5g build onward carry these overlays already; a module would duplicate packages.
+if [ -f /system/system_ext/overlay/DeathUIWifiBandA55/DeathUIWifiBandA55.apk ]; then
+  abort "! This system image already contains the Wi-Fi overlays. Use: wifi-overlay-test.sh fallback on|off"
+fi
+
 for apk in "$MODPATH"/system/product/overlay/*/*.apk; do
   [ -f "$apk" ] || abort "! Module contains no overlay"
   name=${apk##*/}
