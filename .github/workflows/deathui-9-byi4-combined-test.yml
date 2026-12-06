@@ -19,7 +19,38 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - name: Check for verified permanent build input
+        id: archive
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=deathui9-byi4-stability-base-15685653225
+          if state=$(gh release view "$tag" --json isDraft --jq .isDraft) && [[ "$state" == false ]]; then
+            echo 'available=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'available=false' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Restore permanent split build input
+        if: steps.archive.outputs.available == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p source
+          gh release download deathui9-byi4-stability-base-15685653225 --dir source
+          (cd source && sha256sum -c PARTS.sha256)
+          cat source/system.img.part-* > source/system.img
+          echo '8bbf0e11e9f4b9925ecea38f5d54e7da276e3b4f0dd4ed5d40c4ae4f4483a444  source/system.img' | sha256sum -c
+          [[ "$(stat -c '%s' source/system.img)" == "$(cat source/SYSTEM-IMAGE.size)" ]]
+          rm source/system.img.part-*
+      - name: Temporary fallback while archive is being verified
+        if: steps.archive.outputs.available != 'true'
+        uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
           run-id: 47035294060
