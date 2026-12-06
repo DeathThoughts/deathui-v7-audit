@@ -6,10 +6,10 @@
     "version": "1.0.5",
     "build_id": "deathui-1.0.5",
     "filename": "DeathUI9-1.0.4-to-1.0.5-UNSIGNED.zip",
-    "size": 12741,
-    "sha256": "09d7d1d2172c071782e068bc82a70df83d67324648cab66ef824da6f06473e5f",
+    "size": 12739,
+    "sha256": "976a55cafac8ed27b28c3d1702637f95c93593a31fa26975e05a860de2d6e27e",
     "base_sha256": "be01480349e5a2527776751dd85e5f43378f400df16044b7e41cd9aee4da9262",
-    "target_sha256": "a7a4e38e4421d0c6b7e5df32a5288cd345d28f5a11dc7e98fb546bc102744102",
+    "target_sha256": "f35c48bde7b20bde8a80dff6a19476aeb87e2639458494fc6d6b3660adec0a64",
     "status": "UNSIGNED_OFFLINE_TEST_ONLY",
     "url": null
   },
@@ -20,10 +20,10 @@
     "version": "1.0.5",
     "build_id": "deathui-1.0.5",
     "filename": "DeathUI9-claude-93fd5500-to-1.0.5-UNSIGNED.zip",
-    "size": 23562434,
-    "sha256": "a7a1c5e86a887aa1d55c2a6fddd8fd1a0c1e4fd23f6f0d8765e38f75b43c063a",
+    "size": 23562462,
+    "sha256": "8c72ae526a8fec7aea7b0c478d955ce686b5cd0ff71339a76a7f90885496fe6b",
     "base_sha256": "93fd5500fbfa7d1ea88f8d8d5e265df7510cc80810c1da994eafd4d5f4a732f2",
-    "target_sha256": "a7a4e38e4421d0c6b7e5df32a5288cd345d28f5a11dc7e98fb546bc102744102",
+    "target_sha256": "f35c48bde7b20bde8a80dff6a19476aeb87e2639458494fc6d6b3660adec0a64",
     "status": "UNSIGNED_OFFLINE_TEST_ONLY",
     "url": null
   }

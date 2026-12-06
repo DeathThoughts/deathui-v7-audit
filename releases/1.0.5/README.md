@@ -6,7 +6,7 @@ DeathUI 9 **1.0.5** = the 1.0.4 image with only two files edited in place:
 
 Everything else is byte-identical to 1.0.4 (the OTA diff has 4 changed blocks). Vendor, ODM, boot chain and SELinux are untouched.
 
-**Full image:** nightly artifact `DeathUI9-A556E-BYI4-1.0.5-EXPERIMENTAL` (built by `.github/workflows/deathui-9-1.0.5.yml` from the 1.0.4 release, pinned to the SHA below). system.img SHA-256 `a7a4e38e4421d0c6b7e5df32a5288cd345d28f5a11dc7e98fb546bc102744102`, 6,403,158,016 bytes.
+**Full image:** nightly artifact `DeathUI9-A556E-BYI4-1.0.5-EXPERIMENTAL` (built by `.github/workflows/deathui-9-1.0.5.yml` from the 1.0.4 release, pinned to the SHA below). system.img SHA-256 `f35c48bde7b20bde8a80dff6a19476aeb87e2639458494fc6d6b3660adec0a64`, 6,403,158,016 bytes.
 
 **OTA patches (format 2, UNSIGNED, offline test only):**
 - `DeathUI9-1.0.4-to-1.0.5-UNSIGNED.zip`: base 1.0.4 (`be014803…`)

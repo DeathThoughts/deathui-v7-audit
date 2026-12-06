@@ -43,7 +43,7 @@ jobs:
           mkdir out
           python3 tools/build-1.0.5-from-1.0.4.py system-1.0.4.img out/system.img --repo . --erofs "$RUNNER_TEMP/erofs/usr/bin" 2>&1 | grep -v "read inode failed" | tail -4
           rm system-1.0.4.img
-          echo "a7a4e38e4421d0c6b7e5df32a5288cd345d28f5a11dc7e98fb546bc102744102  out/system.img" | sha256sum -c
+          echo "f35c48bde7b20bde8a80dff6a19476aeb87e2639458494fc6d6b3660adec0a64  out/system.img" | sha256sum -c
           (cd out && sha256sum system.img > SHA256SUMS && stat -c %s system.img > SYSTEM-IMAGE.size)
           cp releases/1.0.5/BUILD-STATUS.txt out/
       - uses: actions/upload-artifact@v4

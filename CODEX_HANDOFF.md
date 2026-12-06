@@ -7,8 +7,8 @@ Written 2026-12-06. Source: repo `DeathThoughts/deathui-v7-audit`, session branc
 - Built from the **1.0.4** system.img (`be01480349e5a2527776751dd85e5f43378f400df16044b7e41cd9aee4da9262`, Codex's integration build of the Wi-Fi tester 93fd5500 + Hima's fixes) by editing two files in place with `tools/build-1.0.5-from-1.0.4.py`:
   - `/system/cameradata/camera-feature.xml`: the file inside 1.0.4 was stock A55 `2d08a053`. `patch_image_config` (tools/patch-byi4-camera.py) adds the V7 UHD60 rows (back and front), HDR/HDR10 flags on the recording rows and switches taken from two A55 mods (mikhailfur/A55_cameratweaks, XDA PhillipVilla v2.1). Result `3b442ad4…`. `CAMERA_SUPPORT_PICTURE_FORMAT` stays false. The A55 post-processing data from 1.0.4 is kept.
   - `/system/build.prop`: `ro.hdeath.rom.version=1.0.5`.
-- system.img `a7a4e38e4421d0c6b7e5df32a5288cd345d28f5a11dc7e98fb546bc102744102`, 6,403,158,016 bytes. The filesystem UUID is kept; fsck passed. The 1.0.4→1.0.5 block diff is 4 blocks.
-- OTA (format 2, **unsigned**, replay-verified, in `releases/1.0.5/`): `DeathUI9-1.0.4-to-1.0.5-UNSIGNED.zip` (12,741 B) and `DeathUI9-claude-93fd5500-to-1.0.5-UNSIGNED.zip` (23,562,434 B), plus `portal-draft.json`. Recovery is not shipped.
+- system.img `f35c48bde7b20bde8a80dff6a19476aeb87e2639458494fc6d6b3660adec0a64`, 6,403,158,016 bytes. The filesystem UUID is kept; fsck passed. The 1.0.4→1.0.5 block diff is 4 blocks.
+- OTA (format 2, **unsigned**, replay-verified, in `releases/1.0.5/`): `DeathUI9-1.0.4-to-1.0.5-UNSIGNED.zip` (12,739 B) and `DeathUI9-claude-93fd5500-to-1.0.5-UNSIGNED.zip` (23,562,462 B), plus `portal-draft.json`. Recovery is not shipped.
 - Workflow `.github/workflows/deathui-9-1.0.5.yml` rebuilds the image from the 1.0.4 release and uploads it only if the SHA matches.
 - Not added: `SUPPORT_SUPER_STEADY_HORIZONTAL_LOCK` exists only in the S26 FE XML, not in the A55 or its mods; it needs a separate on-device test.
 - Untested on hardware: 4K60, HDR/HDR10+, every new camera switch.
