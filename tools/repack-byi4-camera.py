@@ -160,6 +160,8 @@ def main():
                         help="Enable the experimental V7 front and rear UHD60 profiles")
     parser.add_argument("--a55-camera-config", type=Path,
                         help="Use the verified stock A55 XML that restores macro")
+    parser.add_argument("--a55-camera-extras", action="store_true",
+                        help="Experimental HDR, post-processing and Pro extras on the A55 camera XML")
     parser.add_argument("--experimental-stock-srib", type=Path,
                         help="Directory with the three pinned BYI4 native camera libraries")
     parser.add_argument("--system-ext-overlays", type=Path,
@@ -189,7 +191,8 @@ def main():
         raise ValueError("unexpected camera XML in the stability image")
     source.file_overrides[CAMERA] = patch_config(
         camera_xml, stock_recording=args.stock_recording, v7_uhd60=args.v7_uhd60,
-        a55_config=args.a55_camera_config.read_bytes() if args.a55_camera_config else None)
+        a55_config=args.a55_camera_config.read_bytes() if args.a55_camera_config else None,
+        a55_extras=args.a55_camera_extras)
     if args.declare_byi4_vndk:
         verify_byi4_vndk(source)
         manifest = source.read("--cat", f"--path={FRAMEWORK_MANIFEST}")

@@ -6,6 +6,10 @@ on:
         description: Test V7-style 4K60 camera profiles
         type: boolean
         default: true
+      camera_extras:
+        description: Experimental camera HDR, post-processing and Pro extras (needs 4K60)
+        type: boolean
+        default: true
   push:
     branches: [deathui-9, deathui-9-a55-compat, deathui-9-a55-followup, ccr-e5a8ae42-a2aq1u]
     paths: [.github/workflows/deathui-9-byi4-combined-test.yml]
@@ -71,7 +75,9 @@ jobs:
         shell: bash
         env:
           JAVA_TOOL_OPTIONS: -Xmx1200m
-          V7_UHD60: ${{ (github.event_name == 'push' && github.ref_name == 'deathui-9-a55-followup') || inputs.v7_uhd60 }}
+          # Push builds on the follow-up and session branches always include the V7 UHD60 profiles.
+          V7_UHD60: ${{ (github.event_name == 'push' && (github.ref_name == 'deathui-9-a55-followup' || github.ref_name == 'ccr-e5a8ae42-a2aq1u')) || inputs.v7_uhd60 }}
+          CAMERA_EXTRAS: ${{ (github.event_name == 'push' && github.ref_name == 'ccr-e5a8ae42-a2aq1u') || inputs.camera_extras }}
         run: |
           base64 -d <<'BYI4_PROFILE' | gzip -dc > "$RUNNER_TEMP/siop-byi4.xml"
           H4sIAAAAAAAAA+1YbVPiSBD+7q+YnfviuoJJIMimQCsEdLkFzRmsXevqipqFWUwZkmwSXK3ix1/P
@@ -104,7 +110,12 @@ jobs:
           if [[ "$V7_UHD60" == true ]]; then
             recording_args+=(--v7-uhd60)
             camera_sha=351f6529a18ab2373378acf784678bdc6731e24da9644254767c9d9ee8c5c92d
+            if [[ "$CAMERA_EXTRAS" == true ]]; then
+              recording_args+=(--a55-camera-extras)
+              camera_sha=3b442ad4e04be0383b0132879124ef633a4e27f5102e3d4608dd81fc7e08d488
+            fi
           fi
+          echo "V7 UHD60: ${V7_UHD60:-false}; camera extras: ${CAMERA_EXTRAS:-false}; expected camera XML $camera_sha"
           python3 tools/repack-byi4-camera.py source/system.img output/system.img \
             --tools "$RUNNER_TEMP/erofs/usr/bin" \
             --source-camera-sha256 abd79e952fbedc836a6565deb84de06a257eb22e7b1a584423f58754d2e17b0b \
@@ -150,7 +161,7 @@ jobs:
           Excluded: Knox Guard identity changes, NFC and Cast picker APEX changes. The image retains its original signed modules.
           Open: hardware validation of hotspot and camera candidates, saved hotspot bands, cellular drops, silent A2DP, fullscreen AOD and emergency alert reception.
           MANIFEST
-          printf 'Experimental V7 UHD60 profiles: %s\nCamera XML SHA-256: %s\n' "${V7_UHD60:-false}" "$camera_sha" >> output/BUILD-MANIFEST.txt
+          printf 'Experimental V7 UHD60 profiles: %s\nExperimental camera extras (HDR/HDR10+, post processing, Pro): %s\nCamera XML SHA-256: %s\n' "${V7_UHD60:-false}" "${CAMERA_EXTRAS:-false}" "$camera_sha" >> output/BUILD-MANIFEST.txt
           printf 'Source commit: %s\n' "$GITHUB_SHA" >> output/BUILD-MANIFEST.txt
           cp tools/validate-byi4-on-device.sh output/
           mkdir -p output/wifi-overlay
