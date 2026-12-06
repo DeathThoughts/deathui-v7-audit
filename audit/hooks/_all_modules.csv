@@ -1,0 +1,1272 @@
+module,class,method,api,location
+com.HeheJuice.OneUISettingsHook,com.samsung.android.settings.deviceinfo.batteryinfo.BatteryRegulatoryPreferenceController?,getAvailabilityStatus?,.hook,com/HeheJuice/OneUISettingsHook/ExtraBatteryInfo.java:28
+com.HeheJuice.OneUISettingsHook,android.app.ActivityThread?,(Method obj),.hook,com/HeheJuice/OneUISettingsHook/DashboardColorPatch.java:103
+com.HeheJuice.OneUISettingsHook,android.app.ActivityThread?,getDrawableForDensity?,.hook,com/HeheJuice/OneUISettingsHook/ImageReplacementPatch.java:52
+com.HeheJuice.OneUISettingsHook,androidx.preference.Preference?,isHearableUsingWearableManager?,.hook,com/HeheJuice/OneUISettingsHook/CustomBluetoothPatch.java:73
+com.HeheJuice.OneUISettingsHook,?,updateState?,.hook,com/HeheJuice/OneUISettingsHook/CustomBluetoothPatch.java:130
+com.HeheJuice.OneUISettingsHook,com.samsung.android.settings.homepage.BudsUniteManagerPreference$1?,onClick?,.hook,com/HeheJuice/OneUISettingsHook/CustomBluetoothPatch.java:149
+com.HeheJuice.OneUISettingsHook,com.samsung.android.settings.bluetooth.controller.SecBluetoothDetailsAdvancedController?,isAvailable?,.hook,com/HeheJuice/OneUISettingsHook/CustomBluetoothPatch.java:195
+com.HeheJuice.OneUISettingsHook,com.samsung.android.settings.bluetooth.controller.SecBluetoothDetailsAdvancedController?,isAvailable?,.hook,com/HeheJuice/OneUISettingsHook/CustomBluetoothPatch.java:231
+com.HeheJuice.OneUISettingsHook,com.samsung.android.settings.bluetooth.controller.SecBluetoothDetailsAdvancedController?,isSupportSmep?,.hook,com/HeheJuice/OneUISettingsHook/CustomBluetoothPatch.java:265
+com.HeheJuice.OneUISettingsHook,com.samsung.android.settings.bluetooth.controller.SecBluetoothDetailsAdvancedController?,isAvailable?,.hook,com/HeheJuice/OneUISettingsHook/CustomBluetoothPatch.java:309
+com.HeheJuice.OneUISettingsHook,com.samsung.android.settings.bluetooth.controller.SecBluetoothDetailsAdvancedController?,onStartBudsUniteManager?,.hook,com/HeheJuice/OneUISettingsHook/CustomBluetoothPatch.java:342
+com.HeheJuice.OneUISettingsHook,androidx.preference.PreferenceGroup?,onResume?,.hook,com/HeheJuice/OneUISettingsHook/TopLevelEntryPatch.java:42
+com.HeheJuice.OneUISettingsHook,androidx.preference.PreferenceGroup?,setVisible?,.hook,com/HeheJuice/OneUISettingsHook/TopLevelEntryPatch.java:44
+com.HeheJuice.OneUISettingsHook,androidx.preference.PreferenceGroup?,removePreference?,.hook,com/HeheJuice/OneUISettingsHook/TopLevelEntryPatch.java:61
+com.HeheJuice.OneUISettingsHook,com.samsung.android.settings.display.SecDisplayUtils?,isInvalidFont?,.hook,com/HeheJuice/OneUISettingsHook/FontValidityPatch.java:28
+com.HeheJuice.OneUISettingsHook,android.provider.Settings$Global?,getString?,.hook,com/HeheJuice/OneUISettingsHook/CustomDeviceNamePatch.java:53
+com.HeheJuice.OneUISettingsHook,com.samsung.android.feature.SemFloatingFeature?,getString?,.hook,com/HeheJuice/OneUISettingsHook/CustomDeviceNamePatch.java:77
+com.HeheJuice.OneUISettingsHook,com.samsung.android.feature.SemCscFeature?,getString?,.hook,com/HeheJuice/OneUISettingsHook/CustomDeviceNamePatch.java:101
+com.HeheJuice.OneUISettingsHook,android.os.SystemProperties?,get?,.hook,com/HeheJuice/OneUISettingsHook/CustomDeviceNamePatch.java:125
+com.HeheJuice.OneUISettingsHook,com.samsung.android.settings.deviceinfo.SecDeviceInfoUtils?,(Method obj),.hook,com/HeheJuice/OneUISettingsHook/CustomDeviceNamePatch.java:240
+com.HeheJuice.OneUISettingsHook,com.samsung.android.settings.deviceinfo.aboutphone.SecAboutDeviceUtils?,(Method obj),.hook,com/HeheJuice/OneUISettingsHook/CustomDeviceNamePatch.java:286
+com.HeheJuice.OneUISettingsHook,androidx.preference.PreferenceViewHolder?,onBindViewHolder?,.hook,com/HeheJuice/OneUISettingsHook/SoftwareInfoBannerPatch.java:103
+com.HeheJuice.OneUISettingsHook,androidx.preference.PreferenceScreen?,displayPreference?,.hook,com/HeheJuice/OneUISettingsHook/SensitiveInfoPatch.java:65
+com.HeheJuice.OneUISettingsHook,com.samsung.android.settings.deviceinfo.aboutphone.DeviceInfoHeader$DeviceInfo?,<init>?,.hook,com/HeheJuice/OneUISettingsHook/SensitiveInfoPatch.java:93
+com.HeheJuice.OneUISettingsHook,androidx.preference.Preference?,setSummary?,.hook,com/HeheJuice/OneUISettingsHook/SensitiveInfoPatch.java:144
+com.HeheJuice.OneUISettingsHook,androidx.preference.Preference?,getSummary?,.hook,com/HeheJuice/OneUISettingsHook/SensitiveInfoPatch.java:146
+com.HeheJuice.OneUISettingsHook,?,setText?,.hook,com/HeheJuice/OneUISettingsHook/SensitiveInfoPatch.java:237
+com.HeheJuice.OneUISettingsHook,androidx.preference.PreferenceFragmentCompat?,addPreferencesFromResource?,hook,com/HeheJuice/OneUISettingsHook/SettingPatch.java:90
+com.HeheJuice.OneUISettingsHook,com.android.settings.homepage.TopLevelSettings?,onCreate?,.hook,com/HeheJuice/OneUISettingsHook/LayoutPatch.java:56
+com.HeheJuice.OneUISettingsHook,com.android.settings.homepage.TopLevelSettings?,onCreateView?,.hook,com/HeheJuice/OneUISettingsHook/LayoutPatch.java:72
+com.HeheJuice.OneUISettingsHook,androidx.preference.PreferenceViewHolder?,onBindViewHolder?,.hook,com/HeheJuice/OneUISettingsHook/LayoutPatch.java:182
+com.HeheJuice.OneUISettingsHook,com.samsung.android.da.daagent.utils.DAUtility?,updateWhitelistAppsInSystemServer?,.hook,com/HeheJuice/OneUISettingsHook/AppCopy.java:35
+com.HeheJuice.OneUISettingsHook,androidx.preference.PreferenceViewHolder?,onBindViewHolder?,.hook,com/HeheJuice/OneUISettingsHook/HomepageArrowPatch.java:58
+com.HeheJuice.OneUISettingsHook,androidx.preference.PreferenceViewHolder?,onBindViewHolder?,.hook,com/HeheJuice/OneUISettingsHook/HomepageArrowPatch.java:123
+com.flexy.nowbarpersist,com.android.systemui?,semHideUdfpsIcon?,hook,com/flexy/nowbarpersist/NowBarPersistModule.java:67
+com.flexy.nowbarpersist,com.android.systemui?,semHideUdfpsIcon?,.hook,com/flexy/nowbarpersist/NowBarPersistModule.java:72
+com.flexy.nowbarpersist,?,(Method obj),hook,com/flexy/nowbarpersist/NowBarPersistModule.java:155
+com.flexy.nowbarpersist,?,onReceive?,hook,com/flexy/nowbarpersist/NowBarPersistModule.java:207
+com.flexy.nowbarpersist,?,onReceive?,hook,com/flexy/nowbarpersist/NowBarPersistModule.java:212
+com.flexy.nowbarpersist,?,onReceive?,hook,com/flexy/nowbarpersist/NowBarPersistModule.java:217
+com.flexy.nowbarpersist,?,onReceive?,hook,com/flexy/nowbarpersist/NowBarPersistModule.java:222
+com.glass.ios27tilt,com.android.systemui.statusbar.NotificationListener?,onNotificationPosted,hookAllMethods,com/glass/pxwake/WakeEntry.java:16
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.PlayerImpl?,start,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1253
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.PlayerImpl?,apply,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1254
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.PlayerImpl?,applyContainer,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1255
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.utils.UtilsKt,getNoTargetEndRect,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1256
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.calculator.SpringCalculator?,alphaTuning,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1258
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.calculator.SpringCalculator?,calculate,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1259
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.recentscreen.presentation.RecentscreenPot?,startHome,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1262
+com.glass.ios27tilt,com.honeyspace.transition.ShellTransitionManager?,startCloseRecents,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1266
+com.glass.ios27tilt,com.honeyspace.gesture.session.AnimationSession?,doAction,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1270
+com.glass.ios27tilt,com.honeyspace.gesture.recentsanimation.RecentsAnimationManager?,startHomeEntering,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1274
+com.glass.ios27tilt,com.honeyspace.gesture.recentsanimation.RecentsAnimationManager?,startHomeScreen,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1278
+com.glass.ios27tilt,com.honeyspace.gesture.presentation.GestureTaskListView?,updateCenterMostAppCloseTask,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1282
+com.glass.ios27tilt,com.honeyspace.gesture.recentinteraction.TaskViewInteraction?,onCenterMostAppCloseTaskUpdated,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1286
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.PlayerImpl?,setupCenterMostView,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1290
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.PlayerImpl?,setupNoTargetAnim,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1294
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.HomeEnteringHelper?,findTargetAndSetup,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1298
+com.glass.ios27tilt,com.honeyspace.gesture.recentsanimation.RecentsAnimationManager?,startHomeEntering,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1302
+com.glass.ios27tilt,com.honeyspace.gesture.presentation.TaskListContainer?,getPageNearestToCenterOfScreen,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1306
+com.glass.ios27tilt,com.honeyspace.ui.common.taskScene.GestureTaskSceneView?,setRecentsCenterTargetView,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1310
+com.glass.ios27tilt,com.honeyspace.gesture.recentsanimation.LeashUpdater?,hideRecentTarget,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1314
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.recentscreen.presentation.RecentscreenPot?,startHome,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1318
+com.glass.ios27tilt,android.app.Activity,onResume,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1319
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.recentscreen.presentation.RecentscreenPot?,<init>,hookAllConstructors,com/glass/ios26tilt/CenterStage.java:1323
+com.glass.ios27tilt,com.honeyspace.gesture.session.AnimationSession?,doAction,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1327
+com.glass.ios27tilt,com.honeyspace.gesture.inputconsumer.HomeInputConsumer?,injectKey$lambda$0,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1331
+com.glass.ios27tilt,com.honeyspace.gesture.inputconsumer.OtherActivityInputConsumer?,onMotionEvent,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1335
+com.glass.ios27tilt,com.honeyspace.gesture.inputconsumer.RecentsScreenInputConsumer?,onMotionEvent,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1339
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData?,getIconScaleDamping,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1343
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData?,getIconTrackingPosition,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1347
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData?,getIconMoveDampingY,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1351
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData?,getIconMoveStiffnessX,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1355
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData?,getIconScaleStiffness,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1359
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData?,getWindowAlphaInterpolatorX1,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1363
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData?,getWindowAlphaInterpolatorY1,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1367
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData?,getWindowAlphaInterpolatorX2,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1371
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData?,getWindowAlphaInterpolatorY2,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1375
+com.glass.ios27tilt,com.honeyspace.gesture.inputconsumer.HomeScreenInputConsumer?,onGestureMotionEvent,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1380
+com.glass.ios27tilt,com.honeyspace.gesture.utils.Vibrator?,vibrate,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1384
+com.glass.ios27tilt,com.honeyspace.common.taskscene.TaskSceneView?,setTiltRadian,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1388
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.tasklist.presentation.TaskIconView?,setScrollAlpha,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1392
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.tasklist.presentation.TaskIconView?,a,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1396
+com.glass.ios27tilt,com.honeyspace.sdk.source.entity.TaskViewInfo?,getMainAnimInterpolator,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1400
+com.glass.ios27tilt,com.honeyspace.transition.anim.RectFSpringAnim$HomeSpringConfig?,<init>,hookAllConstructors,com/glass/ios26tilt/CenterStage.java:1403
+com.glass.ios27tilt,com.honeyspace.transition.anim.RectFSpringAnim$HomeSpringConfig?,<init>,hookAllConstructors,com/glass/ios26tilt/CenterStage.java:1406
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.tasklist.presentation.layoutmanager.StackLayoutManager?,x,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1410
+com.glass.ios27tilt,com.honeyspace.gesture.presentation.GestureTaskListView?,<init>,hookAllConstructors,com/glass/ios26tilt/CenterStage.java:1414
+com.glass.ios27tilt,com.honeyspace.gesture.presentation.GestureTaskListView?,endCallbackAnimateToRecent,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1418
+com.glass.ios27tilt,com.honeyspace.gesture.presentation.GestureTaskListView?,updateLeashWithRunningTaskView,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1422
+com.glass.ios27tilt,com.honeyspace.gesture.recentinteraction.LeashSizeCalculator?,getBottomAmount,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1426
+com.glass.ios27tilt,com.honeyspace.gesture.presentation.GestureTaskListView?,sendLeashTaskPosition,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1430
+com.glass.ios27tilt,com.honeyspace.transition.anim.RectFSpringAnim$HomeSpringConfig?,<init>,hookAllConstructors,com/glass/ios26tilt/CenterStage.java:1433
+com.glass.ios27tilt,com.honeyspace.transition.anim.RectFSpringAnim$HomeSpringConfig?,<init>,hookAllConstructors,com/glass/ios26tilt/CenterStage.java:1436
+com.glass.ios27tilt,com.honeyspace.transition.anim.RectFSpringAnim$HomeSpringConfig?,<init>,hookAllConstructors,com/glass/ios26tilt/CenterStage.java:1439
+com.glass.ios27tilt,Hook,tilt,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1442
+com.glass.ios27tilt,com.honeyspace.transition.anim.RectFSpringAnim$HomeSpringConfig?,<init>,hookAllConstructors,com/glass/ios26tilt/CenterStage.java:1446
+com.glass.ios27tilt,com.honeyspace.gesture.presentation.RecentEnteringAnimationHelper?,doOnSuccess,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1450
+com.glass.ios27tilt,com.honeyspace.gesture.presentation.RecentEnteringAnimationHelper?,animateToRecent,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1454
+com.glass.ios27tilt,com.honeyspace.gesture.presentation.RecentEnteringAnimationHelper?,animateToRecent,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1458
+com.glass.ios27tilt,com.honeyspace.gesture.session.AnimationSession?,animateToRecentsView,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1462
+com.glass.ios27tilt,com.honeyspace.transition.data.AppTransitionParams$BlurLevel?,getRadius,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1465
+com.glass.ios27tilt,com.honeyspace.gesture.hint.HintStateAnimationHelper?,calculateFinalPosition,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1469
+com.glass.ios27tilt,com.honeyspace.gesture.hint.HintStateAnimationHelper?,springAnimator$lambda$0$0,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1473
+com.glass.ios27tilt,com.honeyspace.transition.delegate.TaskLaunchAnimationDelegate?,onAnimationStart,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1477
+com.glass.ios27tilt,com.honeyspace.transition.delegate.TaskLaunchAnimationDelegate?,onAnimationStart,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1481
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.calculator.ValueBaseCalculator?,<init>,hookAllConstructors,com/glass/ios26tilt/CenterStage.java:1485
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.calculator.ValueBaseCalculator?,getPositionInterpolator,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1489
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.calculator.TaskValueCalculator?,getPositionInterpolator,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1493
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.calculator.TaskValueCalculator?,onAnimationUpdate,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1497
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.calculator.TaskValueCalculator?,a,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1501
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.calculator.TaskValueCalculator?,p,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1505
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.calculator.TaskValueCalculator?,p,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1509
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.calculator.TaskValueCalculator?,onChildAttachedToWindow,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1513
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.calculator.TaskValueCalculator?,onChildAttachedToWindow,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1517
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.calculator.TaskValueCalculator?,dispatchTouchEvent,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1521
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.calculator.TaskValueCalculator?,dispatchTouchEvent,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1525
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.calculator.TaskValueCalculator?,<init>,hookAllConstructors,com/glass/ios26tilt/CenterStage.java:1529
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.calculator.TaskValueCalculator?,l,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1533
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.calculator.TaskValueCalculator?,A,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1537
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.calculator.TaskValueCalculator?,A,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1541
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.calculator.TaskValueCalculator?,setCurrentFraction,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1545
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.calculator.TaskValueCalculator?,r,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1549
+com.glass.ios27tilt,?,l,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1553
+com.glass.ios27tilt,android.view.ViewGroup?,dispatchTouchEvent,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1557
+com.glass.ios27tilt,android.app.Activity?,dispatchTouchEvent,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1561
+com.glass.ios27tilt,android.app.Activity?,onAnimationStart,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1565
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.PlayerImpl?,setupNoTargetFinalRect,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1569
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.FloatingAnimator?,cacheInit,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1573
+com.glass.ios27tilt,com.honeyspace.transition.anim.ContentsAnimator?,create,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1577
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.tasklist.presentation.TaskListContainerView?,j,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1581
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.tasklist.presentation.TaskListContainerView?,j,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1585
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.tasklist.presentation.TaskListContainerView?,a,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1589
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.tasklist.presentation.TaskListContainerView?,w0,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1593
+com.glass.ios27tilt,com.honeyspace.transition.anim.WallpaperAnimator?,<init>,hookAllConstructors,com/glass/ios26tilt/CenterStage.java:1597
+com.glass.ios27tilt,com.honeyspace.transition.anim.WallpaperAnimator?,closeStart,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1601
+com.glass.ios27tilt,android.app.Activity?,onResume,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1605
+com.glass.ios27tilt,android.app.Activity?,u0,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1609
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.tasklist.presentation.TaskView?,t,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1613
+com.glass.ios27tilt,com.honeyspace.transition.anim.BlurAnimator?,applyBlur,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1617
+com.glass.ios27tilt,com.honeyspace.transition.anim.BlurAnimator?,reset,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1621
+com.glass.ios27tilt,com.honeyspace.gesture.inputconsumer.InputConsumer?,motionEvent,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1625
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.FloatingAnimator?,(Method obj),hookAllMethods,com/glass/ios26tilt/CenterStage.java:1629
+com.glass.ios27tilt,com.honeyspace.transition.ongoingchip.FakeOnGoingChipView?,<init>,hookAllConstructors,com/glass/ios26tilt/CenterStage.java:1633
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.FindClosingTarget?,find,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1637
+com.glass.ios27tilt,com.honeyspace.transition.delegate.AppCloseAnimationDelegate?,findTargetView,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1641
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.folder.presentation.open.OpenFullFolderContainer?,onTouchEvent,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1645
+com.glass.ios27tilt,com.honeyspace.transition.remote.RecentsAnimationController?,start,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1649
+com.glass.ios27tilt,com.honeyspace.transition.remote.RecentsAnimationController?,start,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1653
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.tasklist.viewmodel.TaskListViewModel?,V,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1657
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.tasklist.viewmodel.TaskListViewModel?,V,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1661
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.tasklist.viewmodel.TaskListViewModel?,gotoScreen,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1665
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.tasklist.viewmodel.TaskListViewModel?,b,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1669
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.tasklist.viewmodel.TaskListViewModel?,L,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1673
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.tasklist.viewmodel.TaskListViewModel?,a0,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1677
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.tasklist.viewmodel.TaskListViewModel?,a0,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1681
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.tasklist.viewmodel.TaskListViewModel?,d,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1685
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.tasklist.viewmodel.TaskListViewModel?,d,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1689
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.tasklist.viewmodel.TaskListViewModel?,d,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1693
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.tasklist.viewmodel.TaskListViewModel?,d,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1697
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.tasklist.viewmodel.TaskListViewModel?,b,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1701
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.recentscreen.presentation.RecentscreenPot?,createView,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1705
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.recentscreen.presentation.RecentscreenPot?,configurationChanged,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1709
+com.glass.ios27tilt,android.view.View?,setVisibility,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1713
+com.glass.ios27tilt,android.view.View?,setTranslationY,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1717
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.tasklist.presentation.CloseAllButton?,onSizeChanged,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1721
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.recentscreen.presentation.RecentscreenPot?,showPopupMenu,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1725
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.recentscreen.presentation.RecentscreenPot?,createOptionMenu$lambda$0,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1729
+com.glass.ios27tilt,com.honeyspace.transition.anim.BlurAnimator?,applyBlur,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1732
+com.glass.ios27tilt,com.honeyspace.transition.anim.BlurAnimator?,applyBlur,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1735
+com.glass.ios27tilt,com.honeyspace.transition.anim.BlurAnimator?,end,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1738
+com.glass.ios27tilt,com.honeyspace.transition.anim.BlurAnimator?,start,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1741
+com.glass.ios27tilt,com.honeyspace.gesture.presentation.GestureTaskListView?,endCallbackAnimateToRecent,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1745
+com.glass.ios27tilt,com.honeyspace.gesture.presentation.RecentEnteringAnimationHelper?,restartWithFastAnimation,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1749
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.tasklist.presentation.TaskView?,setLaunchScale,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1753
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.tasklist.presentation.TaskView?,a,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1757
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.tasklist.presentation.TaskView?,a,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1761
+com.glass.ios27tilt,com.honeyspace.common.data.RecentStyleData?,getTiltStackInterval,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1765
+com.glass.ios27tilt,com.android.quickstep.RecentsActivity?,onStop,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1769
+com.glass.ios27tilt,com.honeyspace.gesture.recentsanimation.RecentsAnimationManager?,startHomeScreen,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1773
+com.glass.ios27tilt,com.honeyspace.gesture.inputconsumer.OtherActivityInputConsumer$1$2?,emit,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1777
+com.glass.ios27tilt,com.honeyspace.gesture.inputconsumer.OtherActivityInputConsumer$1$2?,emit,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1781
+com.glass.ios27tilt,com.android.quickstep.RecentsActivity?,onResume,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1785
+com.glass.ios27tilt,com.android.quickstep.RecentsActivity?,a,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1789
+com.glass.ios27tilt,com.android.quickstep.RecentsActivity?,U,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1793
+com.glass.ios27tilt,com.android.quickstep.RecentsActivity?,U,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1797
+com.glass.ios27tilt,com.honeyspace.transition.delegate.RecentsOpenAnimationDelegate?,getFadeInOutAnimator$lambda$0$0$0,hookAllMethods,com/glass/ios26tilt/CenterStage.java:1801
+com.glass.ios27tilt,?,apply,findAndHookMethod,com/glass/ios26tilt/Hook.java:247
+com.glass.ios27tilt,com.android.systemui.shared.launcher.ScTransactionCompat?,setMatrix,findAndHookMethod,com/glass/ios26tilt/Hook.java:301
+com.glass.ios27tilt,com.android.systemui.shared.launcher.ScTransactionCompat?,setPosition,findAndHookMethod,com/glass/ios26tilt/Hook.java:355
+com.glass.ios27tilt,?,(Method obj),findAndHookMethod,com/glass/ios26tilt/Hook.java:365
+com.glass.ios27tilt,?,(Method obj),XposedBridge.hookMethod,com/glass/ios26tilt/RT.java:6177
+com.glass.ios27tilt,com.honeyspace.sdk.transition.ContentsAnimation$Type?,(Method obj),XposedBridge.hookMethod,com/glass/ios26tilt/RT.java:8520
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.PlayerImpl,setupForegroundView,hookAllMethods,com/glass/ios26tilt/RT.java:9658
+com.glass.ios27tilt,io.orvex.oneui.xposed.hooks.OneUiGenieTransitionHooks,installSpeedHooks,hookAllMethods,com/glass/ios26tilt/RT.java:9660
+com.glass.ios27tilt,io.orvex.oneui.xposed.hooks.SmartIconBackdrop?,buildAssets,hookAllMethods,com/glass/ios26tilt/RT.java:9663
+com.glass.ios27tilt,io.orvex.oneui.xposed.hooks.SmartIconBackdrop?,getOrBuildAssets,hookAllMethods,com/glass/ios26tilt/RT.java:9664
+com.glass.ios27tilt,io.orvex.oneui.xposed.hooks.SmartIconBackdrop?,buildAssets,hookAllMethods,com/glass/ios26tilt/RT.java:9665
+com.glass.ios27tilt,io.orvex.oneui.xposed.hooks.SmartIconBackdrop$SeamlessBackdropDrawable,draw,hookAllMethods,com/glass/ios26tilt/RT.java:9667
+com.glass.ios27tilt,io.orvex.oneui.xposed.hooks.SmartIconBackdrop$SeamlessBackdropDrawable?,draw,hookAllMethods,com/glass/ios26tilt/RT.java:9668
+com.glass.ios27tilt,com.honeyspace.transition.anim.RectFSpringAnim,<init>,hookAllConstructors,com/glass/ios26tilt/RT.java:9669
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.animator.SpringAnimPlayer$SpringAnimRunner?,setCurrentFraction,hookAllMethods,com/glass/ios26tilt/RT.java:9671
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.homescreen.presentation.HomescreenPot,onHomeKeyClick,hookAllMethods,com/glass/ios26tilt/RT.java:9672
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.homescreen.presentation.HomescreenPot?,c0,hookAllMethods,com/glass/ios26tilt/RT.java:9673
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.view.ContainerView,<init>,hookAllConstructors,com/glass/ios26tilt/RT.java:9674
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.view.ContainerView?,A,hookAllMethods,com/glass/ios26tilt/RT.java:9675
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.view.ContainerView?,A,hookAllMethods,com/glass/ios26tilt/RT.java:9676
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.view.ContainerView?,A,hookAllMethods,com/glass/ios26tilt/RT.java:9677
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.view.ContainerView?,executeBindings,hookAllMethods,com/glass/ios26tilt/RT.java:9678
+com.glass.ios27tilt,io.orvex.oneui.xposed.hooks.SmartIconBackdrop,scanSide,hookAllMethods,com/glass/ios26tilt/RT.java:9679
+com.glass.ios27tilt,io.orvex.oneui.xposed.hooks.SmartIconBackdrop,buildFeatheredIconBitmap,hookAllMethods,com/glass/ios26tilt/RT.java:9680
+com.glass.ios27tilt,io.orvex.oneui.xposed.hooks.SmartIconBackdrop,collectInwardSamples,hookAllMethods,com/glass/ios26tilt/RT.java:9681
+com.glass.ios27tilt,io.orvex.oneui.xposed.hooks.SmartIconBackdrop,filterAndSmoothEdge,hookAllMethods,com/glass/ios26tilt/RT.java:9682
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.entity.FloatingOutputData,getRadius,hookAllMethods,com/glass/ios26tilt/RT.java:9683
+com.glass.ios27tilt,io.orvex.oneui.xposed.hooks.SmartIconBackdrop$Session,clampOutlineRadius,hookAllMethods,com/glass/ios26tilt/RT.java:9684
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.animator.SpringAnimPlayer$play$1$1,onAnimationEnd,hookAllMethods,com/glass/ios26tilt/RT.java:9685
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.animator.SpringAnimPlayer,play,hookAllMethods,com/glass/ios26tilt/RT.java:9686
+com.glass.ios27tilt,com.honeyspace.transition.ShellTransitionManager$GestureClosingInfo,handleAnotherAppLaunchWhenTasksAppeared,hookAllMethods,com/glass/ios26tilt/RT.java:9687
+com.glass.ios27tilt,com.honeyspace.transition.ShellTransitionManager$GestureClosingInfo,handleAnotherAppLaunchWhenTasksAppeared,hookAllMethods,com/glass/ios26tilt/RT.java:9688
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.PlayerImpl,springWaitingTaskAppeared,hookAllMethods,com/glass/ios26tilt/RT.java:9689
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.calculator.SpringCalculator,alphaTuning,hookAllMethods,com/glass/ios26tilt/RT.java:9690
+com.glass.ios27tilt,com.honeyspace.transition.anim.RectFSpringAnim,<init>,hookAllConstructors,com/glass/ios26tilt/RT.java:9691
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getIconMoveDampingX,hookAllMethods,com/glass/ios26tilt/RT.java:9692
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getIconMoveDampingY,hookAllMethods,com/glass/ios26tilt/RT.java:9693
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getIconMoveStiffnessX,hookAllMethods,com/glass/ios26tilt/RT.java:9694
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getIconMoveStiffnessY,hookAllMethods,com/glass/ios26tilt/RT.java:9695
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getIconMoveFriction,hookAllMethods,com/glass/ios26tilt/RT.java:9696
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getIconScaleDamping,hookAllMethods,com/glass/ios26tilt/RT.java:9697
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getIconScaleStiffness,hookAllMethods,com/glass/ios26tilt/RT.java:9698
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getIconScaleInterpolatorX1,hookAllMethods,com/glass/ios26tilt/RT.java:9699
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getIconScaleInterpolatorY1,hookAllMethods,com/glass/ios26tilt/RT.java:9700
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getIconScaleInterpolatorX2,hookAllMethods,com/glass/ios26tilt/RT.java:9701
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getIconScaleInterpolatorY2,hookAllMethods,com/glass/ios26tilt/RT.java:9702
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getIconTrackingPosition,hookAllMethods,com/glass/ios26tilt/RT.java:9703
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getWindowAlphaInterpolatorX1,hookAllMethods,com/glass/ios26tilt/RT.java:9704
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getWindowAlphaInterpolatorY1,hookAllMethods,com/glass/ios26tilt/RT.java:9705
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getWindowAlphaInterpolatorX2,hookAllMethods,com/glass/ios26tilt/RT.java:9706
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getWindowAlphaInterpolatorY2,hookAllMethods,com/glass/ios26tilt/RT.java:9707
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getWallpaperScale,hookAllMethods,com/glass/ios26tilt/RT.java:9708
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getWallpaperInterpolatorX1,hookAllMethods,com/glass/ios26tilt/RT.java:9709
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getWallpaperInterpolatorY1,hookAllMethods,com/glass/ios26tilt/RT.java:9710
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getWallpaperInterpolatorX2,hookAllMethods,com/glass/ios26tilt/RT.java:9711
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getWallpaperInterpolatorY2,hookAllMethods,com/glass/ios26tilt/RT.java:9712
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getHomeScale,hookAllMethods,com/glass/ios26tilt/RT.java:9713
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getHomeInterpolatorX1,hookAllMethods,com/glass/ios26tilt/RT.java:9714
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getHomeInterpolatorY1,hookAllMethods,com/glass/ios26tilt/RT.java:9715
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getHomeInterpolatorX2,hookAllMethods,com/glass/ios26tilt/RT.java:9716
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getHomeInterpolatorY2,hookAllMethods,com/glass/ios26tilt/RT.java:9717
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getWallpaperDuration,hookAllMethods,com/glass/ios26tilt/RT.java:9718
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getHomeDuration,hookAllMethods,com/glass/ios26tilt/RT.java:9719
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getHomeTranslation,hookAllMethods,com/glass/ios26tilt/RT.java:9720
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getHomeTransitionType,hookAllMethods,com/glass/ios26tilt/RT.java:9721
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureAnimationData,getWallpaperBlur,hookAllMethods,com/glass/ios26tilt/RT.java:9722
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$GestureTuningData,getGestureTuning,hookAllMethods,com/glass/ios26tilt/RT.java:9723
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$AppOpenSettingsData,getEnabled,hookAllMethods,com/glass/ios26tilt/RT.java:9724
+com.glass.ios27tilt,com.honeyspace.sdk.source.HomeUpDataSource$AppOpenAnimationTuningData,getTuningData,hookAllMethods,com/glass/ios26tilt/RT.java:9725
+com.glass.ios27tilt,com.honeyspace.transition.delegate.AppCloseAnimationDelegate,playAnotherAppLaunchWhileGesture,hookAllMethods,com/glass/ios26tilt/RT.java:9729
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.PlayerImpl,registerPositionListener$lambda$1,hookAllMethods,com/glass/ios26tilt/RT.java:9730
+com.glass.ios27tilt,com.honeyspace.transition.ShellTransitionManager,launchOptions,hookAllMethods,com/glass/ios26tilt/RT.java:9731
+com.glass.ios27tilt,com.honeyspace.transition.anim.BlurAnimator,start,hookAllMethods,com/glass/ios26tilt/RT.java:9732
+com.glass.ios27tilt,com.honeyspace.transition.anim.BlurAnimator,supportBlur,hookAllMethods,com/glass/ios26tilt/RT.java:9733
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.folder.presentation.large.LargeFolderContainer,onAttachedToWindow,hookAllMethods,com/glass/ios26tilt/RT.java:9734
+com.glass.ios27tilt,com.honeyspace.ui.honeypots.folder.presentation.large.LargeFolderContainer,updateBlurBackground,hookAllMethods,com/glass/ios26tilt/RT.java:9735
+com.glass.ios27tilt,com.honeyspace.ui.common.blurbackground.BlurBackgroundView,onScrollPage,hookAllMethods,com/glass/ios26tilt/RT.java:9736
+com.glass.ios27tilt,com.honeyspace.ui.common.blurbackground.BlurBackgroundView,onScrollContainer,hookAllMethods,com/glass/ios26tilt/RT.java:9737
+com.glass.ios27tilt,com.honeyspace.ui.common.blurbackground.BlurScrollBackgroundView,updateBackground,hookAllMethods,com/glass/ios26tilt/RT.java:9738
+com.glass.ios27tilt,com.honeyspace.ui.common.blurbackground.BlurScrollBackgroundView,updateImageBitmap,hookAllMethods,com/glass/ios26tilt/RT.java:9739
+com.glass.ios27tilt,com.honeyspace.ui.common.widget.WidgetHostViewContainer,onAttachedToWindow,hookAllMethods,com/glass/ios26tilt/RT.java:9740
+com.glass.ios27tilt,com.honeyspace.ui.common.widget.WidgetHostViewContainer,updateWidgetSize,hookAllMethods,com/glass/ios26tilt/RT.java:9741
+com.glass.ios27tilt,com.honeyspace.ui.common.widget.CustomWidgetViewContainer,onAttachedToWindow,hookAllMethods,com/glass/ios26tilt/RT.java:9742
+com.glass.ios27tilt,com.honeyspace.ui.common.widget.CustomWidgetViewContainer,updateWidgetSize,hookAllMethods,com/glass/ios26tilt/RT.java:9743
+com.glass.ios27tilt,com.honeyspace.ui.common.blurbackground.BlurBackgroundView,updateBackground,hookAllMethods,com/glass/ios26tilt/RT.java:9744
+com.glass.ios27tilt,com.honeyspace.ui.common.blurbackground.BlurBackgroundView,updateImageBitmap,hookAllMethods,com/glass/ios26tilt/RT.java:9745
+com.glass.ios27tilt,com.honeyspace.ui.common.iconview.FolderIconSupplier,updateIcon,hookAllMethods,com/glass/ios26tilt/RT.java:9746
+com.glass.ios27tilt,com.honeyspace.ui.common.iconview.IconViewImpl,onLayout,hookAllMethods,com/glass/ios26tilt/RT.java:9747
+com.glass.ios27tilt,com.honeyspace.common.wrapper.LauncherActivityInfoWrapper,semGetBadgedIconForIconTray,hookAllMethods,com/glass/ios26tilt/RT.java:9748
+com.glass.ios27tilt,com.honeyspace.sdk.SemWrapperKt,semGetApplicationIconForIconTray,hookAllMethods,com/glass/ios26tilt/RT.java:9749
+com.glass.ios27tilt,androidx.dynamicanimation.animation.DynamicAnimation,doAnimationFrame,hookAllMethods,com/glass/ios26tilt/RT.java:9750
+com.glass.ios27tilt,com.honeyspace.ui.common.iconview.DeepShortcutIconSupplier,(Method obj),hookAllMethods,com/glass/ios26tilt/RT.java:9751
+com.glass.ios27tilt,io.orvex.oneui.xposed.hooks.AppTransitionHooks,isActive,hookAllMethods,com/glass/ios26tilt/RT.java:9752
+com.glass.ios27tilt,io.orvex.oneui.xposed.hooks.AppTransitionHooks,isNoTransparency,hookAllMethods,com/glass/ios26tilt/RT.java:9753
+com.glass.ios27tilt,io.orvex.oneui.xposed.hooks.AppTransitionHooks,isSinglePiece,hookAllMethods,com/glass/ios26tilt/RT.java:9754
+com.glass.ios27tilt,io.orvex.oneui.xposed.Refl,(Method obj),hookAllMethods,com/glass/ios26tilt/RT.java:9755
+com.glass.ios27tilt,com.honeyspace.ui.common.iconview.DeepShortcutIconSupplier,drawBaseIcon,hookAllMethods,com/glass/ios26tilt/RT.java:9756
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.PlayerImpl,setupViews,hookAllMethods,com/glass/ios26tilt/RT.java:9757
+com.glass.ios27tilt,io.orvex.oneui.xposed.hooks.SmartIconBackdrop$Session,clampOutlineRadius,hookAllMethods,com/glass/ios26tilt/RT.java:9758
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.entity.FloatingOutputData,getRadius,hookAllMethods,com/glass/ios26tilt/RT.java:9759
+com.glass.ios27tilt,io.orvex.oneui.xposed.hooks.SmartIconBackdrop$SeamlessBackdropDrawable,draw,hookAllMethods,com/glass/ios26tilt/RT.java:9760
+com.glass.ios27tilt,io.orvex.oneui.xposed.hooks.SmartIconBackdrop$SeamlessBackdropDrawable,draw,hookAllMethods,com/glass/ios26tilt/RT.java:9761
+com.glass.ios27tilt,android.graphics.Path,close,hookAllMethods,com/glass/ios26tilt/RT.java:9762
+com.glass.ios27tilt,io.orvex.oneui.xposed.hooks.AppTransitionHooks,applyCustomIconGeometry,hookAllMethods,com/glass/ios26tilt/RT.java:9763
+com.glass.ios27tilt,io.orvex.oneui.xposed.hooks.SmartIconBackdrop$Session,updateGeometry,hookAllMethods,com/glass/ios26tilt/RT.java:9764
+com.glass.ios27tilt,io.orvex.oneui.xposed.hooks.SmartIconBackdrop,analyzeScanline,hookAllMethods,com/glass/ios26tilt/RT.java:9765
+com.glass.ios27tilt,io.orvex.oneui.xposed.genie.Ba31kGenieMotion,sample,hookAllMethods,com/glass/ios26tilt/RT.java:9766
+com.glass.ios27tilt,io.orvex.oneui.xposed.hooks.OneUiGenieTransitionHooks,getPlaceholderBitmap,hookAllMethods,com/glass/ios26tilt/RT.java:9767
+com.glass.ios27tilt,io.orvex.oneui.xposed.hooks.OneUiGenieTransitionHooks,loadBa31kConfig,hookAllMethods,com/glass/ios26tilt/RT.java:9768
+com.glass.ios27tilt,io.orvex.oneui.xposed.hooks.OneUiGenieTransitionHooks,resolveIconRect,hookAllMethods,com/glass/ios26tilt/RT.java:9769
+com.glass.ios27tilt,io.orvex.oneui.xposed.genie.Ba31kGenieMotion,sample,hookAllMethods,com/glass/ios26tilt/RT.java:9770
+com.glass.ios27tilt,?,(Method obj),hookAllMethods,io/orvex/oneui/xposed/Refl.java:36
+com.glass.ios27tilt,?,(Method obj),hookAllMethods,io/orvex/oneui/xposed/Refl.java:40
+com.glass.ios27tilt,?,(Method obj),hookAll,io/orvex/oneui/xposed/Refl.java:47
+com.glass.ios27tilt,?,(Method obj),XposedBridge.hookMethod,io/orvex/oneui/xposed/Refl.java:54
+com.glass.ios27tilt,?,(Method obj),hookAll,io/orvex/oneui/xposed/Refl.java:64
+com.glass.ios27tilt,?,(Method obj),hookAll,io/orvex/oneui/xposed/Refl.java:66
+com.glass.ios27tilt,?,<init>,hookAllConstructors,io/orvex/oneui/xposed/Refl.java:74
+com.glass.ios27tilt,?,(Method obj),XposedBridge.hookMethod,io/orvex/oneui/xposed/Refl.java:89
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.FloatingAnimator?,start,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationHotPathHooks.java:62
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.FloatingAnimator?,start,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationHotPathHooks.java:68
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.FloatingAnimator?,findVisibleChildViews,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationHotPathHooks.java:73
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.FloatingAnimator?,findVisibleChildViews,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationHotPathHooks.java:78
+com.glass.ios27tilt,com.honeyspace.transition.anim.floating.FloatingAnimator?,(Method obj),Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationHotPathHooks.java:83
+com.glass.ios27tilt,?,getTuningData,Refl.hookAll,io/orvex/oneui/xposed/hooks/HomeWallpaperTransitionHooks.java:89
+com.glass.ios27tilt,?,create,Refl.hookAll,io/orvex/oneui/xposed/hooks/HomeWallpaperTransitionHooks.java:95
+com.glass.ios27tilt,?,closeStart,Refl.hookAll,io/orvex/oneui/xposed/hooks/HomeWallpaperTransitionHooks.java:148
+com.glass.ios27tilt,?,setWallpaperAnimationProperties,Refl.hookAll,io/orvex/oneui/xposed/hooks/HomeWallpaperTransitionHooks.java:159
+com.glass.ios27tilt,?,getOpenDuration,Refl.hookAll,io/orvex/oneui/xposed/hooks/HomeWallpaperTransitionHooks.java:164
+com.glass.ios27tilt,?,getWallpaperScaleEnabled,Refl.hookAll,io/orvex/oneui/xposed/hooks/HomeWallpaperTransitionHooks.java:173
+com.glass.ios27tilt,?,getWallpaperScaleEnabled,Refl.hookAll,io/orvex/oneui/xposed/hooks/HomeWallpaperTransitionHooks.java:182
+com.glass.ios27tilt,com.honeyspace.transition.data.close.HomeUpCloseParams?,getNoTargetEndRect,Refl.hookAll,io/orvex/oneui/xposed/hooks/NoTargetCloseHooks.java:38
+com.glass.ios27tilt,com.honeyspace.transition.data.close.HomeUpCloseParams?,calculate,Refl.hookAll,io/orvex/oneui/xposed/hooks/NoTargetCloseHooks.java:67
+com.glass.ios27tilt,com.honeyspace.transition.data.close.HomeUpCloseParams?,calculateWindowAlpha,Refl.hookAll,io/orvex/oneui/xposed/hooks/NoTargetCloseHooks.java:74
+com.glass.ios27tilt,com.honeyspace.transition.data.close.HomeUpCloseParams?,calculateWindowAlpha,Refl.hookAll,io/orvex/oneui/xposed/hooks/NoTargetCloseHooks.java:79
+com.glass.ios27tilt,?,getNoTargetWindowAlphaDurationMs,Refl.hookAll,io/orvex/oneui/xposed/hooks/NoTargetCloseHooks.java:88
+com.glass.ios27tilt,?,getNoTargetWindowAlphaInterpolator,Refl.hookAll,io/orvex/oneui/xposed/hooks/NoTargetCloseHooks.java:93
+com.glass.ios27tilt,?,play,Refl.hookAll,io/orvex/oneui/xposed/hooks/NoTargetCloseHooks.java:140
+com.glass.ios27tilt,?,play,Refl.hookAll,io/orvex/oneui/xposed/hooks/NoTargetCloseHooks.java:146
+com.glass.ios27tilt,?,calculate,Refl.hookAll,io/orvex/oneui/xposed/hooks/NoTargetCloseHooks.java:156
+com.glass.ios27tilt,?,apply,Refl.hookAll,io/orvex/oneui/xposed/hooks/NoTargetCloseHooks.java:208
+com.glass.ios27tilt,com.android.systemui.keyguard.KeyguardSecLegacyUnlockAnimationControllerImpl?,playAppUnlockAnimation,Refl.hookAll,io/orvex/oneui/xposed/hooks/SystemUiHooks.java:69
+com.glass.ios27tilt,com.android.systemui.keyguard.KeyguardSecLegacyUnlockAnimationControllerImpl?,updateLeashAlpha,Refl.hookAll,io/orvex/oneui/xposed/hooks/SystemUiHooks.java:89
+com.glass.ios27tilt,?,setDuration?,XposedBridge.hookMethod,io/orvex/oneui/xposed/hooks/SystemUiHooks.java:97
+com.glass.ios27tilt,?,setup,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:646
+com.glass.ios27tilt,?,start,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:652
+com.glass.ios27tilt,?,startSpring,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:657
+com.glass.ios27tilt,?,catch,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:662
+com.glass.ios27tilt,?,moving,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:667
+com.glass.ios27tilt,?,moving,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:672
+com.glass.ios27tilt,?,desktopMoving,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:677
+com.glass.ios27tilt,?,desktopMoving,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:682
+com.glass.ios27tilt,?,setContainerView,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:687
+com.glass.ios27tilt,?,swapAppTargets,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:692
+com.glass.ios27tilt,?,targetsUpdate,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:697
+com.glass.ios27tilt,?,lateSetup,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:702
+com.glass.ios27tilt,?,reset,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:707
+com.glass.ios27tilt,?,(Method obj),XposedBridge.hookMethod,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:715
+com.glass.ios27tilt,?,makeUpdateInfo,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:752
+com.glass.ios27tilt,?,applyContainer,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:757
+com.glass.ios27tilt,?,applyBackground,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:762
+com.glass.ios27tilt,?,earlyFinishRemoteTransitionOnly,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:998
+com.glass.ios27tilt,?,earlyFinishRemoteTransitionOnly,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:1005
+com.glass.ios27tilt,?,launchOptions,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:1013
+com.glass.ios27tilt,?,getLaunchOptions,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:1018
+com.glass.ios27tilt,?,handleAppClickedEvent,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:1026
+com.glass.ios27tilt,?,getAlpha,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:1074
+com.glass.ios27tilt,?,asMatrix,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:1080
+com.glass.ios27tilt,?,dispatchDraw?,XposedBridge.hookMethod,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:1125
+com.glass.ios27tilt,?,calculateXYCropScale,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:1378
+com.glass.ios27tilt,?,play,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:1384
+com.glass.ios27tilt,?,play,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:1389
+com.glass.ios27tilt,?,optimizeBlurRadius,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiGenieTransitionHooks.java:1553
+com.glass.ios27tilt,?,onAnimationStart$lambda$4,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationInterruptionHooks.java:97
+com.glass.ios27tilt,?,onAnimationStart$lambda$4,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationInterruptionHooks.java:103
+com.glass.ios27tilt,?,finishExistingAnimation,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationInterruptionHooks.java:108
+com.glass.ios27tilt,?,onAnimationCancelled,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationInterruptionHooks.java:113
+com.glass.ios27tilt,?,setCallbacks,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationInterruptionHooks.java:118
+com.glass.ios27tilt,?,setDelegate,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationInterruptionHooks.java:123
+com.glass.ios27tilt,?,setMergeFilter$lambda$0,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationInterruptionHooks.java:128
+com.glass.ios27tilt,?,fastFinishAndWaitForFinishCallback,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationInterruptionHooks.java:133
+com.glass.ios27tilt,?,fastFinishAndWaitForFinishCallback,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationInterruptionHooks.java:138
+com.glass.ios27tilt,?,finishGestureTransition,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationInterruptionHooks.java:143
+com.glass.ios27tilt,?,invokeSuspend,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationInterruptionHooks.java:167
+com.glass.ios27tilt,?,invokeSuspend,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationInterruptionHooks.java:173
+com.glass.ios27tilt,?,invokeSuspend,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationInterruptionHooks.java:182
+com.glass.ios27tilt,?,invokeSuspend,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationInterruptionHooks.java:187
+com.glass.ios27tilt,?,delay,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationInterruptionHooks.java:198
+com.glass.ios27tilt,?,begin,Refl.hookAll,io/orvex/oneui/xposed/hooks/OneUiHomeHooks.java:95
+com.glass.ios27tilt,?,playSpringUnlockAnimation,XposedBridge.hookMethod,io/orvex/oneui/xposed/hooks/OneUiHomeHooks.java:139
+com.glass.ios27tilt,android.animation.ValueAnimator,pulseAnimationFrame,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationSmoothnessHooks.java:93
+com.glass.ios27tilt,?,start,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationSmoothnessHooks.java:99
+com.glass.ios27tilt,?,startSpring,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationSmoothnessHooks.java:104
+com.glass.ios27tilt,?,doAnimationFrame,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationSmoothnessHooks.java:109
+com.glass.ios27tilt,?,doAnimationFrame,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationSmoothnessHooks.java:114
+com.glass.ios27tilt,?,doAnimationFrame,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationSmoothnessHooks.java:119
+com.glass.ios27tilt,?,onUpdate,Refl.hookAll,io/orvex/oneui/xposed/hooks/AnimationSmoothnessHooks.java:124
+com.glass.ios27tilt,?,calculate,Refl.hookAll,io/orvex/oneui/xposed/hooks/AppTransitionHooks.java:159
+com.glass.ios27tilt,?,calculate,Refl.hookAll,io/orvex/oneui/xposed/hooks/AppTransitionHooks.java:168
+com.glass.ios27tilt,?,calculate,Refl.hookAll,io/orvex/oneui/xposed/hooks/AppTransitionHooks.java:177
+com.glass.ios27tilt,?,setupForegroundView,Refl.hookAll,io/orvex/oneui/xposed/hooks/AppTransitionHooks.java:251
+com.glass.ios27tilt,?,setupBackgroundView$lambda$0$1,Refl.hookAll,io/orvex/oneui/xposed/hooks/AppTransitionHooks.java:257
+com.glass.ios27tilt,?,setup,Refl.hookAll,io/orvex/oneui/xposed/hooks/AppTransitionHooks.java:262
+com.glass.ios27tilt,?,start,Refl.hookAll,io/orvex/oneui/xposed/hooks/AppTransitionHooks.java:267
+com.glass.ios27tilt,?,start,Refl.hookAll,io/orvex/oneui/xposed/hooks/AppTransitionHooks.java:272
+com.glass.ios27tilt,?,startSpring,Refl.hookAll,io/orvex/oneui/xposed/hooks/AppTransitionHooks.java:277
+com.glass.ios27tilt,?,startSpring,Refl.hookAll,io/orvex/oneui/xposed/hooks/AppTransitionHooks.java:282
+com.glass.ios27tilt,?,apply,Refl.hookAll,io/orvex/oneui/xposed/hooks/AppTransitionHooks.java:287
+com.glass.ios27tilt,?,applyForeground,Refl.hookAll,io/orvex/oneui/xposed/hooks/AppTransitionHooks.java:292
+com.glass.ios27tilt,?,applyForeground,Refl.hookAll,io/orvex/oneui/xposed/hooks/AppTransitionHooks.java:297
+com.glass.ios27tilt,?,applyBackground,Refl.hookAll,io/orvex/oneui/xposed/hooks/AppTransitionHooks.java:302
+com.glass.ios27tilt,?,applyBackground,Refl.hookAll,io/orvex/oneui/xposed/hooks/AppTransitionHooks.java:307
+com.glass.ios27tilt,?,setCornerRadius,Refl.hookAll,io/orvex/oneui/xposed/hooks/AppTransitionHooks.java:312
+com.glass.ios27tilt,?,setupCenterMostView,Refl.hookAll,io/orvex/oneui/xposed/hooks/AppTransitionHooks.java:317
+com.glass.ios27tilt,?,reset,Refl.hookAll,io/orvex/oneui/xposed/hooks/AppTransitionHooks.java:322
+com.glass.ios27tilt,?,reset,Refl.hookAll,io/orvex/oneui/xposed/hooks/AppTransitionHooks.java:327
+com.glass.ios27tilt,?,(Method obj),Refl.hookAll,io/orvex/oneui/xposed/hooks/AppTransitionHooks.java:1021
+com.glass.ios27tilt,?,onAttachedToWindow,XposedBridge.hookMethod,dev/flexy/pixelstatusicons/BattFb.java:59
+com.glass.ios27tilt,?,(Method obj),hook,dev/flexy/pixelstatusicons/BatteryHook.java:51
+com.glass.ios27tilt,?,(Method obj),hook,dev/flexy/pixelstatusicons/BatteryHook.java:58
+com.glass.ios27tilt,com.android.systemui.battery.view.SamsungBatteryComposeViewKt$$ExternalSyntheticLambda0?,<init>?,XposedBridge.hookMethod,dev/flexy/pixelstatusicons/BatteryHook.java:94
+com.glass.ios27tilt,com.android.systemui.battery.view.SamsungBatteryComposeViewKt$$ExternalSyntheticLambda0?,invoke,findAndHookMethod,dev/flexy/pixelstatusicons/BatteryHook.java:124
+com.glass.ios27tilt,com.android.systemui.battery.SamsungBatteryMeasurePolicy,(Method obj),findAndHookMethod,dev/flexy/pixelstatusicons/BatteryHook.java:140
+com.glass.ios27tilt,com.android.systemui.battery.SamsungBatteryMeterDrawable?,draw,findAndHookMethod,dev/flexy/pixelstatusicons/BatteryHook.java:217
+com.glass.ios27tilt,com.android.systemui.battery.SamsungBatteryMeterDrawable?,getIntrinsicWidth,findAndHookMethod,dev/flexy/pixelstatusicons/BatteryHook.java:239
+com.glass.ios27tilt,com.android.systemui.battery.SamsungBatteryMeterDrawable?,getIntrinsicHeight,findAndHookMethod,dev/flexy/pixelstatusicons/BatteryHook.java:261
+com.glass.ios27tilt,com.android.systemui.battery.BatteryMeterView?,scaleBatteryMeterViewsLegacy,findAndHookMethod,dev/flexy/pixelstatusicons/BatteryHook.java:283
+com.glass.ios27tilt,com.android.systemui.battery.BatteryLayoutState?,onDarkChangedLegacy,findAndHookMethod,dev/flexy/pixelstatusicons/AlphaFixCb.java:25
+com.glass.ios27tilt,android.service.notification.NotificationListenerService$NotificationListenerWrapper,onNotificationPosted,hookAllMethods,dev/flexy/pixelstatusicons/WakeNotif.java:24
+com.glass.ios27tilt,com.android.systemui.statusbar.phone.DarkIconDispatcherImpl?,<init>,hookAllConstructors,dev/flexy/pixelstatusicons/DarkTintHook.java:20
+com.glass.ios27tilt,com.android.systemui.statusbar.events.SamsungBatteryStatusChip?,<init>,hookAllConstructors,dev/flexy/pixelstatusicons/ChargingChipHook.java:51
+com.glass.ios27tilt,com.android.systemui.statusbar.events.SamsungBatteryStatusChip?,onDarkChanged,findAndHookMethod,dev/flexy/pixelstatusicons/ChargingChipHook.java:60
+com.glass.ios27tilt,androidx.compose.ui.platform.AndroidComposeView?,dispatchDraw,findAndHookMethod,dev/flexy/pixelstatusicons/BattDraw.java:19
+com.glass.ios27tilt,PixelBattery,(Method obj),findAndHookMethod,dev/flexy/pixelstatusicons/BoltFix.java:67
+com.glass.ios27tilt,com.android.systemui.statusbar.pipeline.battery.ui.composable.BatteryWithEstimateKt?,(Method obj),hookAllMethods,dev/flexy/pixelstatusicons/ShadeCtx.java:24
+com.glass.ios27tilt,com.android.systemui.battery.SamsungBatteryKt?,SamsungBattery,hookAllMethods,dev/flexy/pixelstatusicons/ShadeCtx.java:28
+com.glass.ios27tilt,com.android.systemui.battery.view.SamsungBatteryComposeViewKt?,SamsungBatteryComposeView,hookAllMethods,dev/flexy/pixelstatusicons/ShadeCtx.java:32
+com.glass.ios27tilt,com.samsung.android.settings.notification.StatusBarNotificationSettings,onResume,findAndHookMethod,dev/flexy/pixelstatusicons/SettingsHook.java:14
+com.glass.ios27tilt,com.samsung.android.settings.widget.SecRadioButtonPreference,onClick,findAndHookMethod,dev/flexy/pixelstatusicons/SettingsHook.java:19
+com.glass.ios27tilt,androidx.preference.Preference,setVisible,findAndHookMethod,dev/flexy/pixelstatusicons/SettingsHook.java:24
+com.glass.ios27tilt,com.samsung.android.settings.widget.SecRadioButtonPreference,onBindViewHolder,findAndHookMethod,dev/flexy/pixelstatusicons/SettingsHook.java:29
+com.glass.ios27tilt,com.android.systemui.statusbar.phone.ui.StatusBarIconList?,<init>,hookAllConstructors,dev/flexy/pixelstatusicons/IconOrderHook.java:73
+com.glass.ios27tilt,android.view.LayoutInflater,inflate,findAndHookMethod,dev/flexy/pixelstatusicons/MobileOrderHook.java:21
+com.glass.ios27tilt,android.widget.TextView,setTypeface,findAndHookMethod,dev/flexy/pixelstatusicons/BoldFont.java:17
+com.glass.ios27tilt,android.widget.TextView,onAttachedToWindow,findAndHookMethod,dev/flexy/pixelstatusicons/BoldFont.java:18
+com.glass.ios27tilt,android.widget.TextView,setFontVariationSettings,findAndHookMethod,dev/flexy/pixelstatusicons/BoldFont.java:19
+com.glass.ios27tilt,com.android.systemui.keyguard.KeyguardSecLegacyUnlockAnimationControllerImpl?,playAppUnlockAnimation,Refl.hookAll,dev/flexy/fluidmotion/AppUnlock.java:62
+com.glass.ios27tilt,com.android.systemui.keyguard.KeyguardSecLegacyUnlockAnimationControllerImpl?,updateLeashAlpha,Refl.hookAll,dev/flexy/fluidmotion/AppUnlock.java:82
+com.glass.ios27tilt,?,setDuration?,XposedBridge.hookMethod,dev/flexy/fluidmotion/AppUnlock.java:90
+com.glass.ios27tilt,com.android.systemui.shared.system.InteractionJankMonitorWrapper,begin,Refl.hookAll,dev/flexy/fluidmotion/UnlockFlyIn.java:117
+com.glass.ios27tilt,com.android.systemui.shared.system.InteractionJankMonitorWrapper?,(Method obj),XposedBridge.hookMethod,dev/flexy/fluidmotion/UnlockFlyIn.java:142
+com.glass.ios27tilt,?,(Method obj),hookAll,dev/flexy/fluidmotion/Refl.java:153
+com.glass.ios27tilt,?,(Method obj),XposedBridge.hookMethod,dev/flexy/fluidmotion/Refl.java:160
+com.glass.ios27tilt,?,(Method obj),hookAll,dev/flexy/fluidmotion/Refl.java:170
+com.glass.ios27tilt,?,(Method obj),hookAll,dev/flexy/fluidmotion/Refl.java:175
+com.glass.ios27tilt,?,<init>,hookAllConstructors,dev/flexy/fluidmotion/Refl.java:183
+com.monotonnoe.oneglass,android.view.ViewGroup,dispatchDraw,hookAllMethods,com/monotonnoe/oneglass/engine/CellGlass.java:194
+com.monotonnoe.oneglass,android.view.ViewGroup,dispatchDraw,hookAllMethods,com/monotonnoe/oneglass/engine/CellGlass.java:199
+com.monotonnoe.oneglass,?,(Method obj),hook,com/monotonnoe/oneglass/engine/CellGlass.java:212
+com.monotonnoe.oneglass,android.view.WindowManagerGlobal,addView,hookAllMethods,com/monotonnoe/oneglass/engine/FingerprintIcon.java:29
+com.monotonnoe.oneglass,android.app.Instrumentation,callApplicationOnCreate,hookAllMethods,com/monotonnoe/oneglass/engine/LockGlass.java:137
+com.monotonnoe.oneglass,android.widget.TextView,<init>,hookAllConstructors,com/monotonnoe/oneglass/engine/LockGlass.java:148
+com.monotonnoe.oneglass,?,onDraw,hookAllMethods,com/monotonnoe/oneglass/engine/LockGlass.java:192
+com.monotonnoe.oneglass,com.honeyspace.ui.common.iconview.FolderIconSupplier?,onDraw,hookAllMethods,com/monotonnoe/oneglass/engine/FolderPreview.java:71
+com.monotonnoe.oneglass,com.honeyspace.ui.common.iconview.FolderIconSupplier?,draw,hookAllMethods,com/monotonnoe/oneglass/engine/FolderPreview.java:83
+com.monotonnoe.oneglass,com.honeyspace.ui.common.iconview.FolderIconSupplier?,createBackgroundBitmap,hookAllMethods,com/monotonnoe/oneglass/engine/FolderPreview.java:88
+com.monotonnoe.oneglass,com.honeyspace.ui.common.iconview.FolderIconSupplier?,createBg,hookAllMethods,com/monotonnoe/oneglass/engine/FolderPreview.java:95
+com.monotonnoe.oneglass,?,drawSingleChildIcon,hookAllMethods,com/monotonnoe/oneglass/engine/FolderPreview.java:123
+com.monotonnoe.oneglass,?,createChildIconBitmap,hookAllMethods,com/monotonnoe/oneglass/engine/FolderPreview.java:137
+com.monotonnoe.oneglass,?,(Method obj),hook,com/monotonnoe/oneglass/engine/FolderDiag.java:182
+com.monotonnoe.oneglass,?,(Method obj),hookAllMethods,com/monotonnoe/oneglass/engine/FolderDiag.java:184
+com.monotonnoe.oneglass,?,(Method obj),hookAllMethods,com/monotonnoe/oneglass/engine/FolderDiag.java:217
+com.monotonnoe.oneglass,?,onDraw,hookAllMethods,com/monotonnoe/oneglass/engine/LockNotifications.java:191
+com.monotonnoe.oneglass,com.android.systemui.statusbar.LockscreenShadeTransitionController,goToLockedShadeInternal,hookAllMethods,com/monotonnoe/oneglass/engine/LockNotifications.java:210
+com.monotonnoe.oneglass,com.android.systemui.statusbar.notification.row.ExpandableNotificationRow?,isExpanded,hookAllMethods,com/monotonnoe/oneglass/engine/LockNotifications.java:235
+com.monotonnoe.oneglass,com.android.systemui.statusbar.notification.row.ExpandableNotificationRow?,(Method obj),hookAllMethods,com/monotonnoe/oneglass/engine/LockNotifications.java:244
+com.monotonnoe.oneglass,com.android.internal.widget.ImageFloatingTextView,onMeasure,hookAllMethods,com/monotonnoe/oneglass/engine/LockNotifications.java:963
+com.monotonnoe.oneglass,android.content.res.Resources,(Method obj),hookAllMethods,com/monotonnoe/oneglass/engine/LockNotifications.java:1065
+com.monotonnoe.oneglass,android.view.View,(Method obj),hookAllMethods,com/monotonnoe/oneglass/engine/LockNotifications.java:1096
+com.monotonnoe.oneglass,?,draw,hookAllMethods,com/monotonnoe/oneglass/engine/IconBlur.java:253
+com.monotonnoe.oneglass,?,<init>,hookAllConstructors,com/monotonnoe/oneglass/engine/LockBottom.java:184
+com.monotonnoe.oneglass,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout$1?,onPreDraw,hookAllMethods,com/monotonnoe/oneglass/engine/LockBottom.java:203
+com.monotonnoe.oneglass,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout$1?,onPreDraw,hookAllMethods,com/monotonnoe/oneglass/engine/LockBottom.java:209
+com.monotonnoe.oneglass,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout$1?,(Method obj),hookAllMethods,com/monotonnoe/oneglass/engine/LockBottom.java:219
+com.monotonnoe.oneglass,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout$1?,(Method obj),hookAllMethods,com/monotonnoe/oneglass/engine/LockBottom.java:225
+com.monotonnoe.oneglass,com.android.systemui.statusbar.notification.stack.AnimationFilter?,combineFilter,hookAllMethods,com/monotonnoe/oneglass/engine/LockBottom.java:249
+com.monotonnoe.oneglass,com.android.systemui.statusbar.notification.row.ExpandableNotificationRow,performClick,hookAllMethods,com/monotonnoe/oneglass/engine/LockBottom.java:256
+com.monotonnoe.oneglass,com.android.systemui.statusbar.notification.row.ActivatableNotificationView?,setFakeShadowIntensity,hookAllMethods,com/monotonnoe/oneglass/engine/LockBottom.java:267
+com.monotonnoe.oneglass,com.android.systemui.statusbar.notification.row.ActivatableNotificationView?,setActualHeight,hookAllMethods,com/monotonnoe/oneglass/engine/LockBottom.java:273
+com.monotonnoe.oneglass,com.android.systemui.biometrics.AuthController,<init>,hookAllConstructors,com/monotonnoe/oneglass/engine/LockBottom.java:287
+com.monotonnoe.oneglass,com.android.keyguard.KeyguardUpdateMonitor,<init>,hookAllConstructors,com/monotonnoe/oneglass/engine/LockBottom.java:297
+com.monotonnoe.oneglass,com.android.systemui.shade.NotificationShadeWindowView,dispatchTouchEvent,hookAllMethods,com/monotonnoe/oneglass/engine/LockBottom.java:307
+com.monotonnoe.oneglass,com.android.systemui.statusbar.phone.KeyguardIndicationTextView,<init>,hookAllConstructors,com/monotonnoe/oneglass/engine/LockBottom.java:317
+com.monotonnoe.oneglass,android.app.Instrumentation,callApplicationOnCreate,hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:95
+com.monotonnoe.oneglass,?,semGetBadgedIconForIconTray,hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:148
+com.monotonnoe.oneglass,android.app.ApplicationPackageManager?,(Method obj),hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:203
+com.monotonnoe.oneglass,android.app.ApplicationPackageManager?,(Method obj),hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:238
+com.monotonnoe.oneglass,android.view.View,setBackgroundDrawable,hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:259
+com.monotonnoe.oneglass,android.app.WallpaperManager,setWallpaperOffsets,hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:277
+com.monotonnoe.oneglass,com.honeyspace.transition.anim.WallpaperAnimator?,setWallpaperScale,hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:301
+com.monotonnoe.oneglass,com.honeyspace.transition.anim.WallpaperAnimator?,destroyWallpaperSurface,hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:307
+com.monotonnoe.oneglass,com.honeyspace.ui.common.iconview.FolderIconViewImpl?,onDraw,hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:335
+com.monotonnoe.oneglass,com.honeyspace.ui.common.iconview.FolderIconViewImpl?,onDraw,hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:337
+com.monotonnoe.oneglass,com.honeyspace.ui.common.iconview.FolderIconViewImpl?,onDraw,hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:340
+com.monotonnoe.oneglass,com.honeyspace.ui.common.iconview.FolderIconViewImpl?,onDraw,hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:341
+com.monotonnoe.oneglass,com.honeyspace.ui.common.iconview.FolderIconViewImpl?,setCompoundDrawable,hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:362
+com.monotonnoe.oneglass,android.widget.TextView,(Method obj),hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:408
+com.monotonnoe.oneglass,android.app.Instrumentation,callApplicationOnCreate,hookAllMethods,com/monotonnoe/oneglass/engine/LockScreenDiag.java:59
+com.monotonnoe.oneglass,android.view.WindowManagerGlobal,addView,hookAllMethods,com/monotonnoe/oneglass/engine/LockScreenDiag.java:66
+com.monotonnoe.oneglass,com.android.systemui.navigationbar.gestural.NavigationHintHandle?,<init>,hookAllConstructors,com/monotonnoe/oneglass/engine/NavHandle.java:34
+com.monotonnoe.oneglass,android.app.Instrumentation,callApplicationOnCreate,hookAllMethods,com/monotonnoe/oneglass/engine/HomeStatusBar.java:62
+com.monotonnoe.oneglass,com.android.systemui.statusbar.window.StatusBarWindowControllerImpl?,onFinishInflate,hookAllMethods,com/monotonnoe/oneglass/engine/HomeStatusBar.java:68
+com.monotonnoe.oneglass,com.android.systemui.statusbar.window.StatusBarWindowControllerImpl?,apply,hookAllMethods,com/monotonnoe/oneglass/engine/HomeStatusBar.java:74
+com.monotonnoe.oneglass,android.view.WindowManagerGlobal,updateViewLayout,hookAllMethods,com/monotonnoe/oneglass/engine/HomeStatusBar.java:89
+com.monotonnoe.oneglass,android.app.Activity,onResume,hookAllMethods,com/monotonnoe/oneglass/engine/HomeLink.java:37
+com.monotonnoe.oneglass,android.app.Activity,onPause,hookAllMethods,com/monotonnoe/oneglass/engine/HomeLink.java:43
+com.monotonnoe.oneglass,?,(Method obj),hook,com/monotonnoe/oneglass/engine/DockLayout.java:153
+com.monotonnoe.oneglass,?,(Method obj),hook,com/monotonnoe/oneglass/engine/DockLayout.java:261
+com.monotonnoe.oneglass,?,onDraw,hookAllMethods,com/monotonnoe/oneglass/engine/DockLayout.java:272
+com.monotonnoe.oneglass,?,(Method obj),hookAllMethods,com/monotonnoe/oneglass/engine/DockLayout.java:364
+com.monotonnoe.oneglass,com.honeyspace.ui.common.iconview.renderer.NumberBadgeRenderer,getThemeDrawable,hookAllMethods,com/monotonnoe/oneglass/engine/BadgeColors.java:29
+com.monotonnoe.oneglass,com.honeyspace.ui.common.iconview.renderer.NumberBadgeRenderer?,updateBadgePainter,hookAllMethods,com/monotonnoe/oneglass/engine/BadgeColors.java:58
+com.monotonnoe.oneglass,?,loadDrawable,hookAllMethods,com/monotonnoe/oneglass/engine/BadgeColors.java:118
+com.monotonnoe.oneglass,?,onDraw,hookAllMethods,com/monotonnoe/oneglass/engine/LockButtons.java:140
+com.monotonnoe.oneglass,?,onLayout,hookAllMethods,com/monotonnoe/oneglass/engine/LockButtons.java:155
+com.monotonnoe.oneglass,?,updateBgBlur,hookAllMethods,com/monotonnoe/oneglass/engine/LockButtons.java:160
+com.monotonnoe.oneglass,?,(Method obj),hookAllMethods,com/monotonnoe/oneglass/engine/LockButtons.java:171
+com.monotonnoe.oneglass,?,computeScroll,hookAllMethods,com/monotonnoe/oneglass/engine/PagerScroll.java:49
+com.varuns2002.disable_flag_secure,android.view.Window,setFlags,findAndHookMethod,com/varuns2002/disable_flag_secure/DisableFlagSecure.java:34
+com.varuns2002.disable_flag_secure,android.view.SurfaceView,setSecure,findAndHookMethod,com/varuns2002/disable_flag_secure/DisableFlagSecure.java:35
+com.varuns2002.disable_flag_secure,com.android.server.wm.WindowState,isSecureLocked,findAndHookMethod,com/varuns2002/disable_flag_secure/DisableFlagSecure.java:47
+com.varuns2002.disable_flag_secure,com.android.server.wm.WindowManagerService,isSecureLocked,findAndHookMethod,com/varuns2002/disable_flag_secure/DisableFlagSecure.java:59
+com.varuns2002.disable_flag_secure,android.view.WindowManagerGlobal,addView,findAndHookMethod,com/varuns2002/disable_flag_secure/DisableFlagSecure.java:62
+com.varuns2002.disable_flag_secure,android.view.WindowManagerGlobal,addView,findAndHookMethod,com/varuns2002/disable_flag_secure/DisableFlagSecure.java:70
+com.varuns2002.disable_flag_secure,android.view.WindowManagerGlobal,updateViewLayout,findAndHookMethod,com/varuns2002/disable_flag_secure/DisableFlagSecure.java:78
+dev.android.dynamicisland,?,(Method obj),XposedBridge.hookMethod,dev/android/dynamicisland/xposed/Refl.java:267
+dev.android.dynamicisland,?,(Method obj),hookAll,dev/android/dynamicisland/xposed/Refl.java:283
+dev.android.dynamicisland,?,(Method obj),XposedBridge.hookMethod,dev/android/dynamicisland/xposed/Refl.java:301
+dev.android.dynamicisland,?,(Method obj),hookAll,dev/android/dynamicisland/xposed/Refl.java:313
+dev.android.dynamicisland,?,<init>,hookAllConstructors,dev/android/dynamicisland/xposed/Refl.java:334
+dev.android.dynamicisland,com.nowbar.ongoing.DELETE_INTENT?,filterNotifs,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/HideDuplicated.java:70
+dev.android.dynamicisland,com.nowbar.ongoing.DELETE_INTENT?,applyFilters,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/HideDuplicated.java:76
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.ActivatableNotificationView?,initBackground,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/MediaRowBackground.java:32
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.ActivatableNotificationView?,applyGradientBackground,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/MediaRowBackground.java:38
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.ActivatableNotificationView?,isMediaNotification,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/MediaRowBackground.java:44
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.ActivatableNotificationView?,isBlurBackground,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/MediaRowBackground.java:50
+dev.android.dynamicisland,android.app.Notification,isColorized,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/MediaRowBackground.java:51
+dev.android.dynamicisland,com.android.systemui.statusbar.pipeline.shared.domain.interactor.SamsungHomeStatusBarInteractor$shouldHideStatusBarForChargingVI$2?,invoke,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ChargingAnimation.java:33
+dev.android.dynamicisland,com.android.systemui.statusbar.pipeline.shared.domain.interactor.SamsungHomeStatusBarInteractor$shouldHideStatusBarForChargingVI$2?,onStatusEvent,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ChargingAnimation.java:39
+dev.android.dynamicisland,com.android.systemui.edgelighting.EdgeLightingService?,onCreate,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/BriefPopupBridge.java:40
+dev.android.dynamicisland,com.android.systemui.edgelighting.EdgeLightingService?,onDestroy,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/BriefPopupBridge.java:46
+dev.android.dynamicisland,com.android.systemui.edgelighting.EdgeLightingService?,(Method obj),Refl.hookAll,dev/android/dynamicisland/xposed/hooks/BriefPopupBridge.java:52
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.ActivatableNotificationView?,(Method obj),Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeCardTheme.java:45
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.ActivatableNotificationView?,getColorCurvePreset,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeCardTheme.java:57
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.ActivatableNotificationView?,setCustomBackground,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeCardTheme.java:63
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.ActivatableNotificationView?,setTint,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeCardTheme.java:69
+dev.android.dynamicisland,?,onMeasure,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ContentMeasureHooks.java:82
+dev.android.dynamicisland,android.view.ViewTreeObserver,dispatchOnGlobalLayout,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeLayoutCallbacks.java:41
+dev.android.dynamicisland,android.view.ViewTreeObserver,removeOnGlobalLayoutListener,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeLayoutCallbacks.java:52
+dev.android.dynamicisland,?,(Method obj),hook,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:259
+dev.android.dynamicisland,android.app.Instrumentation,callApplicationOnCreate,hookAllMethods,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:284
+dev.android.dynamicisland,android.os.SystemProperties?,onViewAttached,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:358
+dev.android.dynamicisland,android.os.SystemProperties?,onViewDetached,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:364
+dev.android.dynamicisland,?,adjustVisibility,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:399
+dev.android.dynamicisland,?,updateParentViewVisibility,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:405
+dev.android.dynamicisland,?,isChipExpandCondition,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:406
+dev.android.dynamicisland,?,(Method obj),Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:415
+dev.android.dynamicisland,?,animateChipShow,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:422
+dev.android.dynamicisland,?,sendChipInfoForAppExitAnimation,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:423
+dev.android.dynamicisland,?,shouldVisible,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:432
+dev.android.dynamicisland,?,(Method obj),Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:441
+dev.android.dynamicisland,?,(Method obj),Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:446
+dev.android.dynamicisland,?,updateParentViewVisibility,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:453
+dev.android.dynamicisland,?,animateShow,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:512
+dev.android.dynamicisland,?,(Method obj),Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:530
+dev.android.dynamicisland,com.android.systemui.statusbar.phone.BiometricUnlockController?,dispatchStartedWakingUp,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/UnlockHooks.java:19
+dev.android.dynamicisland,com.android.systemui.statusbar.phone.BiometricUnlockController?,onFaceAuthenticated,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/UnlockHooks.java:24
+dev.android.dynamicisland,com.android.systemui.statusbar.phone.BiometricUnlockController?,onFingerprintAuthenticated,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/UnlockHooks.java:29
+dev.android.dynamicisland,com.android.systemui.statusbar.phone.BiometricUnlockController?,onBiometricAuthenticated,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/UnlockHooks.java:34
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.NotificationRowContentBinderImpl$Companion,isActionButtonLongClick,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeLiveCards.java:46
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.NotificationRowContentBinderImpl$Companion?,getMinHeight,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeLiveCards.java:48
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.wrapper.NotificationViewWrapper,needsInversion,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeLiveCards.java:55
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.NotificationRowContentBinderImpl$AsyncInflationTask,onAsyncInflationFinished,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeLiveCards.java:61
+dev.android.dynamicisland,com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsViewModel?,rankChips,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/AospChips.java:64
+dev.android.dynamicisland,com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsViewModel?,pickMostImportantChip,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/AospChips.java:65
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.interruption.EdgeLightingSuppressor?,shouldHeadsUpBecomePinned,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/HeadsUpHooks.java:59
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.interruption.EdgeLightingSuppressor?,addListener,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/HeadsUpHooks.java:65
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.interruption.EdgeLightingSuppressor?,updateNotificationInternal,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/HeadsUpHooks.java:71
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.interruption.EdgeLightingSuppressor?,setEntryPinned,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/HeadsUpHooks.java:77
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.interruption.EdgeLightingSuppressor?,isRowPinned,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/HeadsUpHooks.java:88
+dev.android.dynamicisland,?,shouldSuppress,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/HeadsUpHooks.java:95
+dev.android.dynamicisland,?,(Method obj),Refl.hookAll,dev/android/dynamicisland/xposed/hooks/HeadsUpHooks.java:105
+dev.android.dynamicisland,?,(Method obj),Refl.hookAll,dev/android/dynamicisland/xposed/hooks/HeadsUpHooks.java:110
+dev.android.dynamicisland,com.android.wm.shell.windowdecor.viewholder.AppHandleViewHolder$createStatusBarInputLayer$2?,onTouch,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/HandleInputLayer.java:24
+dev.android.dynamicisland,android.view.WindowManagerGlobal,trimMemory,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadePerf.java:49
+dev.android.dynamicisland,com.android.systemui.qs.animator.QSAnimView,nowWithDebugCallers,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadePerf.java:69
+dev.android.dynamicisland,com.android.systemui.log.QuickPanelLoggerHelper$PanelStateLogger,log,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadePerf.java:75
+dev.android.dynamicisland,android.util.Log,println_native,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadePerf.java:96
+dev.android.dynamicisland,android.view.View,semSetBlurInfo,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadePerf.java:111
+dev.android.dynamicisland,android.content.res.ResourcesImpl,loadDrawable,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadePerf.java:133
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.NotificationContentView?,onAttachedToWindow,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/StockPopupStyle.java:52
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.NotificationContentView?,onDetachedFromWindow,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/StockPopupStyle.java:57
+dev.android.dynamicisland,com.android.systemui.qs.?,getMediaPlayerExpandHeight,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeMediaPlayer.java:53
+dev.android.dynamicisland,com.android.systemui.qs.?,bind,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeMediaPlayer.java:61
+dev.android.dynamicisland,?,(Method obj),XposedBridge.hookMethod,dev/android/dynamicisland/xposed/hooks/ShadeMediaPlayer.java:128
+dev.android.dynamicisland,?,(Method obj),XposedBridge.hookMethod,dev/android/dynamicisland/xposed/hooks/ShadeMediaPlayer.java:150
+dev.android.dynamicisland,android.view.View,setClipToOutline,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeMaterialAppearance.java:52
+dev.android.dynamicisland,com.android.keyguard.KeyguardUpdateMonitor?,(Method obj),hook,dev/android/dynamicisland/xposed/hooks/WakefulnessHooks.java:45
+dev.android.dynamicisland,com.android.keyguard.KeyguardUpdateMonitor?,(Method obj),hook,dev/android/dynamicisland/xposed/hooks/WakefulnessHooks.java:46
+dev.android.dynamicisland,com.android.keyguard.KeyguardUpdateMonitor?,(Method obj),hook,dev/android/dynamicisland/xposed/hooks/WakefulnessHooks.java:51
+dev.android.dynamicisland,com.android.keyguard.KeyguardUpdateMonitor?,(Method obj),hook,dev/android/dynamicisland/xposed/hooks/WakefulnessHooks.java:74
+dev.android.dynamicisland,com.android.keyguard.KeyguardUpdateMonitor?,(Method obj),Refl.hookAll,dev/android/dynamicisland/xposed/hooks/WakefulnessHooks.java:77
+dev.codex.iosnotifications,com.honeyspace.ui.common.quickoption.QuickOptionPopup?,createOpenAnimation,hook,dev/codex/iosnotifications/HomeHooks.java:56
+dev.codex.iosnotifications,com.honeyspace.ui.common.quickoption.QuickOptionPopup?,createCloseAnimation,hook,dev/codex/iosnotifications/HomeHooks.java:65
+dev.codex.iosnotifications,com.honeyspace.ui.common.quickoption.QuickOptionPopup,composeChildViews,hook,dev/codex/iosnotifications/HomeHooks.java:74
+dev.codex.iosnotifications,com.honeyspace.ui.common.quickoption.QuickOptionPopup,animateOpen,hook,dev/codex/iosnotifications/HomeHooks.java:85
+dev.codex.iosnotifications,com.honeyspace.ui.common.quickoption.QuickOptionUtilImpl,animateClose,hook,dev/codex/iosnotifications/HomeHooks.java:96
+dev.codex.iosnotifications,com.honeyspace.ui.common.quickoption.QuickOptionUtilImpl?,onDrag,hook,dev/codex/iosnotifications/HomeHooks.java:109
+dev.codex.iosnotifications,com.honeyspace.ui.common.quickoption.QuickOptionUtilImpl?,doOnStateChangeEnd,hook,dev/codex/iosnotifications/HomeHooks.java:127
+dev.codex.iosnotifications,?,(Method obj),hook,dev/codex/iosnotifications/HomeHooks.java:554
+dev.codex.iosnotifications,?,(Method obj),hookAllMethods,dev/codex/iosnotifications/HomeHooks.java:556
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout,applyCurrentState,hook,dev/codex/iosnotifications/LockscreenLayout.java:92
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout,startAnimationToState$1,hook,dev/codex/iosnotifications/LockscreenLayout.java:93
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout,dispatchDraw,hook,dev/codex/iosnotifications/LockscreenLayout.java:94
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout,onInterceptTouchEvent,hook,dev/codex/iosnotifications/LockscreenLayout.java:114
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout,onTouchEvent,hook,dev/codex/iosnotifications/LockscreenLayout.java:115
+dev.codex.iosnotifications,?,(Method obj),hook,dev/codex/iosnotifications/LockscreenLayout.java:436
+dev.codex.iosnotifications,?,(Method obj),hookAllMethods,dev/codex/iosnotifications/LockscreenLayout.java:438
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.AmbientState,getTopPadding,hook,dev/codex/iosnotifications/Module.java:73
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout,dispatchDraw,hook,dev/codex/iosnotifications/Module.java:85
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.row.NotificationBackgroundView,setRadius,hook,dev/codex/iosnotifications/Module.java:115
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.row.NotificationBackgroundView,onDraw,hook,dev/codex/iosnotifications/Module.java:130
+dev.codex.iosnotifications,com.android.systemui.shade.NotificationPanelView,dispatchDraw,hook,dev/codex/iosnotifications/Module.java:188
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout,drawChild,hook,dev/codex/iosnotifications/Module.java:203
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.row.NotificationGuts,setExposed,hook,dev/codex/iosnotifications/Module.java:246
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.row.ExpandableNotificationRow,doLongClickCallback,hook,dev/codex/iosnotifications/Module.java:251
+dev.codex.iosnotifications,com.android.systemui.statusbar.NotificationListener,onListenerConnected,hook,dev/codex/iosnotifications/Module.java:265
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationSwipeHelper,handleUpEvent,hook,dev/codex/iosnotifications/Module.java:270
+dev.codex.iosnotifications,com.android.keyguard.?,(Method obj),hook,dev/codex/iosnotifications/Module.java:627
+dev.codex.iosnotifications,com.android.keyguard.?,(Method obj),hookAllMethods,dev/codex/iosnotifications/Module.java:629
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.row.ActivatableNotificationView,startAppearAnimation,hook,dev/codex/iosnotifications/NotificationMotion.java:41
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout,drawChild,hook,dev/codex/iosnotifications/NotificationMotion.java:106
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.ViewState,startAnimator,hook,dev/codex/iosnotifications/NotificationMotion.java:140
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationSwipeHelper,prepareDismissAnimation,hook,dev/codex/iosnotifications/NotificationMotion.java:163
+dev.codex.iosnotifications,com.android.systemui.SwipeHelper,snapChild,hook,dev/codex/iosnotifications/NotificationMotion.java:210
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationSwipeHelper,snapChild,hook,dev/codex/iosnotifications/NotificationMotion.java:211
+dev.codex.iosnotifications,com.android.wm.shell.animation.FlingAnimationUtils,apply,hook,dev/codex/iosnotifications/NotificationMotion.java:243
+dev.codex.iosnotifications,com.android.systemui.blur.QSColorCurve,setFraction,hook,dev/codex/iosnotifications/NotificationMotion.java:277
+dev.codex.iosnotifications,com.android.systemui.blur.ui.viewbinder.SecPanelWindowBlurBinder,getInterpolation,hook,dev/codex/iosnotifications/NotificationMotion.java:290
+dev.codex.iosnotifications,com.android.systemui.blur.SecQpBlurController,getCalculatedFraction,hook,dev/codex/iosnotifications/NotificationMotion.java:302
+dev.codex.iosnotifications,com.android.systemui.blur.SecQpBlurController?,(Method obj),hook,dev/codex/iosnotifications/NotificationMotion.java:334
+dev.codex.iosnotifications,com.android.systemui.blur.SecQpBlurController?,(Method obj),hookAllMethods,dev/codex/iosnotifications/NotificationMotion.java:336
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout?,drawChild,hookAllMethods,dev/codex/iosnotifications/IosCards.java:45
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout?,dispatchTouchEvent,hookAllMethods,dev/codex/iosnotifications/IosCards.java:59
+dev.codex.oneuiliquidglass,com.android.systemui?,getCalculatedFraction,hookAllMethods,dev/codex/blurspring/BlurSpring.java:22
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.NotificationBackgroundView?,<init>,hookAllConstructors,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:111
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.NotificationBackgroundView?,onAttachedToWindow,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:119
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.NotificationBackgroundView?,setRadius,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:120
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.ExpandableNotificationRow?,setActualHeight,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:134
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.ExpandableNotificationRow?,setExpandAnimationRunning,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:139
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.ExpandableNotificationRow?,onDraw,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:144
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.ExpandableNotificationRow?,onDetachedFromWindow,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:177
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.ActivatableNotificationView?,initBlurBackground,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:192
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.ActivatableNotificationView?,keepLandBlurClipInfo,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:193
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.NotificationContentView?,setContractedChild,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:396
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.NotificationContentView?,setExpandedChild,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:397
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.NotificationContentView?,setHeadsUpChild,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:398
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.NotificationContentView?,onNotificationUpdated,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:399
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.NotificationContentView?,onLayout,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:400
+dev.codex.oneuiliquidglass,com.android.systemui.samsung.quicksetting.view.SecQSPanelComposeRoot?,<init>,hookAllConstructors,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:692
+dev.codex.oneuiliquidglass,com.android.systemui.samsung.quicksetting.view.SecQSPanelComposeRoot?,dispatchTouchEvent,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:693
+dev.codex.oneuiliquidglass,com.android.systemui.samsung.quicksetting.view.SecQSPanelComposeRoot?,onConfigurationChanged,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:701
+dev.codex.oneuiliquidglass,com.android.systemui.samsung.quicksetting.ui.base.spannablegrid.SpannableGridScopeImpl,<init>,hookAllConstructors,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:729
+dev.codex.oneuiliquidglass,com.android.systemui.samsung.quicksetting.ui.base.spannablegrid.SpannableGridScopeImpl?,element,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:745
+dev.codex.oneuiliquidglass,com.android.systemui.samsung.quicksetting.ui.tiles.QuickTileKt,QuickTile,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:767
+dev.codex.oneuiliquidglass,com.android.systemui.samsung.quicksetting.ui.tiles.BidirectionalBarKt?,(Method obj),hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:808
+dev.codex.oneuiliquidglass,com.android.systemui.compose.modifiers.SysuiTestTagKt,sysuiResTag,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:821
+dev.codex.oneuiliquidglass,com.android.systemui.samsung.quicksetting.ui.details.PopupDetailSceneKt?,(Method obj),hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:846
+dev.codex.oneuiliquidglass,androidx.compose.foundation.BorderKt?,(Method obj),hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:872
+dev.codex.oneuiliquidglass,androidx.compose.foundation.BorderKt?,(Method obj),hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:892
+dev.codex.oneuiliquidglass,com.android.systemui.samsung.quicksetting.SecQSPanelComposeUtilKt?,(Method obj),hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:913
+dev.codex.oneuiliquidglass,com.samsung.sesl.compose.foundation.RecoilKt?,(Method obj),hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:939
+dev.codex.oneuiliquidglass,com.android.systemui.samsung.common.resources.ResourcePickerImpl?,(Method obj),hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:961
+dev.codex.oneuiliquidglass,com.android.systemui.shade.NotificationPanelViewController?,startExpandMotion,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:981
+dev.codex.oneuiliquidglass,com.android.systemui.shade.NotificationPanelViewController?,expand,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:982
+dev.codex.oneuiliquidglass,com.android.systemui.shade.NotificationPanelViewController?,setExpandedHeightInternal,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:983
+dev.codex.oneuiliquidglass,com.android.systemui.blur.QSColorCurve?,setFraction,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:999
+dev.codex.oneuiliquidglass,com.android.systemui.blur.domain.interactor.SecPanelWindowBlurInteractor?,getSemBlurInfoBuilder,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:1007
+dev.codex.oneuiliquidglass,com.android.systemui.blur.p019ui.viewbinder.SecPanelWindowBlurBinder?,doBlur,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:1058
+dev.codex.oneuiliquidglass,com.android.systemui.blur.p019ui.viewbinder.SecPanelWindowBlurBinder?,updateConfigurationChanged,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:1059
+dev.codex.oneuiliquidglass,com.android.systemui.blur.p019ui.viewbinder.SecPanelWindowBlurBinder?,setFraction,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:1060
+dev.codex.oneuiliquidglass,com.android.systemui.blur.p019ui.viewbinder.SecPanelWindowBlurBinder?,<init>,hookAllConstructors,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:1061
+dev.codex.oneuiliquidglass,com.android.systemui.blur.SecQSNewBlurView?,<init>,hookAllConstructors,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:1088
+dev.codex.oneuiliquidglass,com.android.systemui.blur.SecQSNewBlurView?,onFinishInflate,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:1089
+dev.codex.oneuiliquidglass,com.android.systemui.blur.SecQSNewBlurView?,onConfigurationChanged,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:1090
+dev.codex.oneuiliquidglass,com.android.systemui.blur.SecQSNewBlurView?,setAlpha,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:1091
+dev.codex.oneuiliquidglass,com.android.systemui.blur.p019ui.viewbinder.SecCapturedBlurContainerBinder?,setFraction,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:1116
+dev.codex.oneuiliquidglass,com.android.systemui.blur.p019ui.viewbinder.SecCapturedBlurContainerBinder?,doBlur,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:1117
+dev.codex.oneuiliquidglass,com.android.systemui.blur.p019ui.viewbinder.SecCapturedBlurContainerBinder?,<init>,hookAllConstructors,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:1118
+dev.codex.oneuiliquidglass,ClassLoader,loadClass,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:129
+dev.codex.oneuiliquidglass,?,<init>,hookAllConstructors,dev/codex/oneuiliveblur/LiveBlurModule.java:186
+dev.codex.oneuiliquidglass,?,setBlurType,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:191
+dev.codex.oneuiliquidglass,?,setBlurEffectEnabled,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:200
+dev.codex.oneuiliquidglass,?,setClockTextBlur,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:213
+dev.codex.oneuiliquidglass,?,s,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:219
+dev.codex.oneuiliquidglass,?,t,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:225
+dev.codex.oneuiliquidglass,?,addBlur,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:230
+dev.codex.oneuiliquidglass,?,removeBlur,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:235
+dev.codex.oneuiliquidglass,?,onAttachedToWindow,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:249
+dev.codex.oneuiliquidglass,?,refresh,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:273
+dev.codex.oneuiliquidglass,?,a,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:301
+dev.codex.oneuiliquidglass,?,b,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:302
+dev.codex.oneuiliquidglass,?,c,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:303
+dev.codex.oneuiliquidglass,?,d,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:304
+dev.codex.oneuiliquidglass,?,<init>,hookAllConstructors,dev/codex/oneuiliveblur/LiveBlurModule.java:311
+dev.codex.oneuiliquidglass,?,b,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:328
+dev.codex.oneuiliquidglass,?,c,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:329
+dev.codex.oneuiliquidglass,?,k,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:330
+dev.codex.oneuiliquidglass,?,b,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:349
+dev.codex.oneuiliquidglass,?,h,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:368
+dev.codex.oneuiliquidglass,?,a,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:378
+dev.codex.oneuiliquidglass,?,a,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:394
+dev.codex.oneuiliquidglass,android.view.SemBlurInfo?,(Method obj),hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:956
+dev.codex.oneuiliquidglass,com.honeyspace.ui.common.blurbackground.BlurBackgroundView?,updateImageBitmap,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:1019
+dev.codex.oneuiliquidglass,com.honeyspace.ui.common.blurbackground.BackgroundView?,updateOutline,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:1030
+dev.codex.oneuiliquidglass,android.view.View,semSetBlurInfo,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:1068
+dev.codex.oneuiliquidglass,com.honeyspace.ui.common.blurbackground.BlurScrollBackgroundView?,updateBackground,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:1072
+dev.codex.oneuiliquidglass,com.honeyspace.ui.common.iconview.FolderIconContainer?,setUpBackgroundController,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:1093
+dev.codex.oneuiliquidglass,com.honeyspace.ui.common.iconview.FolderIconContainer?,onAttachedToWindow,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:1098
+dev.codex.oneuiliquidglass,com.honeyspace.ui.common.iconview.FolderIconContainer?,<init>,hookAllConstructors,dev/codex/oneuiliveblur/LiveBlurModule.java:1112
+dev.codex.oneuiliquidglass,com.honeyspace.ui.common.iconview.FolderIconContainer?,onAttachedToWindow,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:1117
+dev.codex.oneuiliquidglass,com.honeyspace.ui.common.iconview.FolderIconContainer?,updateWidgetSize,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:1122
+dev.codex.oneuiliveblur,ClassLoader,loadClass,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:122
+dev.codex.oneuiliveblur,?,<init>,hookAllConstructors,dev/codex/oneuiliveblur/LiveBlurModule.java:178
+dev.codex.oneuiliveblur,?,setBlurType,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:183
+dev.codex.oneuiliveblur,?,setBlurEffectEnabled,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:191
+dev.codex.oneuiliveblur,?,setClockTextBlur,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:203
+dev.codex.oneuiliveblur,?,s,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:209
+dev.codex.oneuiliveblur,?,t,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:215
+dev.codex.oneuiliveblur,?,addBlur,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:220
+dev.codex.oneuiliveblur,?,removeBlur,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:225
+dev.codex.oneuiliveblur,?,onAttachedToWindow,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:239
+dev.codex.oneuiliveblur,?,refresh,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:267
+dev.codex.oneuiliveblur,?,a,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:290
+dev.codex.oneuiliveblur,?,b,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:291
+dev.codex.oneuiliveblur,?,c,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:292
+dev.codex.oneuiliveblur,?,d,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:293
+dev.codex.oneuiliveblur,?,<init>,hookAllConstructors,dev/codex/oneuiliveblur/LiveBlurModule.java:301
+dev.codex.oneuiliveblur,?,b,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:318
+dev.codex.oneuiliveblur,?,c,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:319
+dev.codex.oneuiliveblur,?,k,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:320
+dev.codex.oneuiliveblur,?,b,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:338
+dev.codex.oneuiliveblur,?,h,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:357
+dev.codex.oneuiliveblur,?,a,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:365
+dev.codex.oneuiliveblur,?,a,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:385
+dev.codex.oneuiliveblur,android.view.SemBlurInfo?,(Method obj),hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:977
+dev.codex.oneuiliveblur,com.honeyspace.ui.common.blurbackground.BlurBackgroundView?,updateImageBitmap,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:1039
+dev.codex.oneuiliveblur,com.honeyspace.ui.common.blurbackground.BackgroundView?,updateOutline,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:1051
+dev.codex.oneuiliveblur,android.view.View,semSetBlurInfo,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:1089
+dev.codex.oneuiliveblur,com.honeyspace.ui.common.blurbackground.BlurScrollBackgroundView?,updateBackground,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:1093
+dev.codex.oneuiliveblur,com.honeyspace.ui.common.iconview.FolderIconContainer?,setUpBackgroundController,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:1123
+dev.codex.oneuiliveblur,com.honeyspace.ui.common.iconview.FolderIconContainer?,onAttachedToWindow,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:1128
+dev.codex.oneuiliveblur,com.honeyspace.ui.common.iconview.FolderIconContainer?,<init>,hookAllConstructors,dev/codex/oneuiliveblur/LiveBlurModule.java:1142
+dev.codex.oneuiliveblur,com.honeyspace.ui.common.iconview.FolderIconContainer?,onAttachedToWindow,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:1147
+dev.codex.oneuiliveblur,com.honeyspace.ui.common.iconview.FolderIconContainer?,updateWidgetSize,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:1152
+dev.denver.dressroomadvanced,com.android.internal.graphics.drawable.BackgroundBlurDrawable?,getState?,.hook,dev/denver/dressroomadvanced/DozeBlurRegions.java:137
+dev.denver.dressroomadvanced,com.android.internal.graphics.drawable.BackgroundBlurDrawable?,getState?,.hook,dev/denver/dressroomadvanced/DozeBlurRegions.java:144
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.WidgetObserverManager?,(Method obj),.hook,dev/denver/dressroomadvanced/MediaWidgetFade.java:151
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.WidgetObserverManager?,(Method obj),.hook,dev/denver/dressroomadvanced/MediaWidgetFade.java:158
+dev.denver.dressroomadvanced,?,dispatchDraw?,.hook,dev/denver/dressroomadvanced/ClockBlurSync.java:26
+dev.denver.dressroomadvanced,com.samsung.android.uniform.widget.ClockNonePaddingTextView?,getTextPath?,.hook,dev/denver/dressroomadvanced/GlyphDrawReuse.java:67
+dev.denver.dressroomadvanced,com.samsung.android.uniform.widget.ClockNonePaddingTextView?,getTextPath?,.hook,dev/denver/dressroomadvanced/GlyphDrawReuse.java:75
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/RuntimeClockData.java:154
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/RuntimeClockData.java:161
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/RuntimeClockData.java:169
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.module.ModuleInfo?,updateWidgetBackground?,.hook,dev/denver/dressroomadvanced/EditorWidgetBlur.java:90
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.module.ModuleInfo?,updateWidgetBackground?,.hook,dev/denver/dressroomadvanced/EditorWidgetBlur.java:101
+dev.denver.dressroomadvanced,com.samsung.android.app.sdk.deepsky.objectcapture.base.ObjectResult?,(Method obj),.hook,dev/denver/dressroomadvanced/ObjectCaptureLifecycle.java:68
+dev.denver.dressroomadvanced,com.samsung.android.app.sdk.deepsky.objectcapture.base.ObjectResult?,(Method obj),.hook,dev/denver/dressroomadvanced/ObjectCaptureLifecycle.java:75
+dev.denver.dressroomadvanced,com.samsung.android.app.sdk.deepsky.objectcapture.base.ObjectResult?,(Method obj),.hook,dev/denver/dressroomadvanced/ObjectCaptureLifecycle.java:82
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.pages.clock.blur.ClockBlurController?,setDozing?,.hook,dev/denver/dressroomadvanced/ClockBlurMotion.java:313
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.pages.clock.blur.ClockBlurController?,setDozing?,.hook,dev/denver/dressroomadvanced/ClockBlurMotion.java:320
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.pages.clock.blur.ClockBlurController?,setDozing?,.hook,dev/denver/dressroomadvanced/ClockBlurMotion.java:327
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.pages.clock.blur.ClockBlurController?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurMotion.java:335
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurMotion.java:728
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurMotion.java:752
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurMotion.java:759
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurMotion.java:767
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurMotion.java:774
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/StretchSuggestions.java:50
+dev.denver.dressroomadvanced,com.samsung.android.uniform.widget.ClockNonePaddingTextView?,onDraw?,.hook,dev/denver/dressroomadvanced/MediaClockContrast.java:255
+dev.denver.dressroomadvanced,com.samsung.android.uniform.widget.ClockNonePaddingTextView?,onDraw?,.hook,dev/denver/dressroomadvanced/MediaClockContrast.java:267
+dev.denver.dressroomadvanced,com.samsung.android.uniform.widget.ClockNonePaddingTextView?,getCurrentTextColor?,.hook,dev/denver/dressroomadvanced/MediaClockContrast.java:274
+dev.denver.dressroomadvanced,com.samsung.android.uniform.widget.ClockNonePaddingTextView?,setTextColor?,.hook,dev/denver/dressroomadvanced/MediaClockContrast.java:284
+dev.denver.dressroomadvanced,com.samsung.android.uniform.widget.ClockNonePaddingTextView?,setColorFilter?,.hook,dev/denver/dressroomadvanced/MediaClockContrast.java:292
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/AodStretchExtras.java:43
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.manager.KeyguardClockPositionManager?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockStyleWidgetPosition.java:154
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.manager.KeyguardClockPositionManager?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockStyleWidgetPosition.java:161
+dev.denver.dressroomadvanced,?,onLayout?,.hook,dev/denver/dressroomadvanced/NowBarStackRepair.java:55
+dev.denver.dressroomadvanced,?,onLayout?,.hook,dev/denver/dressroomadvanced/NowBarStackRepair.java:62
+dev.denver.dressroomadvanced,?,onLayout?,.hook,dev/denver/dressroomadvanced/NowBarStackRepair.java:69
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.WidgetBlurTypeKt?,(Method obj),.hook,dev/denver/dressroomadvanced/AodWidgetAppearance.java:176
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/BlurEffects.java:44
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/BlurEffects.java:54
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/BlurEffects.java:62
+dev.denver.dressroomadvanced,android.view.SemBlurInfo$Builder,setRadius,.hook,dev/denver/dressroomadvanced/BlurEffects.java:70
+dev.denver.dressroomadvanced,android.view.SemBlurInfo$Builder?,semSetBlurInfo?,.hook,dev/denver/dressroomadvanced/NowBarGlass.java:278
+dev.denver.dressroomadvanced,android.view.SemBlurInfo$Builder?,semSetBlurInfo?,.hook,dev/denver/dressroomadvanced/NowBarGlass.java:285
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/NowBarGlass.java:374
+dev.denver.dressroomadvanced,?,getBlurContainer?,.hook,dev/denver/dressroomadvanced/NowBarGlass.java:436
+dev.denver.dressroomadvanced,?,setAlpha?,.hook,dev/denver/dressroomadvanced/MediaBlurHost.java:32
+dev.denver.dressroomadvanced,android.view.View,setRenderEffect,.hook,dev/denver/dressroomadvanced/ShadowEffects.java:94
+dev.denver.dressroomadvanced,?,dispatchTouchEvent?,.hook,dev/denver/dressroomadvanced/MediaInteraction.java:51
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.utils.NowBarCardStackView?,(Method obj),.hook,dev/denver/dressroomadvanced/MediaInteraction.java:115
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.FaceWidgetViewModel?,dispatchTouchEvent?,.hook,dev/denver/dressroomadvanced/MediaInteraction.java:123
+dev.denver.dressroomadvanced,android.view.ViewGroup,dispatchDraw,.hook,dev/denver/dressroomadvanced/DepthEffects.java:179
+dev.denver.dressroomadvanced,android.view.View,draw,.hook,dev/denver/dressroomadvanced/DepthEffects.java:184
+dev.denver.dressroomadvanced,android.widget.TextView,onDraw,.hook,dev/denver/dressroomadvanced/DepthEffects.java:189
+dev.denver.dressroomadvanced,com.samsung.android.app.dressroom.presentation.preview.widget.CropImageView?,onDraw?,.hook,dev/denver/dressroomadvanced/DepthEffects.java:977
+dev.denver.dressroomadvanced,com.samsung.android.app.dressroom.editorcomponent.component.wallpaper.image.effects.weather.WeatherSurfaceView?,surfaceChanged?,.hook,dev/denver/dressroomadvanced/DepthEffects.java:989
+dev.denver.dressroomadvanced,com.samsung.android.app.dressroom.editorcomponent.component.wallpaper.image.effects.weather.WeatherSurfaceView?,surfaceChanged?,.hook,dev/denver/dressroomadvanced/DepthEffects.java:998
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/OneUi85FullscreenArt.java:62
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/OneUi85FullscreenArt.java:69
+dev.denver.dressroomadvanced,com.android.systemui.power.view.ChargerNowBarView?,switchAnimationResources?,.hook,dev/denver/dressroomadvanced/NowBarExtras.java:98
+dev.denver.dressroomadvanced,com.android.systemui.power.view.ChargerNowBarView?,switchAnimationResources?,.hook,dev/denver/dressroomadvanced/NowBarExtras.java:106
+dev.denver.dressroomadvanced,com.android.systemui.power.view.ChargerNowBarView?,switchAnimationResources?,.hook,dev/denver/dressroomadvanced/NowBarExtras.java:114
+dev.denver.dressroomadvanced,com.android.systemui.power.view.ChargerNowBarView?,(Method obj),.hook,dev/denver/dressroomadvanced/NowBarExtras.java:122
+dev.denver.dressroomadvanced,com.android.systemui.power.view.ChargerNowBarView?,(Method obj),.hook,dev/denver/dressroomadvanced/NowBarExtras.java:131
+dev.denver.dressroomadvanced,com.android.systemui.plugins.keyguardstatusview.PluginNotificationController?,(Method obj),.hook,dev/denver/dressroomadvanced/NowBarExtras.java:332
+dev.denver.dressroomadvanced,com.android.systemui.plugins.keyguardstatusview.PluginNotificationController?,(Method obj),.hook,dev/denver/dressroomadvanced/NowBarExtras.java:340
+dev.denver.dressroomadvanced,com.android.systemui.plugins.keyguardstatusview.PluginNotificationController?,(Method obj),.hook,dev/denver/dressroomadvanced/NowBarExtras.java:348
+dev.denver.dressroomadvanced,com.android.systemui.plugins.keyguardstatusview.PluginNotificationController?,(Method obj),.hook,dev/denver/dressroomadvanced/NowBarExtras.java:356
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurDelays.java:49
+dev.denver.dressroomadvanced,com.android.systemui.shade.NotificationShadeWindowView,onAttachedToWindow,.hook,dev/denver/dressroomadvanced/MediaFullscreenExtras.java:172
+dev.denver.dressroomadvanced,?,<init>?,.hook,dev/denver/dressroomadvanced/MediaFullscreenExtras.java:1185
+dev.denver.dressroomadvanced,com.samsung.android.uniform.nowbar.MediaMaskingFrameLayout?,start?,.hook,dev/denver/dressroomadvanced/MediaFullscreenExtras.java:1273
+dev.denver.dressroomadvanced,com.samsung.android.uniform.nowbar.MediaMaskingFrameLayout?,start?,.hook,dev/denver/dressroomadvanced/MediaFullscreenExtras.java:1280
+dev.denver.dressroomadvanced,com.samsung.android.uniform.nowbar.MediaMaskingFrameLayout?,start?,.hook,dev/denver/dressroomadvanced/MediaFullscreenExtras.java:1287
+dev.denver.dressroomadvanced,com.samsung.android.uniform.nowbar.MediaMaskingFrameLayout?,start?,.hook,dev/denver/dressroomadvanced/MediaFullscreenExtras.java:1294
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.pages.music.FaceWidgetMusicPage?,(Method obj),.hook,dev/denver/dressroomadvanced/MediaFullscreenExtras.java:1423
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.pages.music.FaceWidgetMusicPage?,(Method obj),.hook,dev/denver/dressroomadvanced/MediaFullscreenExtras.java:1430
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.pages.music.FaceWidgetMusicPage?,(Method obj),.hook,dev/denver/dressroomadvanced/MediaFullscreenExtras.java:1437
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.pages.music.FaceWidgetMusicPage?,(Method obj),.hook,dev/denver/dressroomadvanced/MediaFullscreenExtras.java:1444
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.pages.music.FaceWidgetMusicPage?,(Method obj),.hook,dev/denver/dressroomadvanced/MediaFullscreenExtras.java:1451
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.briefwidget.WidgetDisplayType?,(Method obj),.hook,dev/denver/dressroomadvanced/WidgetEngine.java:191
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.briefwidget.WidgetDisplayType?,(Method obj),.hook,dev/denver/dressroomadvanced/WidgetEngine.java:199
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/WidgetEngine.java:263
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/WidgetEngine.java:274
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.KeyguardComplicationViewModel?,updateGridLayout?,.hook,dev/denver/dressroomadvanced/WidgetEngine.java:293
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.WidgetLayoutManager?,refreshGridLayout?,.hook,dev/denver/dressroomadvanced/WidgetEngine.java:302
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.WidgetLayoutManager?,onclickChangeWidgetAlign?,.hook,dev/denver/dressroomadvanced/WidgetEngine.java:312
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.ComplicationContainerManager?,onclickChangeWidgetAlign?,.hook,dev/denver/dressroomadvanced/WidgetEngine.java:332
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/WidgetEngine.java:479
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/WidgetEngine.java:486
+dev.denver.dressroomadvanced,com.android.systemui.wallpaper.engines.WallpaperAnimator?,onDestroy?,.hook,dev/denver/dressroomadvanced/BuiltInWallpaperMotion.java:101
+dev.denver.dressroomadvanced,com.android.systemui.wallpaper.engines.WallpaperAnimator?,onDestroy?,.hook,dev/denver/dressroomadvanced/BuiltInWallpaperMotion.java:118
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/BuiltInWallpaperMotion.java:149
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:697
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:706
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:715
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:724
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.briefwidget.WidgetAlignType?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:737
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.briefwidget.WidgetAlignType?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:747
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetData?,setEditableAlign?,.hook,dev/denver/dressroomadvanced/EditorWidgets.java:757
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetData?,setEditableAlign?,.hook,dev/denver/dressroomadvanced/EditorWidgets.java:766
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetData?,setEditableAlign?,.hook,dev/denver/dressroomadvanced/EditorWidgets.java:775
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetData?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:784
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetData?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:964
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetData?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:972
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetData?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:980
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetData?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:988
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetData?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:996
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetData?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1004
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1174
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1182
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1191
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1200
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1209
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1300
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1308
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1405
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetAssistData?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1428
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetAssistData?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1437
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetAssistData?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1446
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetAssistData?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1455
+dev.denver.dressroomadvanced,androidx.databinding.ViewDataBinding?,getBinding?,.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1555
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1724
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.system.DeviceType?,isTablet?,.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1800
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.system.DeviceType?,isTablet?,.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1809
+dev.denver.dressroomadvanced,com.android.systemui.statusbar.notification.row.ExpandableNotificationRow?,isColorized?,.hook,dev/denver/dressroomadvanced/NotificationBlurOptions.java:109
+dev.denver.dressroomadvanced,com.android.systemui.statusbar.notification.row.ExpandableNotificationRow?,isColorized?,.hook,dev/denver/dressroomadvanced/NotificationBlurOptions.java:116
+dev.denver.dressroomadvanced,com.android.systemui.statusbar.notification.row.ExpandableNotificationRow?,isColorized?,.hook,dev/denver/dressroomadvanced/NotificationBlurOptions.java:123
+dev.denver.dressroomadvanced,android.view.SemBlurInfo?,semSetBlurInfo?,.hook,dev/denver/dressroomadvanced/WidgetDepthBlur.java:122
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.appwidget.SharedWidgetInfo?,(Method obj),.hook,dev/denver/dressroomadvanced/WidgetBackgroundOptions.java:52
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.appwidget.SharedWidgetInfo?,(Method obj),.hook,dev/denver/dressroomadvanced/WidgetBackgroundOptions.java:59
+dev.denver.dressroomadvanced,android.view.SemBlurInfo?,semSetBlurInfo?,.hook,dev/denver/dressroomadvanced/MediaWallpaperBlur.java:62
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/GlyphFontCache.java:215
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/GlyphFontCache.java:222
+dev.denver.dressroomadvanced,?,setDateVisibility?,.hook,dev/denver/dressroomadvanced/DateEffects.java:41
+dev.denver.dressroomadvanced,?,setShowWeatherInformation?,.hook,dev/denver/dressroomadvanced/DateEffects.java:50
+dev.denver.dressroomadvanced,?,setShowWeatherInformation?,.hook,dev/denver/dressroomadvanced/DateEffects.java:59
+dev.denver.dressroomadvanced,?,forceRefresh?,.hook,dev/denver/dressroomadvanced/DateEffects.java:109
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurRetries.java:34
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurRetries.java:41
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurRetries.java:48
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurRetries.java:55
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurRetries.java:65
+dev.denver.dressroomadvanced,?,setBlurEffectEnabled,.hook,dev/denver/dressroomadvanced/ClockBlurRetries.java:73
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/DepthBlurHooks.java:71
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/DepthBlurHooks.java:76
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/DepthBlurHooks.java:81
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/DepthBlurHooks.java:86
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/DepthBlurHooks.java:96
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurContinuity.java:59
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurContinuity.java:68
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/WallpaperMotionPublisher.java:129
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/WallpaperMotionPublisher.java:136
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/WallpaperMotionPublisher.java:143
+dev.denver.dressroomadvanced,dev.denver.dressroomadvanced.MOTION_CHANNEL?,draw?,.hook,dev/denver/dressroomadvanced/WallpaperMotionPublisher.java:264
+dev.denver.dressroomadvanced,com.samsung.android.app.clockpack.profile.entity.LockProfileV3?,(Method obj),.hook,dev/denver/dressroomadvanced/OneUi9FoldProfiles.java:443
+dev.denver.dressroomadvanced,com.samsung.android.app.clockpack.profile.entity.LockProfileV3?,(Method obj),.hook,dev/denver/dressroomadvanced/OneUi9FoldProfiles.java:455
+dev.denver.dressroomadvanced,com.samsung.android.app.clockpack.profile.entity.LockProfileV3?,(Method obj),.hook,dev/denver/dressroomadvanced/OneUi9FoldProfiles.java:462
+dev.denver.dressroomadvanced,com.samsung.android.app.clockpack.profile.entity.LockProfileV3?,(Method obj),.hook,dev/denver/dressroomadvanced/OneUi9FoldProfiles.java:470
+dev.denver.dressroomadvanced,com.samsung.android.app.clockpack.profile.entity.LockProfileV3?,(Method obj),.hook,dev/denver/dressroomadvanced/OneUi9FoldProfiles.java:478
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/VariableFonts.java:117
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/VariableFonts.java:126
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/VariableFonts.java:227
+dev.denver.dressroomadvanced,?,draw?,.hook,dev/denver/dressroomadvanced/EditorBlurCapture.java:34
+dev.denver.dressroomadvanced,?,draw?,.hook,dev/denver/dressroomadvanced/EditorBlurCapture.java:41
+dev.denver.dressroomadvanced,com.android.systemui.plugins.keyguardstatusview.PluginKeyguardStatusViewAlphaChangeListener?,registerListener?,.hook,dev/denver/dressroomadvanced/UnlockBlur.java:130
+dev.denver.dressroomadvanced,com.android.systemui.plugins.keyguardstatusview.PluginKeyguardStatusViewAlphaChangeListener?,updateAlpha?,.hook,dev/denver/dressroomadvanced/UnlockBlur.java:138
+dev.denver.dressroomadvanced,com.android.systemui.keyguard.animator.ActionMoveHandler?,handleMotionEvent?,.hook,dev/denver/dressroomadvanced/UnlockBlur.java:146
+dev.denver.dressroomadvanced,com.android.systemui.keyguard.animator.KeyguardTouchAnimator?,onTouchEvent?,.hook,dev/denver/dressroomadvanced/UnlockBlur.java:154
+dev.denver.dressroomadvanced,com.android.systemui.keyguard.animator.KeyguardTouchAnimator?,setAlpha?,.hook,dev/denver/dressroomadvanced/UnlockBlur.java:162
+dev.denver.dressroomadvanced,com.android.internal.graphics.drawable.BackgroundBlurDrawable?,setAlpha?,.hook,dev/denver/dressroomadvanced/UnlockBlur.java:170
+dev.denver.dressroomadvanced,?,onKeyguardStatusViewAlphaChanged?,.hook,dev/denver/dressroomadvanced/UnlockBlur.java:335
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.ComplicationWidgetHostViewContainer?,setCoverWidgetBlurState?,.hook,dev/denver/dressroomadvanced/UnlockBlur.java:573
+dev.denver.dressroomadvanced,android.app.ActivityThread?,currentApplication?,.hook,dev/denver/dressroomadvanced/NowBriefFill.java:67
+dev.denver.dressroomadvanced,com.samsung.android.genui.kit.nodes.StyleBox?,(Method obj),.hook,dev/denver/dressroomadvanced/NowBriefFill.java:118
+dev.denver.dressroomadvanced,?,onLayout?,.hook,dev/denver/dressroomadvanced/NowBarStackLayers.java:86
+dev.denver.dressroomadvanced,?,onLayout?,.hook,dev/denver/dressroomadvanced/NowBarStackLayers.java:95
+dev.denver.dressroomadvanced,?,onLayout?,.hook,dev/denver/dressroomadvanced/NowBarStackLayers.java:102
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/NowBarStackLayers.java:117
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/NowBarStackLayers.java:128
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/NowBarStackLayers.java:138
+dev.denver.dressroomadvanced,?,onTouchEvent?,.hook,dev/denver/dressroomadvanced/NowBarStackLayers.java:146
+dev.denver.dressroomadvanced,?,drawChild?,.hook,dev/denver/dressroomadvanced/NowBarStackLayers.java:154
+dev.denver.dressroomadvanced,?,onConfigurationChanged?,.hook,dev/denver/dressroomadvanced/NowBarStackLayers.java:166
+dev.denver.dressroomadvanced,?,setAlpha?,.hook,dev/denver/dressroomadvanced/NowBarStackLayers.java:185
+dev.denver.dressroomadvanced,?,onDetachedFromWindow?,.hook,dev/denver/dressroomadvanced/NowBarStackLayers.java:194
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/OneUi85MediaHooks.java:28
+dev.denver.dressroomadvanced,ClassLoader,loadClass,.hook,dev/denver/dressroomadvanced/RuntimeClockHooks.java:161
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.ClockFontData?,(Method obj),.hook,dev/denver/dressroomadvanced/RuntimeClockHooks.java:263
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.ClockFontData?,setFontType?,.hook,dev/denver/dressroomadvanced/RuntimeClockHooks.java:269
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.ClockFontData?,isStretchable?,.hook,dev/denver/dressroomadvanced/RuntimeClockHooks.java:276
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.ClockFontData?,onAttachedToWindow,.hook,dev/denver/dressroomadvanced/RuntimeClockHooks.java:282
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.ShadowStyle,setShadowStyle,.hook,dev/denver/dressroomadvanced/RuntimeClockHooks.java:287
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.ShadowStyle?,setDozing,.hook,dev/denver/dressroomadvanced/RuntimeClockHooks.java:292
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.ShadowStyle?,setMediaExpanded?,.hook,dev/denver/dressroomadvanced/RuntimeClockHooks.java:316
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.pages.clock.FaceWidgetClockPage?,setMediaExpanded?,.hook,dev/denver/dressroomadvanced/RuntimeClockHooks.java:336
+dev.denver.dressroomadvanced,?,(Method obj),hook,dev/denver/dressroomadvanced/DressroomModule.java:561
+dev.denver.dressroomadvanced,com.samsung.android.app.dressroom.presentation.preview.activity.EditMainActivity?,onConfigurationChanged?,hook,dev/denver/dressroomadvanced/DressroomModule.java:569
+dev.denver.dressroomadvanced,android.app.Activity,onCreate,hook,dev/denver/dressroomadvanced/DressroomModule.java:575
+dev.denver.dressroomadvanced,com.samsung.android.app.dressroom.presentation.preview.activity.EditMainActivity?,onDestroy?,hook,dev/denver/dressroomadvanced/DressroomModule.java:581
+dev.denver.dressroomadvanced,com.samsung.android.app.dressroom.presentation.preview.activity.EditMainActivity?,(Method obj),hook,dev/denver/dressroomadvanced/DressroomModule.java:672
+dev.denver.dressroomadvanced,com.samsung.android.app.dressroom.presentation.preview.activity.EditMainActivity?,(Method obj),hook,dev/denver/dressroomadvanced/DressroomModule.java:678
+dev.denver.dressroomadvanced,?,(Method obj),hook,dev/denver/dressroomadvanced/DressroomModule.java:913
+dev.denver.dressroomadvanced,?,(Method obj),hook,dev/denver/dressroomadvanced/DressroomModule.java:920
+dev.denver.dressroomadvanced,?,(Method obj),hook,dev/denver/dressroomadvanced/DressroomModule.java:927
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.ClockFontData?,(Method obj),hook,dev/denver/dressroomadvanced/DressroomModule.java:1205
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.ClockFontData?,setFontType?,hook,dev/denver/dressroomadvanced/DressroomModule.java:1211
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.ClockFontData?,setFontType?,hook,dev/denver/dressroomadvanced/DressroomModule.java:1217
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.ClockFontData?,isStretchable,hook,dev/denver/dressroomadvanced/DressroomModule.java:1223
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.ClockFontData?,onAttachedToWindow,hook,dev/denver/dressroomadvanced/DressroomModule.java:1229
+dev.denver.dressroomadvanced,?,(Method obj),hook,dev/denver/dressroomadvanced/DressroomModule.java:1791
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.clock.ClockStretchData?,setFontHeight,hook,dev/denver/dressroomadvanced/DressroomModule.java:1852
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.clock.ClockStretchData?,setFontHeightRects,hook,dev/denver/dressroomadvanced/DressroomModule.java:1857
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.clock.ClockStretchData?,setFontHeightRects?,hook,dev/denver/dressroomadvanced/DressroomModule.java:1864
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.clock.ClockTypeData?,setFontHeightRects?,hook,dev/denver/dressroomadvanced/DressroomModule.java:1874
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.clock.ClockData?,(Method obj),hook,dev/denver/dressroomadvanced/DressroomModule.java:1934
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.extension.ClockBlurExtension?,m,hook,dev/denver/dressroomadvanced/DressroomModule.java:1943
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.extension.ClockBlurExtension?,o,hook,dev/denver/dressroomadvanced/DressroomModule.java:1948
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.ComplicationGridUIController?,(Method obj),.hook,dev/denver/dressroomadvanced/RuntimeWidgetHooks.java:117
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.ComplicationGridUIController?,(Method obj),.hook,dev/denver/dressroomadvanced/RuntimeWidgetHooks.java:126
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.utils.KeyguardClockProvider?,(Method obj),.hook,dev/denver/dressroomadvanced/RuntimeWidgetHooks.java:140
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.ComplicationWidgetPluginController?,(Method obj),.hook,dev/denver/dressroomadvanced/RuntimeWidgetHooks.java:230
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.ComplicationWidgetPluginController?,(Method obj),.hook,dev/denver/dressroomadvanced/RuntimeWidgetHooks.java:244
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.ComplicationWidgetPluginController?,release?,.hook,dev/denver/dressroomadvanced/RuntimeWidgetHooks.java:257
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.utils.KeyguardClockProvider?,release?,.hook,dev/denver/dressroomadvanced/RuntimeWidgetHooks.java:271
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.KeyguardComplicationWidgetContainer?,(Method obj),.hook,dev/denver/dressroomadvanced/RuntimeWidgetHooks.java:289
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.ComplicationManager?,(Method obj),.hook,dev/denver/dressroomadvanced/RuntimeWidgetHooks.java:307
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/RuntimeWidgetHooks.java:412
+dev.flexy.controlcenter,?,<init>,hookAllConstructors,dev/flexy/controlcenter/SystemBlur.java:278
+dev.flexy.controlcenter,?,setFraction,hookAllMethods,dev/flexy/controlcenter/SystemBlur.java:280
+dev.flexy.controlcenter,?,getSemBlurInfoBuilder,hookAllMethods,dev/flexy/controlcenter/SystemBlur.java:282
+dev.flexy.controlcenter,com.sec.android.app.clockpackage.stopwatch.StopwatchActivity?,<init>,hookAllConstructors,dev/flexy/controlcenter/LaunchActions.java:53
+dev.flexy.controlcenter,com.android.systemui.statusbar.policy.ZenModeControllerImpl?,fireConfigChanged,hookAllMethods,dev/flexy/controlcenter/FeatureFocus.java:21
+dev.flexy.controlcenter,com.android.systemui.statusbar.policy.ZenModeControllerImpl?,updateZenMode,hookAllMethods,dev/flexy/controlcenter/FeatureFocus.java:22
+dev.flexy.controlcenter,com.android.systemui.shade.ShadeControllerImpl,<init>,hookAllConstructors,dev/flexy/controlcenter/ShotGate.java:59
+dev.flexy.controlcenter,com.android.systemui.screenshot.TakeScreenshotService,<init>,hookAllConstructors,dev/flexy/controlcenter/ShotGate.java:64
+dev.flexy.controlcenter,com.android.systemui.screenshot.TakeScreenshotService?,handleMessage,hookAllMethods,dev/flexy/controlcenter/ShotGate.java:109
+dev.flexy.controlcenter,com.android.systemui.qs.animator.PanelTransitionAnimator?,updateTransitionVisibility,hookAllMethods,dev/flexy/controlcenter/LegacyQs.java:35
+dev.flexy.controlcenter,com.android.systemui.qs.animator.PanelTransitionAnimator?,onFragmentViewCreated,hookAllMethods,dev/flexy/controlcenter/LegacyQs.java:41
+dev.flexy.controlcenter,?,slide,hookAllMethods,dev/flexy/controlcenter/LegacyQs.java:126
+dev.flexy.controlcenter,com.android.systemui.back.domain.interactor.BackActionInteractor,onBackRequested,hookAllMethods,dev/flexy/controlcenter/Entry.java:56
+dev.flexy.controlcenter,com.android.systemui.back.domain.interactor.BackActionInteractor?,attachComposeView,hookAllMethods,dev/flexy/controlcenter/Entry.java:62
+dev.flexy.controlcenter,com.android.systemui.back.domain.interactor.BackActionInteractor?,setVisibility,hookAllMethods,dev/flexy/controlcenter/Entry.java:79
+dev.flexy.controlcenter,com.android.systemui.shade.SecPanelSplitHelper?,updatePanelVisibility,hookAllMethods,dev/flexy/controlcenter/Entry.java:85
+dev.flexy.controlcenter,com.android.systemui.shade.SecPanelSplitHelper?,onPanelExpansionChanged,hookAllMethods,dev/flexy/controlcenter/Entry.java:86
+dev.flexy.controlcenter,com.android.systemui.samsung.quicksetting.SecQSPanelComposeAdapter,setSlideFraction,hookAllMethods,dev/flexy/controlcenter/Entry.java:91
+dev.flexy.controlcenter,com.android.systemui.qs.SecQuickStatusBarHeader,onInterceptTouchEvent,hookAllMethods,dev/flexy/controlcenter/Entry.java:105
+dev.flexy.controlcenter,com.android.systemui.qs.external.CustomTile,<init>,hookAllConstructors,dev/flexy/controlcenter/Entry.java:110
+dev.flexy.controlcenter,com.android.systemui.statusbar.phone.ActivityStarterImpl,<init>,hookAllConstructors,dev/flexy/controlcenter/Entry.java:115
+dev.flexy.controlcenter,com.android.systemui.qs.pipeline.shared.TileSpec$Companion?,<init>,hookAllConstructors,dev/flexy/controlcenter/CtlTiles.java:88
+dev.flexy.controlcenter,com.android.systemui.statusbar.policy.SBluetoothControllerImpl,<init>,hookAllConstructors,dev/flexy/controlcenter/FeatureConnectivity.java:13
+dev.flexy.controlcenter,com.android.systemui.statusbar.StatusBarStateControllerImpl,setState,hookAllMethods,dev/flexy/controlcenter/CCHost.java:464
+dev.flexy.controlcenter,com.android.systemui.statusbar.policy.KeyguardStateControllerImpl,notifyKeyguardState,hookAllMethods,dev/flexy/controlcenter/CCHost.java:469
+dev.flexy.controlcenter,com.android.systemui.statusbar.phone.PhoneStatusBarView,onTouchEvent,hookAllMethods,dev/flexy/controlcenter/CCHost.java:476
+dev.flexy.controlcenter,com.android.systemui.shade.ShadeExpansionStateManager,updateStateInternal,hookAllMethods,dev/flexy/controlcenter/CCHost.java:481
+dev.flexy.controlcenter,android.intent.action.SCREEN_OFF?,<init>,hookAllConstructors,dev/flexy/controlcenter/CCHost.java:636
+dev.flexy.controlcenter,dev.flexy.controlcenter.DSVolumePanel,<init>,hookAllConstructors,dev/flexy/controlcenter/IosDolby.java:44
+dev.flexy.controlcenter,com.android.settingslib.notification.modes.ZenModesBackend?,<init>,hookAllConstructors,dev/flexy/controlcenter/Sys.java:47
+dev.flexy.controlcenter,com.android.settingslib.notification.modes.ZenModesBackend?,setTileSpec,hookAllMethods,dev/flexy/controlcenter/Sys.java:48
+dev.flexy.controlcenter,com.android.settingslib.notification.modes.ZenModesBackend?,<init>,hookAllConstructors,dev/flexy/controlcenter/Sys.java:72
+dev.flexy.controlcenter,?,<init>,hookAllConstructors,dev/flexy/controlcenter/FeatureMedia.java:108
+dev.flexy.controlcenter,com.android.systemui.samsung.quicksetting.SecQSPanelCompose?,attachComposeView,hookAllMethods,dev/flexy/controlcenter/QsQuiet.java:59
+dev.flexy.controlcenter,com.android.systemui.samsung.quicksetting.SecQSPanelCompose?,setOverScrollAmount,hookAllMethods,dev/flexy/controlcenter/QsQuiet.java:60
+dev.flexy.controlcenter,com.android.systemui?,getCalculatedFraction,hookAllMethods,dev/codex/blurspring/BlurSpring.java:22
+dev.flexy.fluidmotion,com.android.systemui.keyguard.KeyguardSecLegacyUnlockAnimationControllerImpl?,playAppUnlockAnimation,Refl.hookAll,dev/flexy/fluidmotion/AppUnlock.java:49
+dev.flexy.fluidmotion,com.android.systemui.keyguard.KeyguardSecLegacyUnlockAnimationControllerImpl?,updateLeashAlpha,Refl.hookAll,dev/flexy/fluidmotion/AppUnlock.java:69
+dev.flexy.fluidmotion,com.android.systemui.keyguard.KeyguardSecLegacyUnlockAnimationControllerImpl?,setDuration?,XposedBridge.hookMethod,dev/flexy/fluidmotion/AppUnlock.java:77
+dev.flexy.fluidmotion,com.android.systemui.shared.system.InteractionJankMonitorWrapper,begin,Refl.hookAll,dev/flexy/fluidmotion/UnlockFlyIn.java:61
+dev.flexy.fluidmotion,com.android.systemui.shared.system.InteractionJankMonitorWrapper?,(Method obj),XposedBridge.hookMethod,dev/flexy/fluidmotion/UnlockFlyIn.java:85
+dev.flexy.fluidmotion,?,(Method obj),hookAll,dev/flexy/fluidmotion/Refl.java:157
+dev.flexy.fluidmotion,?,(Method obj),XposedBridge.hookMethod,dev/flexy/fluidmotion/Refl.java:164
+dev.flexy.fluidmotion,?,(Method obj),hookAll,dev/flexy/fluidmotion/Refl.java:174
+dev.flexy.fluidmotion,?,(Method obj),hookAll,dev/flexy/fluidmotion/Refl.java:179
+dev.flexy.fluidmotion,?,<init>,hookAllConstructors,dev/flexy/fluidmotion/Refl.java:187
+dev.flexy.fluidmotion,?,onPanelExpansionChanged,Refl.hookAll,dev/flexy/fluidmotion/ShadeFlyIn.java:118
+dev.flexy.fluidmotion,?,onPanelExpansionChanged,Refl.hookAll,dev/flexy/fluidmotion/ShadeFlyIn.java:125
+dev.flexy.fluidmotion,?,dispatchDraw,Refl.hookAll,dev/flexy/fluidmotion/ShadeFlyIn.java:139
+dev.flexy.fullscreenplayer,com.android.systemui.shade.NotificationShadeWindowView?,onAttachedToWindow,Refl.hookAll,dev/flexy/fullscreenplayer/PlayerBackdrop.java:104
+dev.flexy.fullscreenplayer,?,(Method obj),hookAll,dev/flexy/fullscreenplayer/Refl.java:157
+dev.flexy.fullscreenplayer,?,(Method obj),XposedBridge.hookMethod,dev/flexy/fullscreenplayer/Refl.java:164
+dev.flexy.fullscreenplayer,?,(Method obj),hookAll,dev/flexy/fullscreenplayer/Refl.java:174
+dev.flexy.fullscreenplayer,?,(Method obj),hookAll,dev/flexy/fullscreenplayer/Refl.java:179
+dev.flexy.fullscreenplayer,?,<init>,hookAllConstructors,dev/flexy/fullscreenplayer/Refl.java:187
+dev.flexy.remoteviewsblur,com.android.systemui.statusbar.notification.row.NotificationBackgroundView?,isBlurBackground,Refl.hookAll,dev/flexy/remoteviewsblur/CustomRowBlur.java:37
+dev.flexy.remoteviewsblur,com.android.systemui.statusbar.notification.row.NotificationBackgroundView?,isCustom,Refl.hookAll,dev/flexy/remoteviewsblur/CustomRowBlur.java:56
+dev.flexy.remoteviewsblur,com.android.systemui.statusbar.notification.row.NotificationBackgroundView?,setTint,Refl.hookAll,dev/flexy/remoteviewsblur/CustomRowBlur.java:61
+dev.flexy.remoteviewsblur,com.android.systemui.statusbar.notification.row.NotificationBackgroundView?,initBlurBackground,Refl.hookAll,dev/flexy/remoteviewsblur/CustomRowBlur.java:66
+dev.flexy.remoteviewsblur,?,(Method obj),hookAll,dev/flexy/remoteviewsblur/Refl.java:157
+dev.flexy.remoteviewsblur,?,(Method obj),XposedBridge.hookMethod,dev/flexy/remoteviewsblur/Refl.java:164
+dev.flexy.remoteviewsblur,?,(Method obj),hookAll,dev/flexy/remoteviewsblur/Refl.java:174
+dev.flexy.remoteviewsblur,?,(Method obj),hookAll,dev/flexy/remoteviewsblur/Refl.java:179
+dev.flexy.remoteviewsblur,?,<init>,hookAllConstructors,dev/flexy/remoteviewsblur/Refl.java:187
+dev.flexy.squarewidgets,android.appwidget.AppWidgetHostView,<init>,hookAllConstructors,dev/flexy/squarewidgets/Entry.java:81
+dev.flexy.squarewidgets,?,onMeasure,hookAllMethods,dev/flexy/squarewidgets/Entry.java:147
+dev.flexy.squarewidgets,android.view.View,layout,hookAllMethods,dev/flexy/squarewidgets/Entry.java:181
+dev.flexy.squarewidgets,android.view.ViewGroup,(Method obj),hookAllMethods,dev/flexy/squarewidgets/Entry.java:253
+io.github.soclear.oneuix,com.android.systemui.statusbar.policy.NetspeedViewController$NetworkSpeedManager$1?,handleMessage,.hook,io/github/soclear/oneuix/hook/systemui/statusbar/NetWorkSpeed.java:67
+io.github.soclear.oneuix,com.android.systemui.statusbar.policy.NetspeedViewController$NetworkSpeedManager$1?,update,.hook,io/github/soclear/oneuix/hook/systemui/statusbar/NetWorkSpeed.java:68
+io.github.soclear.oneuix,com.android.systemui.statusbar.policy.NetspeedViewController$NetworkSpeedManager$1?,scaleView?,.hook,io/github/soclear/oneuix/hook/systemui/statusbar/NetWorkSpeed.java:79
+io.github.soclear.oneuix,com.android.systemui.facewidget.plugin.FaceWidgetNotificationControllerWrapper,initPlugin,.hook,defpackage/p00.java:166
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.NotificationIconContainer,shouldForceOverflow,.hook,defpackage/p00.java:177
+io.github.soclear.oneuix,com.android.systemui.statusbar.notification.icon.ui.viewmodel.NotificationIconContainerStatusBarViewModel?,<init>?,.hook,defpackage/p00.java:189
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.NotificationIconContainer?,shouldForceOverflow,.hook,defpackage/p00.java:197
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.NotificationIconContainer?,initResources,.hook,defpackage/p00.java:202
+io.github.soclear.oneuix,android.view.SurfaceControl$ScreenshotHardwareBuffer?,(Method obj),.hook,defpackage/u2.java:207
+io.github.soclear.oneuix,android.view.SurfaceControl$CaptureArgs?,(Method obj),.hook,defpackage/u2.java:563
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/d.java:222
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/d.java:225
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/d.java:226
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/d.java:227
+io.github.soclear.oneuix,com.sec.android.app.samsungapps.curate.ad.AdInventoryGroupSAP,<init>?,.hook,defpackage/d.java:228
+io.github.soclear.oneuix,com.sec.android.app.samsungapps.curate.ad.AdInventoryGroupSAP?,<init>?,.hook,defpackage/d.java:229
+io.github.soclear.oneuix,com.sec.android.app.samsungapps.curate.ad.AdInventoryGroupSAP?,(Method obj),.hook,defpackage/d.java:260
+io.github.soclear.oneuix,androidx.recyclerview.widget.RecyclerView$LayoutManager?,(Method obj),.hook,defpackage/d.java:370
+io.github.soclear.oneuix,androidx.recyclerview.widget.RecyclerView$LayoutManager?,setLayoutManager,.hook,defpackage/d.java:377
+io.github.soclear.oneuix,androidx.recyclerview.widget.RecyclerView$LayoutManager?,onLayoutChildren,.hook,defpackage/d.java:382
+io.github.soclear.oneuix,androidx.recyclerview.widget.RecyclerView$LayoutManager?,onLayoutChildren?,.hook,defpackage/d.java:401
+io.github.soclear.oneuix,com.honeyspace.common.data.minusonepage.ResourceData?,(Method obj),.hook,defpackage/d.java:659
+io.github.soclear.oneuix,android.intent.category.HOME?,onCreate,.hook,defpackage/d.java:684
+io.github.soclear.oneuix,android.intent.category.HOME?,onCreate?,.hook,defpackage/d.java:693
+io.github.soclear.oneuix,android.intent.category.HOME?,onCreate?,.hook,defpackage/d.java:703
+io.github.soclear.oneuix,android.intent.category.HOME?,(Method obj),.hook,defpackage/d.java:710
+io.github.soclear.oneuix,android.intent.category.HOME?,(Method obj),.hook,defpackage/d.java:711
+io.github.soclear.oneuix,android.intent.category.HOME?,(Method obj),.hook,defpackage/d.java:722
+io.github.soclear.oneuix,android.intent.category.HOME?,(Method obj),.hook,defpackage/d.java:727
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/d.java:805
+io.github.soclear.oneuix,com.android.systemui.statusbar.policy.QSShortenDate?,<init>?,.hook,defpackage/d.java:821
+io.github.soclear.oneuix,com.android.systemui.statusbar.policy.QSClockBellSound?,notifyTimeChanged?,.hook,defpackage/d.java:828
+io.github.soclear.oneuix,com.android.systemui.settings.brightness.BrightnessDetail$1?,createDetailView,.hook,defpackage/d.java:862
+io.github.soclear.oneuix,com.android.systemui.plugins.qs.QS?,createDetailView?,.hook,defpackage/d.java:883
+io.github.soclear.oneuix,com.android.systemui.qs.animator.LegacyQsExpandAnimator,updateViews$2,.hook,defpackage/d.java:892
+io.github.soclear.oneuix,com.android.systemui.qs.SecQSPanelResourcePicker?,getOrCreateTileLayout,.hook,defpackage/d.java:905
+io.github.soclear.oneuix,com.android.systemui.qs.QSTileHost,createTile,.hook,defpackage/d.java:917
+io.github.soclear.oneuix,com.android.systemui.qs.bar.TileChunkLayoutBar?,setContainerHeight,.hook,defpackage/d.java:928
+io.github.soclear.oneuix,com.android.systemui.qs.bar.TileChunkLayoutBar?,inflateViews,.hook,defpackage/d.java:929
+io.github.soclear.oneuix,com.android.systemui.samsung.quicksetting.ui.banner.TopBannerViewModel$1$2?,inflateViews?,.hook,defpackage/d.java:950
+io.github.soclear.oneuix,android.provider.Settings,getIntForUser,.hook,defpackage/d.java:963
+io.github.soclear.oneuix,com.android.systemui.battery.BatteryMeterViewController,onViewAttached,.hook,defpackage/d.java:994
+io.github.soclear.oneuix,com.samsung.android.feature.SemCscFeature?,getString?,.hook,defpackage/d.java:1008
+io.github.soclear.oneuix,android.view.ViewGroup,dispatchDraw,.hook,defpackage/d.java:1016
+io.github.soclear.oneuix,com.android.systemui.doze.PluginAODManager,setIsDozing,.hook,defpackage/d.java:1021
+io.github.soclear.oneuix,com.android.systemui.doze.PluginAODManager,setAODPlugin,.hook,defpackage/d.java:1032
+io.github.soclear.oneuix,com.sec.android.app.sbrowser.common.device.setting_preference.SettingPreference?,getPlaybackRateViewVisibility?,.hook,defpackage/d.java:1049
+io.github.soclear.oneuix,com.sec.android.app.sbrowser.media.common.MediaFeatureGlobalConfigUtils$Companion,isPlaybackSpeedEnabled,.hook,defpackage/d.java:1050
+io.github.soclear.oneuix,com.sec.android.app.sbrowser.media.player.fullscreen.view.MPFullScreenPlaybackRateView?,init,.hook,defpackage/d.java:1053
+io.github.soclear.oneuix,com.sec.android.app.sbrowser.media.player.fullscreen.view.MPFullScreenPlaybackRateView?,setInitialSpeed,.hook,defpackage/d.java:1060
+io.github.soclear.oneuix,com.sec.android.app.sbrowser.common.application.AppInfo?,isCnApk?,.hook,defpackage/d.java:1078
+io.github.soclear.oneuix,com.sec.android.app.sbrowser.common.device.CountryUtil,getCountryIsoCode,.hook,defpackage/d.java:1082
+io.github.soclear.oneuix,com.sec.android.app.sbrowser.common.device.SystemProperties,getCountryCodeintoLocaleForGED,.hook,defpackage/d.java:1086
+io.github.soclear.oneuix,com.sec.android.app.sbrowser.common.device.SystemProperties,getCscCountryIsoCode,.hook,defpackage/d.java:1090
+io.github.soclear.oneuix,com.sec.android.app.sbrowser.customtabs.CustomTabActivity,onCreate,.hook,defpackage/d.java:1100
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/d.java:1179
+io.github.soclear.oneuix,com.samsung.android.shealthmonitor.util.CommonConstants$SupportedType?,(Method obj),.hook,defpackage/d.java:1298
+io.github.soclear.oneuix,com.android.systemui.battery.BatteryMeterView?,<init>?,.hook,defpackage/d.java:1319
+io.github.soclear.oneuix,com.android.systemui.battery.BatteryMeterView?,<init>?,.hook,defpackage/d.java:1336
+io.github.soclear.oneuix,com.android.systemui.battery.BatteryMeterViewController$3?,(Method obj),.hook,defpackage/d.java:1352
+io.github.soclear.oneuix,com.android.systemui.battery.BatteryMeterView?,(Method obj),.hook,defpackage/d.java:1367
+io.github.soclear.oneuix,com.android.systemui.util.SettingsHelper,isShowNetworkSpeedInStatusBar,.hook,defpackage/d.java:1404
+io.github.soclear.oneuix,com.android.systemui.util.SettingsHelper?,isShowNetworkSpeedInStatusBar?,.hook,defpackage/d.java:1406
+io.github.soclear.oneuix,android.service.notification.StatusBarNotification,isGroup,.hook,defpackage/d.java:1413
+io.github.soclear.oneuix,com.android.systemui.statusbar.notification.collection.ShadeListBuilder,applyFilters,.hook,defpackage/d.java:1414
+io.github.soclear.oneuix,com.android.systemui.statusbar.notification.row.ExpandableNotificationRow,isExpanded,.hook,defpackage/d.java:1424
+io.github.soclear.oneuix,com.android.keyguard.EmergencyButtonController?,updateEmergencyCallButton,.hook,defpackage/d.java:1437
+io.github.soclear.oneuix,com.android.systemui.samsung.quicksetting.data.repository.SecFlashlightRepositoryImpl$lowBattery$1$broadcastReceiver$1?,onReceive,.hook,defpackage/d.java:1455
+io.github.soclear.oneuix,com.android.systemui.screenshot.?,onReceive?,.hook,defpackage/d.java:1472
+io.github.soclear.oneuix,com.android.systemui.qs.QSTileHost,createTile,.hook,defpackage/d.java:1487
+io.github.soclear.oneuix,com.android.systemui.settings.brightness.BrightnessSliderController,onViewAttached,.hook,defpackage/d.java:1504
+io.github.soclear.oneuix,com.android.systemui.settings.brightness.BrightnessSliderController$2,onProgressChanged,.hook,defpackage/d.java:1510
+io.github.soclear.oneuix,com.android.systemui.qs.bar.BottomLargeTileBar,showBar,.hook,defpackage/k.java:287
+io.github.soclear.oneuix,com.android.systemui.qs.bar.QSMediaPlayerBar,inflateViews,.hook,defpackage/k.java:294
+io.github.soclear.oneuix,com.android.systemui.samsung.quicksetting.ui.banner.BottomBannerViewModel$1$1?,(Method obj),.hook,defpackage/k.java:320
+io.github.soclear.oneuix,com.android.systemui.qs.bar.BarItemImpl,showBar,.hook,defpackage/k.java:324
+io.github.soclear.oneuix,com.android.systemui.qs.bar.SecurityFooterBar,onVisibilityChanged,.hook,defpackage/k.java:326
+io.github.soclear.oneuix,com.android.systemui.samsung.quicksetting.ui.banner.BottomBannerViewModel$1$1?,(Method obj),.hook,defpackage/k.java:353
+io.github.soclear.oneuix,com.android.systemui.qs.bar.DataUsageBar,isAvailable,.hook,defpackage/k.java:357
+io.github.soclear.oneuix,com.android.systemui.qs.bar.BarItemImpl,showBar,.hook,defpackage/k.java:365
+io.github.soclear.oneuix,com.android.systemui.qs.bar.TopLargeTileBar,addTile,.hook,defpackage/k.java:375
+io.github.soclear.oneuix,com.samsung.sdk.clickstreamanalytics.internal.policy.Validation?,isChinaModel,.hook,defpackage/nz.java:190
+io.github.soclear.oneuix,com.samsung.sdk.clickstreamanalytics.internal.policy.Validation?,getCountryCode,.hook,defpackage/nz.java:191
+io.github.soclear.oneuix,com.samsung.android.feature.SemCscFeature?,getString,.hook,defpackage/nz.java:197
+io.github.soclear.oneuix,com.samsung.android.feature.SemCscFeature?,getString,.hook,defpackage/nz.java:202
+io.github.soclear.oneuix,com.honeyspace.common.entity.HoneyPot,getView,.hook,defpackage/nz.java:1208
+io.github.soclear.oneuix,com.android.quickstep.RecentsActivity,onCreate,.hook,defpackage/nz.java:1217
+io.github.soclear.oneuix,com.android.quickstep.RecentsActivity,onResume,.hook,defpackage/nz.java:1230
+io.github.soclear.oneuix,com.android.systemui.shared.system.TaskStackChangeListeners$Impl,onTaskRemoved,.hook,defpackage/nz.java:1241
+io.github.soclear.oneuix,com.samsung.android.feature.SemCscFeature?,(Method obj),.hook,defpackage/x00.java:1047
+io.github.soclear.oneuix,com.samsung.android.support.senl.nt.model.utils.FeatureUtils?,(Method obj),.hook,defpackage/v00.java:84
+io.github.soclear.oneuix,com.android.quickstep.RecentsActivity,onCreate,.hook,defpackage/ls0.java:37
+io.github.soclear.oneuix,com.android.quickstep.RecentsActivity,onResume,.hook,defpackage/ls0.java:51
+io.github.soclear.oneuix,com.android.systemui.shared.system.TaskStackChangeListeners$Impl,onTaskRemoved,.hook,defpackage/ls0.java:61
+io.github.soclear.oneuix,com.samsung.android.settings.display.SecDisplayUtils,isInvalidFont,.hook,defpackage/ls0.java:83
+io.github.soclear.oneuix,com.samsung.android.settings.deviceinfo.batteryinfo.BatteryRegulatoryPreferenceController,getAvailabilityStatus,.hook,defpackage/ls0.java:94
+io.github.soclear.oneuix,com.android.settings.development.ForcePeakRefreshRatePreferenceController,isAvailable,.hook,defpackage/ls0.java:105
+io.github.soclear.oneuix,com.android.settings.applications.appinfo.AppHeaderViewPreferenceController,setAppLabelAndIcon,.hook,defpackage/ls0.java:116
+io.github.soclear.oneuix,android.telephony.TelephonyManager,getSimOperator,.hook,defpackage/xo1.java:286
+io.github.soclear.oneuix,com.honeyspace.ui.honeypots.hotseat.presentation.HotseatCellLayout?,(Method obj),.hook,defpackage/ks0.java:50
+io.github.soclear.oneuix,com.android.systemui.statusbar.policy.QSClockIndicatorViewController?,onDensityOrFontScaleChanged,.hook,defpackage/ks0.java:69
+io.github.soclear.oneuix,com.android.systemui.statusbar.policy.QSClockIndicatorViewController,onDensityOrFontScaleChanged,.hook,defpackage/ks0.java:77
+io.github.soclear.oneuix,com.android.systemui.statusbar.policy.QSClockIndicatorView,notifyTimeChanged,.hook,defpackage/do1.java:81
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.PhoneStatusBarView,onTouchEvent,.hook,defpackage/do1.java:92
+io.github.soclear.oneuix,com.android.keyguard.CarrierTextManager,postToCallback,.hook,defpackage/do1.java:103
+io.github.soclear.oneuix,com.samsung.android.settings.wifi.ConnectedListAdapter,onBindViewHolder,.hook,defpackage/r11.java:360
+io.github.soclear.oneuix,com.samsung.android.settings.deviceinfo.SecDeviceInfoUtils?,isPhoneStatusUnlocked,.hook,defpackage/r11.java:389
+io.github.soclear.oneuix,com.samsung.android.settings.deviceinfo.SecDeviceInfoUtils?,checkRootingCondition,.hook,defpackage/r11.java:390
+io.github.soclear.oneuix,com.samsung.android.feature.SemFloatingFeature,getBoolean,.hook,defpackage/r11.java:421
+io.github.soclear.oneuix,com.samsung.android.settings.general.AutoPowerOnOffPreferenceController,isSupportAutoPowerOnOff,.hook,defpackage/r11.java:427
+io.github.soclear.oneuix,com.samsung.android.settings.autopoweronoff.AutoPowerOnOffReceiver,onReceive,.hook,defpackage/r11.java:434
+io.github.soclear.oneuix,com.samsung.android.settings.autopoweronoff.AutoPowerOnOffSettings$2,resetSettings,.hook,defpackage/r11.java:443
+io.github.soclear.oneuix,com.samsung.android.settings.Rune?,resetSettings?,.hook,defpackage/r11.java:462
+io.github.soclear.oneuix,com.samsung.android.settings.display.controller.SecOutDoorModePreferenceController,isAvailable,.hook,defpackage/r11.java:480
+io.github.soclear.oneuix,com.samsung.android.settings.Rune?,(Method obj),.hook,defpackage/r11.java:507
+io.github.soclear.oneuix,android.app.SharedPreferencesImpl,getString,.hook,defpackage/zz.java:640
+io.github.soclear.oneuix,com.samsung.android.weather.domain.WeatherRegion?,isKorea?,.hook,defpackage/e00.java:34
+io.github.soclear.oneuix,com.samsung.android.weather.domain.entity.forecast.ForecastProvider,dispatchByCountryCode,.hook,defpackage/e00.java:45
+io.github.soclear.oneuix,com.samsung.android.feature.SemCscFeature?,(Method obj),.hook,defpackage/i00.java:223
+io.github.soclear.oneuix,com.android.systemui.qs.QSTileHost,isAvailableCustomTile,.hook,defpackage/i00.java:231
+io.github.soclear.oneuix,android.content.ContextWrapper,attachBaseContext,.hook,defpackage/oj2.java:27
+io.github.soclear.oneuix,?,attachBaseContext?,.hook,defpackage/oj2.java:37
+io.github.soclear.oneuix,com.samsung.android.gallery.support.utils.Features?,(Method obj),.hook,defpackage/cx1.java:240
+io.github.soclear.oneuix,com.samsung.android.gallery.module.settings.SettingPreference?,(Method obj),.hook,defpackage/cx1.java:265
+io.github.soclear.oneuix,com.samsung.android.da.daagent.activity.DualAppActivity?,(Method obj),.hook,defpackage/cx1.java:1504
+io.github.soclear.oneuix,com.android.systemui.qs.SecQuickStatusBarHeader,onFinishInflate,.hook,defpackage/dn1.java:23
+io.github.soclear.oneuix,com.android.systemui.statusbar.pipeline.mobile.ui.view.ModernStatusBarMobileView?,(Method obj),.hook,defpackage/r50.java:54
+io.github.soclear.oneuix,com.android.systemui.statusbar.pipeline.shared.ui.view.ModernStatusBarView,setVisibleState,.hook,defpackage/r50.java:64
+io.github.soclear.oneuix,com.android.systemui.statusbar.pipeline.shared.ui.view.ModernStatusBarView,isIconVisible,.hook,defpackage/r50.java:75
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.StatusBarSignalPolicy$MobileIconState,applyMobileState,.hook,defpackage/r50.java:97
+io.github.soclear.oneuix,com.android.keyguard.CarrierTextManager?,<init>?,.hook,defpackage/r50.java:107
+io.github.soclear.oneuix,com.android.keyguard.CarrierTextManager,postToCallback,.hook,defpackage/r50.java:113
+io.github.soclear.oneuix,com.android.systemui.qs.SecHeaderTileLayout,onMeasure,.hook,defpackage/r50.java:128
+io.github.soclear.oneuix,com.android.systemui.qs.customize.view.QSTileCustomizerBase,setTileLayoutRowColumn,.hook,defpackage/r50.java:132
+io.github.soclear.oneuix,com.android.systemui.qs.customize.CustomizerTileLayout,onMeasure,.hook,defpackage/r50.java:139
+io.github.soclear.oneuix,com.android.systemui.qs.SecQuickQSPanelController,updatePaddingAndMargins,.hook,defpackage/r50.java:144
+io.github.soclear.oneuix,com.android.systemui.util.settings.SecureSettingsImpl,getStringForUser,.hook,defpackage/r50.java:145
+io.github.soclear.oneuix,android.content.res.Resources,getInteger,.hook,defpackage/r50.java:161
+io.github.soclear.oneuix,com.android.systemui.qs.bar.VolumeBar,inflateViews,.hook,defpackage/mn1.java:61
+io.github.soclear.oneuix,com.android.systemui.qs.bar.VolumeToggleSeekBar$VolumeSeekbarChangeListener,onProgressChanged,.hook,defpackage/mn1.java:67
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/mn1.java:155
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/mn1.java:259
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.ui.StatusBarIconControllerImpl,setIcon,.hook,defpackage/mn1.java:267
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.StatusBarIconControllerImpl,setIcon,.hook,defpackage/mn1.java:269
+io.github.soclear.oneuix,com.android.systemui.statusbar.policy.QSClockBellTower?,<init>?,.hook,defpackage/mn1.java:284
+io.github.soclear.oneuix,com.android.systemui.statusbar.policy.QSClockIndicatorView,onAttachedToWindow,.hook,defpackage/mn1.java:289
+io.github.soclear.oneuix,com.android.systemui.statusbar.policy.QSClockQuickStarHelper,updateSecondsClockHandler,.hook,defpackage/mn1.java:297
+io.github.soclear.oneuix,com.android.systemui.statusbar.policy.QSClockIndicatorViewController,onViewAttached,.hook,defpackage/mn1.java:308
+io.github.soclear.oneuix,android.content.res.Resources,getString,.hook,defpackage/mn1.java:324
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.ui.StatusBarIconControllerImpl,hideBySimplification,.hook,defpackage/mn1.java:335
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.KeyguardStatusBarView,setVisibility,.hook,defpackage/mn1.java:341
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.IndicatorBasicGardener?,(Method obj),.hook,defpackage/mn1.java:367
+io.github.soclear.oneuix,com.samsung.android.app.twatchmanager.connectionmanager.util.BluetoothUuidUtil,checkDeviceRegion,.hook,defpackage/d00.java:423
+io.github.soclear.oneuix,com.samsung.android.app.global.utils.PlatformUtils,isSamsungChinaModel,.hook,defpackage/d00.java:428
+io.github.soclear.oneuix,com.samsung.android.app.watchmanager.setupwizard.pairing.PairingProblemChecker,problemCheckAfterPairing,.hook,defpackage/d00.java:434
+io.github.soclear.oneuix,com.samsung.android.app.twatchmanager.util.PlatformNetworkUtils,getCSC,.hook,defpackage/d00.java:443
+io.github.soclear.oneuix,com.samsung.android.app.global.utils.GoogleRequirementUtils,isChinaEdition,.hook,defpackage/d00.java:450
+io.github.soclear.oneuix,com.samsung.android.app.watchmanager.setupwizard.downloadinstall.HMConnectFragment,makePackageListToDownload,.hook,defpackage/d00.java:461
+io.github.soclear.oneuix,?,<init>?,.hook,defpackage/d00.java:547
+io.github.soclear.oneuix,android.app.NotificationChannel,setBlockable,.hook,defpackage/d00.java:550
+io.github.soclear.oneuix,android.app.NotificationChannel,setImportanceLockedByOEM,.hook,defpackage/d00.java:551
+io.github.soclear.oneuix,android.app.NotificationChannel,setImportanceLockedByCriticalDeviceFunction,.hook,defpackage/d00.java:552
+io.github.soclear.oneuix,com.samsung.android.thememanager.period.PeriodManager?,setImportanceLockedByCriticalDeviceFunction?,.hook,defpackage/d00.java:572
+io.github.soclear.oneuix,com.samsung.android.thememanager.period.ThemeNotiUtils,setTrialExpiredPackage,.hook,defpackage/d00.java:574
+io.github.soclear.oneuix,com.samsung.android.uniform.widget.charginginfo.ChargingInfoView?,onFinishInflate,.hook,defpackage/f.java:264
+io.github.soclear.oneuix,android.widget.TextView,isDisableWritingToolkit,hook,defpackage/a11.java:74
+io.github.soclear.oneuix,android.app.ScreenCaptureCallbackHandler$ScreenCaptureObserver,onScreenCaptured,hook,defpackage/a11.java:94
+io.github.soclear.oneuix,android.database.ContentObserver$Transport?,onChangeEtc,hook,defpackage/a11.java:103
+io.github.soclear.oneuix,android.database.ContentObserver$Transport?,onChangeEtc,hook,defpackage/a11.java:142
+io.github.soclear.oneuix,com.samsung.android.feature.SemCscFeature?,getString,hook,defpackage/a11.java:200
+io.github.soclear.oneuix,com.samsung.android.feature.SemCscFeature?,getString,hook,defpackage/a11.java:201
+io.github.soclear.oneuix,com.samsung.android.dialtacts.util.CscFeatureUtil,isOpStyleCHNImpl,hook,defpackage/a11.java:238
+io.github.soclear.oneuix,com.samsung.android.gallery.app.ui.container.menu.BottomMenuItem$Studio,support,hook,defpackage/a11.java:271
+io.github.soclear.oneuix,com.honeyspace.ui.honeypots.tasklist.presentation.CloseAllButton,<init>?,hook,defpackage/a11.java:335
+io.github.soclear.oneuix,com.honeyspace.ui.honeypots.appscreen.presentation.AppsSearchBar,<init>?,hook,defpackage/a11.java:342
+io.github.soclear.oneuix,com.honeyspace.ui.common.iconview.AppShortcutBadgeCreator,create,hook,defpackage/a11.java:349
+io.github.soclear.oneuix,com.honeyspace.ui.common.iconview.DeepShortcutIconSupplier,drawSmallIcon,hook,defpackage/a11.java:354
+io.github.soclear.oneuix,com.android.nfc.NfcService$NfcServiceHandler,dispatchTagEndpoint,hook,defpackage/a11.java:383
+io.github.soclear.oneuix,com.android.server.locksettings.LockSettingsStrongAuth?,(Method obj),hook,defpackage/a11.java:850
+io.github.soclear.oneuix,com.android.server.wm.ActivityTaskManagerService,<init>?,hook,defpackage/a11.java:873
+io.github.soclear.oneuix,com.android.server.wm.DisplayRotation?,(Method obj),hook,defpackage/a11.java:922
+io.github.soclear.oneuix,com.android.server.wm.DisplayRotation$OrientationListener?,onProposedRotationChanged,hook,defpackage/a11.java:935
+io.github.soclear.oneuix,com.android.internal.view.RotationPolicy,areAllRotationsAllowed,hook,defpackage/a11.java:956
+io.github.soclear.oneuix,com.android.server.alarm.GmsAlarmManager?,areAllRotationsAllowed?,hook,defpackage/a11.java:966
+io.github.soclear.oneuix,com.android.server.power.PowerManagerService?,(Method obj),hook,defpackage/a11.java:984
+io.github.soclear.oneuix,com.android.server.display.?,(Method obj),hook,defpackage/a11.java:1017
+io.github.soclear.oneuix,com.android.server.wm.WindowState?,isSecureLocked,hook,defpackage/a11.java:1077
+io.github.soclear.oneuix,com.android.server.wm.WmScreenshotController?,(Method obj),hook,defpackage/a11.java:1157
+io.github.soclear.oneuix,com.android.server.display.VirtualDisplayAdapter?,(Method obj),hook,defpackage/a11.java:1173
+io.github.soclear.oneuix,com.android.server.display.DisplayControl?,(Method obj),hook,defpackage/a11.java:1195
+io.github.soclear.oneuix,com.android.server.wm.ActivityTaskManagerService?,(Method obj),hook,defpackage/a11.java:1216
+io.github.soclear.oneuix,com.android.server.wm.WindowManagerService?,(Method obj),hook,defpackage/a11.java:1232
+io.github.soclear.oneuix,com.android.server.am.ActivityManagerService?,(Method obj),hook,defpackage/a11.java:1253
+io.github.soclear.oneuix,com.samsung.android.app.sketchbook.common.utils.watermark.WatermarkUtils,combineWatermark,.hook,defpackage/lz.java:1237
+io.github.soclear.oneuix,com.samsung.android.app.sketchbook.common.utils.watermark.WatermarkOverlayUtils?,combineWatermark?,.hook,defpackage/lz.java:1252
+io.github.soclear.oneuix,com.samsung.android.uniform.widget.notification.NotificationIconsOnlyContainer,getNIOType,.hook,defpackage/d42.java:55
+io.github.soclear.oneuix,com.samsung.android.uniform.widget.notification.NotificationIconsOnlyContainer?,getNIOType?,.hook,defpackage/d42.java:60
+io.github.soclear.oneuix,com.sec.android.app.commonlib.doc.GetCommonInfoResult?,(Method obj),.hook,defpackage/hf.java:123
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/hf.java:200
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/hf.java:214
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/hf.java:234
+io.github.soclear.oneuix,?,getMap?,.hook,defpackage/hf.java:247
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/hf.java:484
+io.github.soclear.oneuix,?,<init>?,.hook,defpackage/hf.java:495
+io.github.soclear.oneuix,com.android.systemui.battery.BatteryMeterView?,scaleBatteryMeterViewsLegacy,.hook,defpackage/hf.java:605
+io.github.soclear.oneuix,com.android.systemui.battery.BatteryMeterView?,scaleBatteryMeterViewsLegacy?,.hook,defpackage/hf.java:623
+io.github.soclear.oneuix,com.samsung.android.globalactions.presentation.SamsungGlobalActionsPresenter,createActions,.hook,defpackage/fj1.java:136
+io.github.soclear.oneuix,com.samsung.android.settings.,getAvailabilityStatus,.hook,defpackage/o9.java:671
+io.github.soclear.oneuix,com.samsung.android.gallery.module.album.AlbumHelper?,<init>?,.hook,defpackage/o9.java:966
+io.github.soclear.oneuix,com.samsung.android.gallery.module.album.AlbumHelper?,<init>?,.hook,defpackage/o9.java:976
+io.github.soclear.oneuix,com.samsung.android.gallery.module.album.AlbumHelper?,(Method obj),.hook,defpackage/o9.java:999
+io.github.soclear.oneuix,com.samsung.android.gallery.module.album.AlbumHelper?,(Method obj),.hook,defpackage/o9.java:1014
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/o9.java:1032
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.ongoingactivity.OngoingActivityController$mediaPanelVisibilityListener$1,onMediaVisibilityChanged,.hook,defpackage/o9.java:1176
+io.github.soclear.oneuix,com.samsung.android.mdeccommon.utils.SimUtils,isChinaSIMActive,.hook,defpackage/jz.java:984
+io.github.soclear.oneuix,com.samsung.android.messaging.common.configuration.rcs.RcsFeatures$RcsEnableData?,isValid?,.hook,defpackage/dn.java:171
+io.github.soclear.oneuix,com.samsung.android.messaging.common.configuration.rcs.RcsFeatures$RcsEnableData?,(Method obj),.hook,defpackage/dn.java:204
+io.github.soclear.oneuix,com.samsung.android.video.player.popup.PlaySpeedPopup,inflateView,.hook,defpackage/dn.java:807
+io.github.soclear.oneuix,com.samsung.android.video.player.popup.PlaySpeedPopup,onClick,.hook,defpackage/dn.java:815
+io.github.soclear.oneuix,com.samsung.android.messaging.common.configuration.Feature?,(Method obj),.hook,defpackage/dn.java:882
+io.github.soclear.oneuix,com.android.systemui.battery.BatteryMeterView,scaleBatteryMeterViewsLegacy,.hook,defpackage/y32.java:35
+io.github.soclear.oneuix,androidx.compose.ui.platform.AbstractComposeView?,(Method obj),.hook,defpackage/y32.java:63
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.IndicatorGardenAlgorithmCenterCutout?,calculateLeftPadding,.hook,defpackage/y32.java:84
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.IndicatorGardenAlgorithmCenterCutout?,calculateRightPadding,.hook,defpackage/y32.java:91

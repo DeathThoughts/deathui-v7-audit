@@ -1,0 +1,43 @@
+module,class,method,api,location
+dev.codex.iosnotifications,com.honeyspace.ui.common.quickoption.QuickOptionPopup?,createOpenAnimation,hook,dev/codex/iosnotifications/HomeHooks.java:56
+dev.codex.iosnotifications,com.honeyspace.ui.common.quickoption.QuickOptionPopup?,createCloseAnimation,hook,dev/codex/iosnotifications/HomeHooks.java:65
+dev.codex.iosnotifications,com.honeyspace.ui.common.quickoption.QuickOptionPopup,composeChildViews,hook,dev/codex/iosnotifications/HomeHooks.java:74
+dev.codex.iosnotifications,com.honeyspace.ui.common.quickoption.QuickOptionPopup,animateOpen,hook,dev/codex/iosnotifications/HomeHooks.java:85
+dev.codex.iosnotifications,com.honeyspace.ui.common.quickoption.QuickOptionUtilImpl,animateClose,hook,dev/codex/iosnotifications/HomeHooks.java:96
+dev.codex.iosnotifications,com.honeyspace.ui.common.quickoption.QuickOptionUtilImpl?,onDrag,hook,dev/codex/iosnotifications/HomeHooks.java:109
+dev.codex.iosnotifications,com.honeyspace.ui.common.quickoption.QuickOptionUtilImpl?,doOnStateChangeEnd,hook,dev/codex/iosnotifications/HomeHooks.java:127
+dev.codex.iosnotifications,?,(Method obj),hook,dev/codex/iosnotifications/HomeHooks.java:554
+dev.codex.iosnotifications,?,(Method obj),hookAllMethods,dev/codex/iosnotifications/HomeHooks.java:556
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout,applyCurrentState,hook,dev/codex/iosnotifications/LockscreenLayout.java:92
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout,startAnimationToState$1,hook,dev/codex/iosnotifications/LockscreenLayout.java:93
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout,dispatchDraw,hook,dev/codex/iosnotifications/LockscreenLayout.java:94
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout,onInterceptTouchEvent,hook,dev/codex/iosnotifications/LockscreenLayout.java:114
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout,onTouchEvent,hook,dev/codex/iosnotifications/LockscreenLayout.java:115
+dev.codex.iosnotifications,?,(Method obj),hook,dev/codex/iosnotifications/LockscreenLayout.java:436
+dev.codex.iosnotifications,?,(Method obj),hookAllMethods,dev/codex/iosnotifications/LockscreenLayout.java:438
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.AmbientState,getTopPadding,hook,dev/codex/iosnotifications/Module.java:73
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout,dispatchDraw,hook,dev/codex/iosnotifications/Module.java:85
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.row.NotificationBackgroundView,setRadius,hook,dev/codex/iosnotifications/Module.java:115
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.row.NotificationBackgroundView,onDraw,hook,dev/codex/iosnotifications/Module.java:130
+dev.codex.iosnotifications,com.android.systemui.shade.NotificationPanelView,dispatchDraw,hook,dev/codex/iosnotifications/Module.java:188
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout,drawChild,hook,dev/codex/iosnotifications/Module.java:203
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.row.NotificationGuts,setExposed,hook,dev/codex/iosnotifications/Module.java:246
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.row.ExpandableNotificationRow,doLongClickCallback,hook,dev/codex/iosnotifications/Module.java:251
+dev.codex.iosnotifications,com.android.systemui.statusbar.NotificationListener,onListenerConnected,hook,dev/codex/iosnotifications/Module.java:265
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationSwipeHelper,handleUpEvent,hook,dev/codex/iosnotifications/Module.java:270
+dev.codex.iosnotifications,com.android.keyguard.?,(Method obj),hook,dev/codex/iosnotifications/Module.java:627
+dev.codex.iosnotifications,com.android.keyguard.?,(Method obj),hookAllMethods,dev/codex/iosnotifications/Module.java:629
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.row.ActivatableNotificationView,startAppearAnimation,hook,dev/codex/iosnotifications/NotificationMotion.java:41
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout,drawChild,hook,dev/codex/iosnotifications/NotificationMotion.java:106
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.ViewState,startAnimator,hook,dev/codex/iosnotifications/NotificationMotion.java:140
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationSwipeHelper,prepareDismissAnimation,hook,dev/codex/iosnotifications/NotificationMotion.java:163
+dev.codex.iosnotifications,com.android.systemui.SwipeHelper,snapChild,hook,dev/codex/iosnotifications/NotificationMotion.java:210
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationSwipeHelper,snapChild,hook,dev/codex/iosnotifications/NotificationMotion.java:211
+dev.codex.iosnotifications,com.android.wm.shell.animation.FlingAnimationUtils,apply,hook,dev/codex/iosnotifications/NotificationMotion.java:243
+dev.codex.iosnotifications,com.android.systemui.blur.QSColorCurve,setFraction,hook,dev/codex/iosnotifications/NotificationMotion.java:277
+dev.codex.iosnotifications,com.android.systemui.blur.ui.viewbinder.SecPanelWindowBlurBinder,getInterpolation,hook,dev/codex/iosnotifications/NotificationMotion.java:290
+dev.codex.iosnotifications,com.android.systemui.blur.SecQpBlurController,getCalculatedFraction,hook,dev/codex/iosnotifications/NotificationMotion.java:302
+dev.codex.iosnotifications,com.android.systemui.blur.SecQpBlurController?,(Method obj),hook,dev/codex/iosnotifications/NotificationMotion.java:334
+dev.codex.iosnotifications,com.android.systemui.blur.SecQpBlurController?,(Method obj),hookAllMethods,dev/codex/iosnotifications/NotificationMotion.java:336
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout?,drawChild,hookAllMethods,dev/codex/iosnotifications/IosCards.java:45
+dev.codex.iosnotifications,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout?,dispatchTouchEvent,hookAllMethods,dev/codex/iosnotifications/IosCards.java:59

@@ -1,0 +1,79 @@
+module,class,method,api,location
+dev.codex.oneuiliquidglass,com.android.systemui?,getCalculatedFraction,hookAllMethods,dev/codex/blurspring/BlurSpring.java:22
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.NotificationBackgroundView?,<init>,hookAllConstructors,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:111
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.NotificationBackgroundView?,onAttachedToWindow,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:119
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.NotificationBackgroundView?,setRadius,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:120
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.ExpandableNotificationRow?,setActualHeight,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:134
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.ExpandableNotificationRow?,setExpandAnimationRunning,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:139
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.ExpandableNotificationRow?,onDraw,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:144
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.ExpandableNotificationRow?,onDetachedFromWindow,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:177
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.ActivatableNotificationView?,initBlurBackground,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:192
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.ActivatableNotificationView?,keepLandBlurClipInfo,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:193
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.NotificationContentView?,setContractedChild,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:396
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.NotificationContentView?,setExpandedChild,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:397
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.NotificationContentView?,setHeadsUpChild,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:398
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.NotificationContentView?,onNotificationUpdated,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:399
+dev.codex.oneuiliquidglass,com.android.systemui.statusbar.notification.row.NotificationContentView?,onLayout,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:400
+dev.codex.oneuiliquidglass,com.android.systemui.samsung.quicksetting.view.SecQSPanelComposeRoot?,<init>,hookAllConstructors,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:692
+dev.codex.oneuiliquidglass,com.android.systemui.samsung.quicksetting.view.SecQSPanelComposeRoot?,dispatchTouchEvent,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:693
+dev.codex.oneuiliquidglass,com.android.systemui.samsung.quicksetting.view.SecQSPanelComposeRoot?,onConfigurationChanged,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:701
+dev.codex.oneuiliquidglass,com.android.systemui.samsung.quicksetting.ui.base.spannablegrid.SpannableGridScopeImpl,<init>,hookAllConstructors,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:729
+dev.codex.oneuiliquidglass,com.android.systemui.samsung.quicksetting.ui.base.spannablegrid.SpannableGridScopeImpl?,element,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:745
+dev.codex.oneuiliquidglass,com.android.systemui.samsung.quicksetting.ui.tiles.QuickTileKt,QuickTile,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:767
+dev.codex.oneuiliquidglass,com.android.systemui.samsung.quicksetting.ui.tiles.BidirectionalBarKt?,(Method obj),hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:808
+dev.codex.oneuiliquidglass,com.android.systemui.compose.modifiers.SysuiTestTagKt,sysuiResTag,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:821
+dev.codex.oneuiliquidglass,com.android.systemui.samsung.quicksetting.ui.details.PopupDetailSceneKt?,(Method obj),hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:846
+dev.codex.oneuiliquidglass,androidx.compose.foundation.BorderKt?,(Method obj),hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:872
+dev.codex.oneuiliquidglass,androidx.compose.foundation.BorderKt?,(Method obj),hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:892
+dev.codex.oneuiliquidglass,com.android.systemui.samsung.quicksetting.SecQSPanelComposeUtilKt?,(Method obj),hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:913
+dev.codex.oneuiliquidglass,com.samsung.sesl.compose.foundation.RecoilKt?,(Method obj),hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:939
+dev.codex.oneuiliquidglass,com.android.systemui.samsung.common.resources.ResourcePickerImpl?,(Method obj),hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:961
+dev.codex.oneuiliquidglass,com.android.systemui.shade.NotificationPanelViewController?,startExpandMotion,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:981
+dev.codex.oneuiliquidglass,com.android.systemui.shade.NotificationPanelViewController?,expand,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:982
+dev.codex.oneuiliquidglass,com.android.systemui.shade.NotificationPanelViewController?,setExpandedHeightInternal,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:983
+dev.codex.oneuiliquidglass,com.android.systemui.blur.QSColorCurve?,setFraction,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:999
+dev.codex.oneuiliquidglass,com.android.systemui.blur.domain.interactor.SecPanelWindowBlurInteractor?,getSemBlurInfoBuilder,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:1007
+dev.codex.oneuiliquidglass,com.android.systemui.blur.p019ui.viewbinder.SecPanelWindowBlurBinder?,doBlur,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:1058
+dev.codex.oneuiliquidglass,com.android.systemui.blur.p019ui.viewbinder.SecPanelWindowBlurBinder?,updateConfigurationChanged,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:1059
+dev.codex.oneuiliquidglass,com.android.systemui.blur.p019ui.viewbinder.SecPanelWindowBlurBinder?,setFraction,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:1060
+dev.codex.oneuiliquidglass,com.android.systemui.blur.p019ui.viewbinder.SecPanelWindowBlurBinder?,<init>,hookAllConstructors,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:1061
+dev.codex.oneuiliquidglass,com.android.systemui.blur.SecQSNewBlurView?,<init>,hookAllConstructors,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:1088
+dev.codex.oneuiliquidglass,com.android.systemui.blur.SecQSNewBlurView?,onFinishInflate,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:1089
+dev.codex.oneuiliquidglass,com.android.systemui.blur.SecQSNewBlurView?,onConfigurationChanged,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:1090
+dev.codex.oneuiliquidglass,com.android.systemui.blur.SecQSNewBlurView?,setAlpha,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:1091
+dev.codex.oneuiliquidglass,com.android.systemui.blur.p019ui.viewbinder.SecCapturedBlurContainerBinder?,setFraction,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:1116
+dev.codex.oneuiliquidglass,com.android.systemui.blur.p019ui.viewbinder.SecCapturedBlurContainerBinder?,doBlur,hookAllMethods,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:1117
+dev.codex.oneuiliquidglass,com.android.systemui.blur.p019ui.viewbinder.SecCapturedBlurContainerBinder?,<init>,hookAllConstructors,dev/codex/oneuiliveblur/SystemUiLiquidGlass.java:1118
+dev.codex.oneuiliquidglass,ClassLoader,loadClass,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:129
+dev.codex.oneuiliquidglass,?,<init>,hookAllConstructors,dev/codex/oneuiliveblur/LiveBlurModule.java:186
+dev.codex.oneuiliquidglass,?,setBlurType,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:191
+dev.codex.oneuiliquidglass,?,setBlurEffectEnabled,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:200
+dev.codex.oneuiliquidglass,?,setClockTextBlur,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:213
+dev.codex.oneuiliquidglass,?,s,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:219
+dev.codex.oneuiliquidglass,?,t,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:225
+dev.codex.oneuiliquidglass,?,addBlur,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:230
+dev.codex.oneuiliquidglass,?,removeBlur,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:235
+dev.codex.oneuiliquidglass,?,onAttachedToWindow,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:249
+dev.codex.oneuiliquidglass,?,refresh,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:273
+dev.codex.oneuiliquidglass,?,a,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:301
+dev.codex.oneuiliquidglass,?,b,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:302
+dev.codex.oneuiliquidglass,?,c,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:303
+dev.codex.oneuiliquidglass,?,d,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:304
+dev.codex.oneuiliquidglass,?,<init>,hookAllConstructors,dev/codex/oneuiliveblur/LiveBlurModule.java:311
+dev.codex.oneuiliquidglass,?,b,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:328
+dev.codex.oneuiliquidglass,?,c,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:329
+dev.codex.oneuiliquidglass,?,k,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:330
+dev.codex.oneuiliquidglass,?,b,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:349
+dev.codex.oneuiliquidglass,?,h,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:368
+dev.codex.oneuiliquidglass,?,a,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:378
+dev.codex.oneuiliquidglass,?,a,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:394
+dev.codex.oneuiliquidglass,android.view.SemBlurInfo?,(Method obj),hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:956
+dev.codex.oneuiliquidglass,com.honeyspace.ui.common.blurbackground.BlurBackgroundView?,updateImageBitmap,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:1019
+dev.codex.oneuiliquidglass,com.honeyspace.ui.common.blurbackground.BackgroundView?,updateOutline,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:1030
+dev.codex.oneuiliquidglass,android.view.View,semSetBlurInfo,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:1068
+dev.codex.oneuiliquidglass,com.honeyspace.ui.common.blurbackground.BlurScrollBackgroundView?,updateBackground,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:1072
+dev.codex.oneuiliquidglass,com.honeyspace.ui.common.iconview.FolderIconContainer?,setUpBackgroundController,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:1093
+dev.codex.oneuiliquidglass,com.honeyspace.ui.common.iconview.FolderIconContainer?,onAttachedToWindow,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:1098
+dev.codex.oneuiliquidglass,com.honeyspace.ui.common.iconview.FolderIconContainer?,<init>,hookAllConstructors,dev/codex/oneuiliveblur/LiveBlurModule.java:1112
+dev.codex.oneuiliquidglass,com.honeyspace.ui.common.iconview.FolderIconContainer?,onAttachedToWindow,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:1117
+dev.codex.oneuiliquidglass,com.honeyspace.ui.common.iconview.FolderIconContainer?,updateWidgetSize,hookAllMethods,dev/codex/oneuiliveblur/LiveBlurModule.java:1122

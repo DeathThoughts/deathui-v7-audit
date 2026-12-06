@@ -1,0 +1,14 @@
+module,class,method,api,location
+dev.flexy.fluidmotion,com.android.systemui.keyguard.KeyguardSecLegacyUnlockAnimationControllerImpl?,playAppUnlockAnimation,Refl.hookAll,dev/flexy/fluidmotion/AppUnlock.java:49
+dev.flexy.fluidmotion,com.android.systemui.keyguard.KeyguardSecLegacyUnlockAnimationControllerImpl?,updateLeashAlpha,Refl.hookAll,dev/flexy/fluidmotion/AppUnlock.java:69
+dev.flexy.fluidmotion,com.android.systemui.keyguard.KeyguardSecLegacyUnlockAnimationControllerImpl?,setDuration?,XposedBridge.hookMethod,dev/flexy/fluidmotion/AppUnlock.java:77
+dev.flexy.fluidmotion,com.android.systemui.shared.system.InteractionJankMonitorWrapper,begin,Refl.hookAll,dev/flexy/fluidmotion/UnlockFlyIn.java:61
+dev.flexy.fluidmotion,com.android.systemui.shared.system.InteractionJankMonitorWrapper?,(Method obj),XposedBridge.hookMethod,dev/flexy/fluidmotion/UnlockFlyIn.java:85
+dev.flexy.fluidmotion,?,(Method obj),hookAll,dev/flexy/fluidmotion/Refl.java:157
+dev.flexy.fluidmotion,?,(Method obj),XposedBridge.hookMethod,dev/flexy/fluidmotion/Refl.java:164
+dev.flexy.fluidmotion,?,(Method obj),hookAll,dev/flexy/fluidmotion/Refl.java:174
+dev.flexy.fluidmotion,?,(Method obj),hookAll,dev/flexy/fluidmotion/Refl.java:179
+dev.flexy.fluidmotion,?,<init>,hookAllConstructors,dev/flexy/fluidmotion/Refl.java:187
+dev.flexy.fluidmotion,?,onPanelExpansionChanged,Refl.hookAll,dev/flexy/fluidmotion/ShadeFlyIn.java:118
+dev.flexy.fluidmotion,?,onPanelExpansionChanged,Refl.hookAll,dev/flexy/fluidmotion/ShadeFlyIn.java:125
+dev.flexy.fluidmotion,?,dispatchDraw,Refl.hookAll,dev/flexy/fluidmotion/ShadeFlyIn.java:139

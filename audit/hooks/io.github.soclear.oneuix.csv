@@ -1,0 +1,225 @@
+module,class,method,api,location
+io.github.soclear.oneuix,com.android.systemui.statusbar.policy.NetspeedViewController$NetworkSpeedManager$1?,handleMessage,.hook,io/github/soclear/oneuix/hook/systemui/statusbar/NetWorkSpeed.java:67
+io.github.soclear.oneuix,com.android.systemui.statusbar.policy.NetspeedViewController$NetworkSpeedManager$1?,update,.hook,io/github/soclear/oneuix/hook/systemui/statusbar/NetWorkSpeed.java:68
+io.github.soclear.oneuix,com.android.systemui.statusbar.policy.NetspeedViewController$NetworkSpeedManager$1?,scaleView?,.hook,io/github/soclear/oneuix/hook/systemui/statusbar/NetWorkSpeed.java:79
+io.github.soclear.oneuix,com.android.systemui.facewidget.plugin.FaceWidgetNotificationControllerWrapper,initPlugin,.hook,defpackage/p00.java:166
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.NotificationIconContainer,shouldForceOverflow,.hook,defpackage/p00.java:177
+io.github.soclear.oneuix,com.android.systemui.statusbar.notification.icon.ui.viewmodel.NotificationIconContainerStatusBarViewModel?,<init>?,.hook,defpackage/p00.java:189
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.NotificationIconContainer?,shouldForceOverflow,.hook,defpackage/p00.java:197
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.NotificationIconContainer?,initResources,.hook,defpackage/p00.java:202
+io.github.soclear.oneuix,android.view.SurfaceControl$ScreenshotHardwareBuffer?,(Method obj),.hook,defpackage/u2.java:207
+io.github.soclear.oneuix,android.view.SurfaceControl$CaptureArgs?,(Method obj),.hook,defpackage/u2.java:563
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/d.java:222
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/d.java:225
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/d.java:226
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/d.java:227
+io.github.soclear.oneuix,com.sec.android.app.samsungapps.curate.ad.AdInventoryGroupSAP,<init>?,.hook,defpackage/d.java:228
+io.github.soclear.oneuix,com.sec.android.app.samsungapps.curate.ad.AdInventoryGroupSAP?,<init>?,.hook,defpackage/d.java:229
+io.github.soclear.oneuix,com.sec.android.app.samsungapps.curate.ad.AdInventoryGroupSAP?,(Method obj),.hook,defpackage/d.java:260
+io.github.soclear.oneuix,androidx.recyclerview.widget.RecyclerView$LayoutManager?,(Method obj),.hook,defpackage/d.java:370
+io.github.soclear.oneuix,androidx.recyclerview.widget.RecyclerView$LayoutManager?,setLayoutManager,.hook,defpackage/d.java:377
+io.github.soclear.oneuix,androidx.recyclerview.widget.RecyclerView$LayoutManager?,onLayoutChildren,.hook,defpackage/d.java:382
+io.github.soclear.oneuix,androidx.recyclerview.widget.RecyclerView$LayoutManager?,onLayoutChildren?,.hook,defpackage/d.java:401
+io.github.soclear.oneuix,com.honeyspace.common.data.minusonepage.ResourceData?,(Method obj),.hook,defpackage/d.java:659
+io.github.soclear.oneuix,android.intent.category.HOME?,onCreate,.hook,defpackage/d.java:684
+io.github.soclear.oneuix,android.intent.category.HOME?,onCreate?,.hook,defpackage/d.java:693
+io.github.soclear.oneuix,android.intent.category.HOME?,onCreate?,.hook,defpackage/d.java:703
+io.github.soclear.oneuix,android.intent.category.HOME?,(Method obj),.hook,defpackage/d.java:710
+io.github.soclear.oneuix,android.intent.category.HOME?,(Method obj),.hook,defpackage/d.java:711
+io.github.soclear.oneuix,android.intent.category.HOME?,(Method obj),.hook,defpackage/d.java:722
+io.github.soclear.oneuix,android.intent.category.HOME?,(Method obj),.hook,defpackage/d.java:727
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/d.java:805
+io.github.soclear.oneuix,com.android.systemui.statusbar.policy.QSShortenDate?,<init>?,.hook,defpackage/d.java:821
+io.github.soclear.oneuix,com.android.systemui.statusbar.policy.QSClockBellSound?,notifyTimeChanged?,.hook,defpackage/d.java:828
+io.github.soclear.oneuix,com.android.systemui.settings.brightness.BrightnessDetail$1?,createDetailView,.hook,defpackage/d.java:862
+io.github.soclear.oneuix,com.android.systemui.plugins.qs.QS?,createDetailView?,.hook,defpackage/d.java:883
+io.github.soclear.oneuix,com.android.systemui.qs.animator.LegacyQsExpandAnimator,updateViews$2,.hook,defpackage/d.java:892
+io.github.soclear.oneuix,com.android.systemui.qs.SecQSPanelResourcePicker?,getOrCreateTileLayout,.hook,defpackage/d.java:905
+io.github.soclear.oneuix,com.android.systemui.qs.QSTileHost,createTile,.hook,defpackage/d.java:917
+io.github.soclear.oneuix,com.android.systemui.qs.bar.TileChunkLayoutBar?,setContainerHeight,.hook,defpackage/d.java:928
+io.github.soclear.oneuix,com.android.systemui.qs.bar.TileChunkLayoutBar?,inflateViews,.hook,defpackage/d.java:929
+io.github.soclear.oneuix,com.android.systemui.samsung.quicksetting.ui.banner.TopBannerViewModel$1$2?,inflateViews?,.hook,defpackage/d.java:950
+io.github.soclear.oneuix,android.provider.Settings,getIntForUser,.hook,defpackage/d.java:963
+io.github.soclear.oneuix,com.android.systemui.battery.BatteryMeterViewController,onViewAttached,.hook,defpackage/d.java:994
+io.github.soclear.oneuix,com.samsung.android.feature.SemCscFeature?,getString?,.hook,defpackage/d.java:1008
+io.github.soclear.oneuix,android.view.ViewGroup,dispatchDraw,.hook,defpackage/d.java:1016
+io.github.soclear.oneuix,com.android.systemui.doze.PluginAODManager,setIsDozing,.hook,defpackage/d.java:1021
+io.github.soclear.oneuix,com.android.systemui.doze.PluginAODManager,setAODPlugin,.hook,defpackage/d.java:1032
+io.github.soclear.oneuix,com.sec.android.app.sbrowser.common.device.setting_preference.SettingPreference?,getPlaybackRateViewVisibility?,.hook,defpackage/d.java:1049
+io.github.soclear.oneuix,com.sec.android.app.sbrowser.media.common.MediaFeatureGlobalConfigUtils$Companion,isPlaybackSpeedEnabled,.hook,defpackage/d.java:1050
+io.github.soclear.oneuix,com.sec.android.app.sbrowser.media.player.fullscreen.view.MPFullScreenPlaybackRateView?,init,.hook,defpackage/d.java:1053
+io.github.soclear.oneuix,com.sec.android.app.sbrowser.media.player.fullscreen.view.MPFullScreenPlaybackRateView?,setInitialSpeed,.hook,defpackage/d.java:1060
+io.github.soclear.oneuix,com.sec.android.app.sbrowser.common.application.AppInfo?,isCnApk?,.hook,defpackage/d.java:1078
+io.github.soclear.oneuix,com.sec.android.app.sbrowser.common.device.CountryUtil,getCountryIsoCode,.hook,defpackage/d.java:1082
+io.github.soclear.oneuix,com.sec.android.app.sbrowser.common.device.SystemProperties,getCountryCodeintoLocaleForGED,.hook,defpackage/d.java:1086
+io.github.soclear.oneuix,com.sec.android.app.sbrowser.common.device.SystemProperties,getCscCountryIsoCode,.hook,defpackage/d.java:1090
+io.github.soclear.oneuix,com.sec.android.app.sbrowser.customtabs.CustomTabActivity,onCreate,.hook,defpackage/d.java:1100
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/d.java:1179
+io.github.soclear.oneuix,com.samsung.android.shealthmonitor.util.CommonConstants$SupportedType?,(Method obj),.hook,defpackage/d.java:1298
+io.github.soclear.oneuix,com.android.systemui.battery.BatteryMeterView?,<init>?,.hook,defpackage/d.java:1319
+io.github.soclear.oneuix,com.android.systemui.battery.BatteryMeterView?,<init>?,.hook,defpackage/d.java:1336
+io.github.soclear.oneuix,com.android.systemui.battery.BatteryMeterViewController$3?,(Method obj),.hook,defpackage/d.java:1352
+io.github.soclear.oneuix,com.android.systemui.battery.BatteryMeterView?,(Method obj),.hook,defpackage/d.java:1367
+io.github.soclear.oneuix,com.android.systemui.util.SettingsHelper,isShowNetworkSpeedInStatusBar,.hook,defpackage/d.java:1404
+io.github.soclear.oneuix,com.android.systemui.util.SettingsHelper?,isShowNetworkSpeedInStatusBar?,.hook,defpackage/d.java:1406
+io.github.soclear.oneuix,android.service.notification.StatusBarNotification,isGroup,.hook,defpackage/d.java:1413
+io.github.soclear.oneuix,com.android.systemui.statusbar.notification.collection.ShadeListBuilder,applyFilters,.hook,defpackage/d.java:1414
+io.github.soclear.oneuix,com.android.systemui.statusbar.notification.row.ExpandableNotificationRow,isExpanded,.hook,defpackage/d.java:1424
+io.github.soclear.oneuix,com.android.keyguard.EmergencyButtonController?,updateEmergencyCallButton,.hook,defpackage/d.java:1437
+io.github.soclear.oneuix,com.android.systemui.samsung.quicksetting.data.repository.SecFlashlightRepositoryImpl$lowBattery$1$broadcastReceiver$1?,onReceive,.hook,defpackage/d.java:1455
+io.github.soclear.oneuix,com.android.systemui.screenshot.?,onReceive?,.hook,defpackage/d.java:1472
+io.github.soclear.oneuix,com.android.systemui.qs.QSTileHost,createTile,.hook,defpackage/d.java:1487
+io.github.soclear.oneuix,com.android.systemui.settings.brightness.BrightnessSliderController,onViewAttached,.hook,defpackage/d.java:1504
+io.github.soclear.oneuix,com.android.systemui.settings.brightness.BrightnessSliderController$2,onProgressChanged,.hook,defpackage/d.java:1510
+io.github.soclear.oneuix,com.android.systemui.qs.bar.BottomLargeTileBar,showBar,.hook,defpackage/k.java:287
+io.github.soclear.oneuix,com.android.systemui.qs.bar.QSMediaPlayerBar,inflateViews,.hook,defpackage/k.java:294
+io.github.soclear.oneuix,com.android.systemui.samsung.quicksetting.ui.banner.BottomBannerViewModel$1$1?,(Method obj),.hook,defpackage/k.java:320
+io.github.soclear.oneuix,com.android.systemui.qs.bar.BarItemImpl,showBar,.hook,defpackage/k.java:324
+io.github.soclear.oneuix,com.android.systemui.qs.bar.SecurityFooterBar,onVisibilityChanged,.hook,defpackage/k.java:326
+io.github.soclear.oneuix,com.android.systemui.samsung.quicksetting.ui.banner.BottomBannerViewModel$1$1?,(Method obj),.hook,defpackage/k.java:353
+io.github.soclear.oneuix,com.android.systemui.qs.bar.DataUsageBar,isAvailable,.hook,defpackage/k.java:357
+io.github.soclear.oneuix,com.android.systemui.qs.bar.BarItemImpl,showBar,.hook,defpackage/k.java:365
+io.github.soclear.oneuix,com.android.systemui.qs.bar.TopLargeTileBar,addTile,.hook,defpackage/k.java:375
+io.github.soclear.oneuix,com.samsung.sdk.clickstreamanalytics.internal.policy.Validation?,isChinaModel,.hook,defpackage/nz.java:190
+io.github.soclear.oneuix,com.samsung.sdk.clickstreamanalytics.internal.policy.Validation?,getCountryCode,.hook,defpackage/nz.java:191
+io.github.soclear.oneuix,com.samsung.android.feature.SemCscFeature?,getString,.hook,defpackage/nz.java:197
+io.github.soclear.oneuix,com.samsung.android.feature.SemCscFeature?,getString,.hook,defpackage/nz.java:202
+io.github.soclear.oneuix,com.honeyspace.common.entity.HoneyPot,getView,.hook,defpackage/nz.java:1208
+io.github.soclear.oneuix,com.android.quickstep.RecentsActivity,onCreate,.hook,defpackage/nz.java:1217
+io.github.soclear.oneuix,com.android.quickstep.RecentsActivity,onResume,.hook,defpackage/nz.java:1230
+io.github.soclear.oneuix,com.android.systemui.shared.system.TaskStackChangeListeners$Impl,onTaskRemoved,.hook,defpackage/nz.java:1241
+io.github.soclear.oneuix,com.samsung.android.feature.SemCscFeature?,(Method obj),.hook,defpackage/x00.java:1047
+io.github.soclear.oneuix,com.samsung.android.support.senl.nt.model.utils.FeatureUtils?,(Method obj),.hook,defpackage/v00.java:84
+io.github.soclear.oneuix,com.android.quickstep.RecentsActivity,onCreate,.hook,defpackage/ls0.java:37
+io.github.soclear.oneuix,com.android.quickstep.RecentsActivity,onResume,.hook,defpackage/ls0.java:51
+io.github.soclear.oneuix,com.android.systemui.shared.system.TaskStackChangeListeners$Impl,onTaskRemoved,.hook,defpackage/ls0.java:61
+io.github.soclear.oneuix,com.samsung.android.settings.display.SecDisplayUtils,isInvalidFont,.hook,defpackage/ls0.java:83
+io.github.soclear.oneuix,com.samsung.android.settings.deviceinfo.batteryinfo.BatteryRegulatoryPreferenceController,getAvailabilityStatus,.hook,defpackage/ls0.java:94
+io.github.soclear.oneuix,com.android.settings.development.ForcePeakRefreshRatePreferenceController,isAvailable,.hook,defpackage/ls0.java:105
+io.github.soclear.oneuix,com.android.settings.applications.appinfo.AppHeaderViewPreferenceController,setAppLabelAndIcon,.hook,defpackage/ls0.java:116
+io.github.soclear.oneuix,android.telephony.TelephonyManager,getSimOperator,.hook,defpackage/xo1.java:286
+io.github.soclear.oneuix,com.honeyspace.ui.honeypots.hotseat.presentation.HotseatCellLayout?,(Method obj),.hook,defpackage/ks0.java:50
+io.github.soclear.oneuix,com.android.systemui.statusbar.policy.QSClockIndicatorViewController?,onDensityOrFontScaleChanged,.hook,defpackage/ks0.java:69
+io.github.soclear.oneuix,com.android.systemui.statusbar.policy.QSClockIndicatorViewController,onDensityOrFontScaleChanged,.hook,defpackage/ks0.java:77
+io.github.soclear.oneuix,com.android.systemui.statusbar.policy.QSClockIndicatorView,notifyTimeChanged,.hook,defpackage/do1.java:81
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.PhoneStatusBarView,onTouchEvent,.hook,defpackage/do1.java:92
+io.github.soclear.oneuix,com.android.keyguard.CarrierTextManager,postToCallback,.hook,defpackage/do1.java:103
+io.github.soclear.oneuix,com.samsung.android.settings.wifi.ConnectedListAdapter,onBindViewHolder,.hook,defpackage/r11.java:360
+io.github.soclear.oneuix,com.samsung.android.settings.deviceinfo.SecDeviceInfoUtils?,isPhoneStatusUnlocked,.hook,defpackage/r11.java:389
+io.github.soclear.oneuix,com.samsung.android.settings.deviceinfo.SecDeviceInfoUtils?,checkRootingCondition,.hook,defpackage/r11.java:390
+io.github.soclear.oneuix,com.samsung.android.feature.SemFloatingFeature,getBoolean,.hook,defpackage/r11.java:421
+io.github.soclear.oneuix,com.samsung.android.settings.general.AutoPowerOnOffPreferenceController,isSupportAutoPowerOnOff,.hook,defpackage/r11.java:427
+io.github.soclear.oneuix,com.samsung.android.settings.autopoweronoff.AutoPowerOnOffReceiver,onReceive,.hook,defpackage/r11.java:434
+io.github.soclear.oneuix,com.samsung.android.settings.autopoweronoff.AutoPowerOnOffSettings$2,resetSettings,.hook,defpackage/r11.java:443
+io.github.soclear.oneuix,com.samsung.android.settings.Rune?,resetSettings?,.hook,defpackage/r11.java:462
+io.github.soclear.oneuix,com.samsung.android.settings.display.controller.SecOutDoorModePreferenceController,isAvailable,.hook,defpackage/r11.java:480
+io.github.soclear.oneuix,com.samsung.android.settings.Rune?,(Method obj),.hook,defpackage/r11.java:507
+io.github.soclear.oneuix,android.app.SharedPreferencesImpl,getString,.hook,defpackage/zz.java:640
+io.github.soclear.oneuix,com.samsung.android.weather.domain.WeatherRegion?,isKorea?,.hook,defpackage/e00.java:34
+io.github.soclear.oneuix,com.samsung.android.weather.domain.entity.forecast.ForecastProvider,dispatchByCountryCode,.hook,defpackage/e00.java:45
+io.github.soclear.oneuix,com.samsung.android.feature.SemCscFeature?,(Method obj),.hook,defpackage/i00.java:223
+io.github.soclear.oneuix,com.android.systemui.qs.QSTileHost,isAvailableCustomTile,.hook,defpackage/i00.java:231
+io.github.soclear.oneuix,android.content.ContextWrapper,attachBaseContext,.hook,defpackage/oj2.java:27
+io.github.soclear.oneuix,?,attachBaseContext?,.hook,defpackage/oj2.java:37
+io.github.soclear.oneuix,com.samsung.android.gallery.support.utils.Features?,(Method obj),.hook,defpackage/cx1.java:240
+io.github.soclear.oneuix,com.samsung.android.gallery.module.settings.SettingPreference?,(Method obj),.hook,defpackage/cx1.java:265
+io.github.soclear.oneuix,com.samsung.android.da.daagent.activity.DualAppActivity?,(Method obj),.hook,defpackage/cx1.java:1504
+io.github.soclear.oneuix,com.android.systemui.qs.SecQuickStatusBarHeader,onFinishInflate,.hook,defpackage/dn1.java:23
+io.github.soclear.oneuix,com.android.systemui.statusbar.pipeline.mobile.ui.view.ModernStatusBarMobileView?,(Method obj),.hook,defpackage/r50.java:54
+io.github.soclear.oneuix,com.android.systemui.statusbar.pipeline.shared.ui.view.ModernStatusBarView,setVisibleState,.hook,defpackage/r50.java:64
+io.github.soclear.oneuix,com.android.systemui.statusbar.pipeline.shared.ui.view.ModernStatusBarView,isIconVisible,.hook,defpackage/r50.java:75
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.StatusBarSignalPolicy$MobileIconState,applyMobileState,.hook,defpackage/r50.java:97
+io.github.soclear.oneuix,com.android.keyguard.CarrierTextManager?,<init>?,.hook,defpackage/r50.java:107
+io.github.soclear.oneuix,com.android.keyguard.CarrierTextManager,postToCallback,.hook,defpackage/r50.java:113
+io.github.soclear.oneuix,com.android.systemui.qs.SecHeaderTileLayout,onMeasure,.hook,defpackage/r50.java:128
+io.github.soclear.oneuix,com.android.systemui.qs.customize.view.QSTileCustomizerBase,setTileLayoutRowColumn,.hook,defpackage/r50.java:132
+io.github.soclear.oneuix,com.android.systemui.qs.customize.CustomizerTileLayout,onMeasure,.hook,defpackage/r50.java:139
+io.github.soclear.oneuix,com.android.systemui.qs.SecQuickQSPanelController,updatePaddingAndMargins,.hook,defpackage/r50.java:144
+io.github.soclear.oneuix,com.android.systemui.util.settings.SecureSettingsImpl,getStringForUser,.hook,defpackage/r50.java:145
+io.github.soclear.oneuix,android.content.res.Resources,getInteger,.hook,defpackage/r50.java:161
+io.github.soclear.oneuix,com.android.systemui.qs.bar.VolumeBar,inflateViews,.hook,defpackage/mn1.java:61
+io.github.soclear.oneuix,com.android.systemui.qs.bar.VolumeToggleSeekBar$VolumeSeekbarChangeListener,onProgressChanged,.hook,defpackage/mn1.java:67
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/mn1.java:155
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/mn1.java:259
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.ui.StatusBarIconControllerImpl,setIcon,.hook,defpackage/mn1.java:267
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.StatusBarIconControllerImpl,setIcon,.hook,defpackage/mn1.java:269
+io.github.soclear.oneuix,com.android.systemui.statusbar.policy.QSClockBellTower?,<init>?,.hook,defpackage/mn1.java:284
+io.github.soclear.oneuix,com.android.systemui.statusbar.policy.QSClockIndicatorView,onAttachedToWindow,.hook,defpackage/mn1.java:289
+io.github.soclear.oneuix,com.android.systemui.statusbar.policy.QSClockQuickStarHelper,updateSecondsClockHandler,.hook,defpackage/mn1.java:297
+io.github.soclear.oneuix,com.android.systemui.statusbar.policy.QSClockIndicatorViewController,onViewAttached,.hook,defpackage/mn1.java:308
+io.github.soclear.oneuix,android.content.res.Resources,getString,.hook,defpackage/mn1.java:324
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.ui.StatusBarIconControllerImpl,hideBySimplification,.hook,defpackage/mn1.java:335
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.KeyguardStatusBarView,setVisibility,.hook,defpackage/mn1.java:341
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.IndicatorBasicGardener?,(Method obj),.hook,defpackage/mn1.java:367
+io.github.soclear.oneuix,com.samsung.android.app.twatchmanager.connectionmanager.util.BluetoothUuidUtil,checkDeviceRegion,.hook,defpackage/d00.java:423
+io.github.soclear.oneuix,com.samsung.android.app.global.utils.PlatformUtils,isSamsungChinaModel,.hook,defpackage/d00.java:428
+io.github.soclear.oneuix,com.samsung.android.app.watchmanager.setupwizard.pairing.PairingProblemChecker,problemCheckAfterPairing,.hook,defpackage/d00.java:434
+io.github.soclear.oneuix,com.samsung.android.app.twatchmanager.util.PlatformNetworkUtils,getCSC,.hook,defpackage/d00.java:443
+io.github.soclear.oneuix,com.samsung.android.app.global.utils.GoogleRequirementUtils,isChinaEdition,.hook,defpackage/d00.java:450
+io.github.soclear.oneuix,com.samsung.android.app.watchmanager.setupwizard.downloadinstall.HMConnectFragment,makePackageListToDownload,.hook,defpackage/d00.java:461
+io.github.soclear.oneuix,?,<init>?,.hook,defpackage/d00.java:547
+io.github.soclear.oneuix,android.app.NotificationChannel,setBlockable,.hook,defpackage/d00.java:550
+io.github.soclear.oneuix,android.app.NotificationChannel,setImportanceLockedByOEM,.hook,defpackage/d00.java:551
+io.github.soclear.oneuix,android.app.NotificationChannel,setImportanceLockedByCriticalDeviceFunction,.hook,defpackage/d00.java:552
+io.github.soclear.oneuix,com.samsung.android.thememanager.period.PeriodManager?,setImportanceLockedByCriticalDeviceFunction?,.hook,defpackage/d00.java:572
+io.github.soclear.oneuix,com.samsung.android.thememanager.period.ThemeNotiUtils,setTrialExpiredPackage,.hook,defpackage/d00.java:574
+io.github.soclear.oneuix,com.samsung.android.uniform.widget.charginginfo.ChargingInfoView?,onFinishInflate,.hook,defpackage/f.java:264
+io.github.soclear.oneuix,android.widget.TextView,isDisableWritingToolkit,hook,defpackage/a11.java:74
+io.github.soclear.oneuix,android.app.ScreenCaptureCallbackHandler$ScreenCaptureObserver,onScreenCaptured,hook,defpackage/a11.java:94
+io.github.soclear.oneuix,android.database.ContentObserver$Transport?,onChangeEtc,hook,defpackage/a11.java:103
+io.github.soclear.oneuix,android.database.ContentObserver$Transport?,onChangeEtc,hook,defpackage/a11.java:142
+io.github.soclear.oneuix,com.samsung.android.feature.SemCscFeature?,getString,hook,defpackage/a11.java:200
+io.github.soclear.oneuix,com.samsung.android.feature.SemCscFeature?,getString,hook,defpackage/a11.java:201
+io.github.soclear.oneuix,com.samsung.android.dialtacts.util.CscFeatureUtil,isOpStyleCHNImpl,hook,defpackage/a11.java:238
+io.github.soclear.oneuix,com.samsung.android.gallery.app.ui.container.menu.BottomMenuItem$Studio,support,hook,defpackage/a11.java:271
+io.github.soclear.oneuix,com.honeyspace.ui.honeypots.tasklist.presentation.CloseAllButton,<init>?,hook,defpackage/a11.java:335
+io.github.soclear.oneuix,com.honeyspace.ui.honeypots.appscreen.presentation.AppsSearchBar,<init>?,hook,defpackage/a11.java:342
+io.github.soclear.oneuix,com.honeyspace.ui.common.iconview.AppShortcutBadgeCreator,create,hook,defpackage/a11.java:349
+io.github.soclear.oneuix,com.honeyspace.ui.common.iconview.DeepShortcutIconSupplier,drawSmallIcon,hook,defpackage/a11.java:354
+io.github.soclear.oneuix,com.android.nfc.NfcService$NfcServiceHandler,dispatchTagEndpoint,hook,defpackage/a11.java:383
+io.github.soclear.oneuix,com.android.server.locksettings.LockSettingsStrongAuth?,(Method obj),hook,defpackage/a11.java:850
+io.github.soclear.oneuix,com.android.server.wm.ActivityTaskManagerService,<init>?,hook,defpackage/a11.java:873
+io.github.soclear.oneuix,com.android.server.wm.DisplayRotation?,(Method obj),hook,defpackage/a11.java:922
+io.github.soclear.oneuix,com.android.server.wm.DisplayRotation$OrientationListener?,onProposedRotationChanged,hook,defpackage/a11.java:935
+io.github.soclear.oneuix,com.android.internal.view.RotationPolicy,areAllRotationsAllowed,hook,defpackage/a11.java:956
+io.github.soclear.oneuix,com.android.server.alarm.GmsAlarmManager?,areAllRotationsAllowed?,hook,defpackage/a11.java:966
+io.github.soclear.oneuix,com.android.server.power.PowerManagerService?,(Method obj),hook,defpackage/a11.java:984
+io.github.soclear.oneuix,com.android.server.display.?,(Method obj),hook,defpackage/a11.java:1017
+io.github.soclear.oneuix,com.android.server.wm.WindowState?,isSecureLocked,hook,defpackage/a11.java:1077
+io.github.soclear.oneuix,com.android.server.wm.WmScreenshotController?,(Method obj),hook,defpackage/a11.java:1157
+io.github.soclear.oneuix,com.android.server.display.VirtualDisplayAdapter?,(Method obj),hook,defpackage/a11.java:1173
+io.github.soclear.oneuix,com.android.server.display.DisplayControl?,(Method obj),hook,defpackage/a11.java:1195
+io.github.soclear.oneuix,com.android.server.wm.ActivityTaskManagerService?,(Method obj),hook,defpackage/a11.java:1216
+io.github.soclear.oneuix,com.android.server.wm.WindowManagerService?,(Method obj),hook,defpackage/a11.java:1232
+io.github.soclear.oneuix,com.android.server.am.ActivityManagerService?,(Method obj),hook,defpackage/a11.java:1253
+io.github.soclear.oneuix,com.samsung.android.app.sketchbook.common.utils.watermark.WatermarkUtils,combineWatermark,.hook,defpackage/lz.java:1237
+io.github.soclear.oneuix,com.samsung.android.app.sketchbook.common.utils.watermark.WatermarkOverlayUtils?,combineWatermark?,.hook,defpackage/lz.java:1252
+io.github.soclear.oneuix,com.samsung.android.uniform.widget.notification.NotificationIconsOnlyContainer,getNIOType,.hook,defpackage/d42.java:55
+io.github.soclear.oneuix,com.samsung.android.uniform.widget.notification.NotificationIconsOnlyContainer?,getNIOType?,.hook,defpackage/d42.java:60
+io.github.soclear.oneuix,com.sec.android.app.commonlib.doc.GetCommonInfoResult?,(Method obj),.hook,defpackage/hf.java:123
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/hf.java:200
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/hf.java:214
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/hf.java:234
+io.github.soclear.oneuix,?,getMap?,.hook,defpackage/hf.java:247
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/hf.java:484
+io.github.soclear.oneuix,?,<init>?,.hook,defpackage/hf.java:495
+io.github.soclear.oneuix,com.android.systemui.battery.BatteryMeterView?,scaleBatteryMeterViewsLegacy,.hook,defpackage/hf.java:605
+io.github.soclear.oneuix,com.android.systemui.battery.BatteryMeterView?,scaleBatteryMeterViewsLegacy?,.hook,defpackage/hf.java:623
+io.github.soclear.oneuix,com.samsung.android.globalactions.presentation.SamsungGlobalActionsPresenter,createActions,.hook,defpackage/fj1.java:136
+io.github.soclear.oneuix,com.samsung.android.settings.,getAvailabilityStatus,.hook,defpackage/o9.java:671
+io.github.soclear.oneuix,com.samsung.android.gallery.module.album.AlbumHelper?,<init>?,.hook,defpackage/o9.java:966
+io.github.soclear.oneuix,com.samsung.android.gallery.module.album.AlbumHelper?,<init>?,.hook,defpackage/o9.java:976
+io.github.soclear.oneuix,com.samsung.android.gallery.module.album.AlbumHelper?,(Method obj),.hook,defpackage/o9.java:999
+io.github.soclear.oneuix,com.samsung.android.gallery.module.album.AlbumHelper?,(Method obj),.hook,defpackage/o9.java:1014
+io.github.soclear.oneuix,?,(Method obj),.hook,defpackage/o9.java:1032
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.ongoingactivity.OngoingActivityController$mediaPanelVisibilityListener$1,onMediaVisibilityChanged,.hook,defpackage/o9.java:1176
+io.github.soclear.oneuix,com.samsung.android.mdeccommon.utils.SimUtils,isChinaSIMActive,.hook,defpackage/jz.java:984
+io.github.soclear.oneuix,com.samsung.android.messaging.common.configuration.rcs.RcsFeatures$RcsEnableData?,isValid?,.hook,defpackage/dn.java:171
+io.github.soclear.oneuix,com.samsung.android.messaging.common.configuration.rcs.RcsFeatures$RcsEnableData?,(Method obj),.hook,defpackage/dn.java:204
+io.github.soclear.oneuix,com.samsung.android.video.player.popup.PlaySpeedPopup,inflateView,.hook,defpackage/dn.java:807
+io.github.soclear.oneuix,com.samsung.android.video.player.popup.PlaySpeedPopup,onClick,.hook,defpackage/dn.java:815
+io.github.soclear.oneuix,com.samsung.android.messaging.common.configuration.Feature?,(Method obj),.hook,defpackage/dn.java:882
+io.github.soclear.oneuix,com.android.systemui.battery.BatteryMeterView,scaleBatteryMeterViewsLegacy,.hook,defpackage/y32.java:35
+io.github.soclear.oneuix,androidx.compose.ui.platform.AbstractComposeView?,(Method obj),.hook,defpackage/y32.java:63
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.IndicatorGardenAlgorithmCenterCutout?,calculateLeftPadding,.hook,defpackage/y32.java:84
+io.github.soclear.oneuix,com.android.systemui.statusbar.phone.IndicatorGardenAlgorithmCenterCutout?,calculateRightPadding,.hook,defpackage/y32.java:91

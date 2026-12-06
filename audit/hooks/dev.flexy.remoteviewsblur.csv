@@ -1,0 +1,10 @@
+module,class,method,api,location
+dev.flexy.remoteviewsblur,com.android.systemui.statusbar.notification.row.NotificationBackgroundView?,isBlurBackground,Refl.hookAll,dev/flexy/remoteviewsblur/CustomRowBlur.java:37
+dev.flexy.remoteviewsblur,com.android.systemui.statusbar.notification.row.NotificationBackgroundView?,isCustom,Refl.hookAll,dev/flexy/remoteviewsblur/CustomRowBlur.java:56
+dev.flexy.remoteviewsblur,com.android.systemui.statusbar.notification.row.NotificationBackgroundView?,setTint,Refl.hookAll,dev/flexy/remoteviewsblur/CustomRowBlur.java:61
+dev.flexy.remoteviewsblur,com.android.systemui.statusbar.notification.row.NotificationBackgroundView?,initBlurBackground,Refl.hookAll,dev/flexy/remoteviewsblur/CustomRowBlur.java:66
+dev.flexy.remoteviewsblur,?,(Method obj),hookAll,dev/flexy/remoteviewsblur/Refl.java:157
+dev.flexy.remoteviewsblur,?,(Method obj),XposedBridge.hookMethod,dev/flexy/remoteviewsblur/Refl.java:164
+dev.flexy.remoteviewsblur,?,(Method obj),hookAll,dev/flexy/remoteviewsblur/Refl.java:174
+dev.flexy.remoteviewsblur,?,(Method obj),hookAll,dev/flexy/remoteviewsblur/Refl.java:179
+dev.flexy.remoteviewsblur,?,<init>,hookAllConstructors,dev/flexy/remoteviewsblur/Refl.java:187

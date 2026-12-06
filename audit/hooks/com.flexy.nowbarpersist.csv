@@ -1,0 +1,8 @@
+module,class,method,api,location
+com.flexy.nowbarpersist,com.android.systemui?,semHideUdfpsIcon?,hook,com/flexy/nowbarpersist/NowBarPersistModule.java:67
+com.flexy.nowbarpersist,com.android.systemui?,semHideUdfpsIcon?,.hook,com/flexy/nowbarpersist/NowBarPersistModule.java:72
+com.flexy.nowbarpersist,?,(Method obj),hook,com/flexy/nowbarpersist/NowBarPersistModule.java:155
+com.flexy.nowbarpersist,?,onReceive?,hook,com/flexy/nowbarpersist/NowBarPersistModule.java:207
+com.flexy.nowbarpersist,?,onReceive?,hook,com/flexy/nowbarpersist/NowBarPersistModule.java:212
+com.flexy.nowbarpersist,?,onReceive?,hook,com/flexy/nowbarpersist/NowBarPersistModule.java:217
+com.flexy.nowbarpersist,?,onReceive?,hook,com/flexy/nowbarpersist/NowBarPersistModule.java:222

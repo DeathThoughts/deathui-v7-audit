@@ -1,0 +1,73 @@
+module,class,method,api,location
+com.monotonnoe.oneglass,android.view.ViewGroup,dispatchDraw,hookAllMethods,com/monotonnoe/oneglass/engine/CellGlass.java:194
+com.monotonnoe.oneglass,android.view.ViewGroup,dispatchDraw,hookAllMethods,com/monotonnoe/oneglass/engine/CellGlass.java:199
+com.monotonnoe.oneglass,?,(Method obj),hook,com/monotonnoe/oneglass/engine/CellGlass.java:212
+com.monotonnoe.oneglass,android.view.WindowManagerGlobal,addView,hookAllMethods,com/monotonnoe/oneglass/engine/FingerprintIcon.java:29
+com.monotonnoe.oneglass,android.app.Instrumentation,callApplicationOnCreate,hookAllMethods,com/monotonnoe/oneglass/engine/LockGlass.java:137
+com.monotonnoe.oneglass,android.widget.TextView,<init>,hookAllConstructors,com/monotonnoe/oneglass/engine/LockGlass.java:148
+com.monotonnoe.oneglass,?,onDraw,hookAllMethods,com/monotonnoe/oneglass/engine/LockGlass.java:192
+com.monotonnoe.oneglass,com.honeyspace.ui.common.iconview.FolderIconSupplier?,onDraw,hookAllMethods,com/monotonnoe/oneglass/engine/FolderPreview.java:71
+com.monotonnoe.oneglass,com.honeyspace.ui.common.iconview.FolderIconSupplier?,draw,hookAllMethods,com/monotonnoe/oneglass/engine/FolderPreview.java:83
+com.monotonnoe.oneglass,com.honeyspace.ui.common.iconview.FolderIconSupplier?,createBackgroundBitmap,hookAllMethods,com/monotonnoe/oneglass/engine/FolderPreview.java:88
+com.monotonnoe.oneglass,com.honeyspace.ui.common.iconview.FolderIconSupplier?,createBg,hookAllMethods,com/monotonnoe/oneglass/engine/FolderPreview.java:95
+com.monotonnoe.oneglass,?,drawSingleChildIcon,hookAllMethods,com/monotonnoe/oneglass/engine/FolderPreview.java:123
+com.monotonnoe.oneglass,?,createChildIconBitmap,hookAllMethods,com/monotonnoe/oneglass/engine/FolderPreview.java:137
+com.monotonnoe.oneglass,?,(Method obj),hook,com/monotonnoe/oneglass/engine/FolderDiag.java:182
+com.monotonnoe.oneglass,?,(Method obj),hookAllMethods,com/monotonnoe/oneglass/engine/FolderDiag.java:184
+com.monotonnoe.oneglass,?,(Method obj),hookAllMethods,com/monotonnoe/oneglass/engine/FolderDiag.java:217
+com.monotonnoe.oneglass,?,onDraw,hookAllMethods,com/monotonnoe/oneglass/engine/LockNotifications.java:191
+com.monotonnoe.oneglass,com.android.systemui.statusbar.LockscreenShadeTransitionController,goToLockedShadeInternal,hookAllMethods,com/monotonnoe/oneglass/engine/LockNotifications.java:210
+com.monotonnoe.oneglass,com.android.systemui.statusbar.notification.row.ExpandableNotificationRow?,isExpanded,hookAllMethods,com/monotonnoe/oneglass/engine/LockNotifications.java:235
+com.monotonnoe.oneglass,com.android.systemui.statusbar.notification.row.ExpandableNotificationRow?,(Method obj),hookAllMethods,com/monotonnoe/oneglass/engine/LockNotifications.java:244
+com.monotonnoe.oneglass,com.android.internal.widget.ImageFloatingTextView,onMeasure,hookAllMethods,com/monotonnoe/oneglass/engine/LockNotifications.java:963
+com.monotonnoe.oneglass,android.content.res.Resources,(Method obj),hookAllMethods,com/monotonnoe/oneglass/engine/LockNotifications.java:1065
+com.monotonnoe.oneglass,android.view.View,(Method obj),hookAllMethods,com/monotonnoe/oneglass/engine/LockNotifications.java:1096
+com.monotonnoe.oneglass,?,draw,hookAllMethods,com/monotonnoe/oneglass/engine/IconBlur.java:253
+com.monotonnoe.oneglass,?,<init>,hookAllConstructors,com/monotonnoe/oneglass/engine/LockBottom.java:184
+com.monotonnoe.oneglass,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout$1?,onPreDraw,hookAllMethods,com/monotonnoe/oneglass/engine/LockBottom.java:203
+com.monotonnoe.oneglass,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout$1?,onPreDraw,hookAllMethods,com/monotonnoe/oneglass/engine/LockBottom.java:209
+com.monotonnoe.oneglass,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout$1?,(Method obj),hookAllMethods,com/monotonnoe/oneglass/engine/LockBottom.java:219
+com.monotonnoe.oneglass,com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout$1?,(Method obj),hookAllMethods,com/monotonnoe/oneglass/engine/LockBottom.java:225
+com.monotonnoe.oneglass,com.android.systemui.statusbar.notification.stack.AnimationFilter?,combineFilter,hookAllMethods,com/monotonnoe/oneglass/engine/LockBottom.java:249
+com.monotonnoe.oneglass,com.android.systemui.statusbar.notification.row.ExpandableNotificationRow,performClick,hookAllMethods,com/monotonnoe/oneglass/engine/LockBottom.java:256
+com.monotonnoe.oneglass,com.android.systemui.statusbar.notification.row.ActivatableNotificationView?,setFakeShadowIntensity,hookAllMethods,com/monotonnoe/oneglass/engine/LockBottom.java:267
+com.monotonnoe.oneglass,com.android.systemui.statusbar.notification.row.ActivatableNotificationView?,setActualHeight,hookAllMethods,com/monotonnoe/oneglass/engine/LockBottom.java:273
+com.monotonnoe.oneglass,com.android.systemui.biometrics.AuthController,<init>,hookAllConstructors,com/monotonnoe/oneglass/engine/LockBottom.java:287
+com.monotonnoe.oneglass,com.android.keyguard.KeyguardUpdateMonitor,<init>,hookAllConstructors,com/monotonnoe/oneglass/engine/LockBottom.java:297
+com.monotonnoe.oneglass,com.android.systemui.shade.NotificationShadeWindowView,dispatchTouchEvent,hookAllMethods,com/monotonnoe/oneglass/engine/LockBottom.java:307
+com.monotonnoe.oneglass,com.android.systemui.statusbar.phone.KeyguardIndicationTextView,<init>,hookAllConstructors,com/monotonnoe/oneglass/engine/LockBottom.java:317
+com.monotonnoe.oneglass,android.app.Instrumentation,callApplicationOnCreate,hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:95
+com.monotonnoe.oneglass,?,semGetBadgedIconForIconTray,hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:148
+com.monotonnoe.oneglass,android.app.ApplicationPackageManager?,(Method obj),hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:203
+com.monotonnoe.oneglass,android.app.ApplicationPackageManager?,(Method obj),hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:238
+com.monotonnoe.oneglass,android.view.View,setBackgroundDrawable,hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:259
+com.monotonnoe.oneglass,android.app.WallpaperManager,setWallpaperOffsets,hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:277
+com.monotonnoe.oneglass,com.honeyspace.transition.anim.WallpaperAnimator?,setWallpaperScale,hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:301
+com.monotonnoe.oneglass,com.honeyspace.transition.anim.WallpaperAnimator?,destroyWallpaperSurface,hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:307
+com.monotonnoe.oneglass,com.honeyspace.ui.common.iconview.FolderIconViewImpl?,onDraw,hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:335
+com.monotonnoe.oneglass,com.honeyspace.ui.common.iconview.FolderIconViewImpl?,onDraw,hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:337
+com.monotonnoe.oneglass,com.honeyspace.ui.common.iconview.FolderIconViewImpl?,onDraw,hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:340
+com.monotonnoe.oneglass,com.honeyspace.ui.common.iconview.FolderIconViewImpl?,onDraw,hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:341
+com.monotonnoe.oneglass,com.honeyspace.ui.common.iconview.FolderIconViewImpl?,setCompoundDrawable,hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:362
+com.monotonnoe.oneglass,android.widget.TextView,(Method obj),hookAllMethods,com/monotonnoe/oneglass/engine/Entry.java:408
+com.monotonnoe.oneglass,android.app.Instrumentation,callApplicationOnCreate,hookAllMethods,com/monotonnoe/oneglass/engine/LockScreenDiag.java:59
+com.monotonnoe.oneglass,android.view.WindowManagerGlobal,addView,hookAllMethods,com/monotonnoe/oneglass/engine/LockScreenDiag.java:66
+com.monotonnoe.oneglass,com.android.systemui.navigationbar.gestural.NavigationHintHandle?,<init>,hookAllConstructors,com/monotonnoe/oneglass/engine/NavHandle.java:34
+com.monotonnoe.oneglass,android.app.Instrumentation,callApplicationOnCreate,hookAllMethods,com/monotonnoe/oneglass/engine/HomeStatusBar.java:62
+com.monotonnoe.oneglass,com.android.systemui.statusbar.window.StatusBarWindowControllerImpl?,onFinishInflate,hookAllMethods,com/monotonnoe/oneglass/engine/HomeStatusBar.java:68
+com.monotonnoe.oneglass,com.android.systemui.statusbar.window.StatusBarWindowControllerImpl?,apply,hookAllMethods,com/monotonnoe/oneglass/engine/HomeStatusBar.java:74
+com.monotonnoe.oneglass,android.view.WindowManagerGlobal,updateViewLayout,hookAllMethods,com/monotonnoe/oneglass/engine/HomeStatusBar.java:89
+com.monotonnoe.oneglass,android.app.Activity,onResume,hookAllMethods,com/monotonnoe/oneglass/engine/HomeLink.java:37
+com.monotonnoe.oneglass,android.app.Activity,onPause,hookAllMethods,com/monotonnoe/oneglass/engine/HomeLink.java:43
+com.monotonnoe.oneglass,?,(Method obj),hook,com/monotonnoe/oneglass/engine/DockLayout.java:153
+com.monotonnoe.oneglass,?,(Method obj),hook,com/monotonnoe/oneglass/engine/DockLayout.java:261
+com.monotonnoe.oneglass,?,onDraw,hookAllMethods,com/monotonnoe/oneglass/engine/DockLayout.java:272
+com.monotonnoe.oneglass,?,(Method obj),hookAllMethods,com/monotonnoe/oneglass/engine/DockLayout.java:364
+com.monotonnoe.oneglass,com.honeyspace.ui.common.iconview.renderer.NumberBadgeRenderer,getThemeDrawable,hookAllMethods,com/monotonnoe/oneglass/engine/BadgeColors.java:29
+com.monotonnoe.oneglass,com.honeyspace.ui.common.iconview.renderer.NumberBadgeRenderer?,updateBadgePainter,hookAllMethods,com/monotonnoe/oneglass/engine/BadgeColors.java:58
+com.monotonnoe.oneglass,?,loadDrawable,hookAllMethods,com/monotonnoe/oneglass/engine/BadgeColors.java:118
+com.monotonnoe.oneglass,?,onDraw,hookAllMethods,com/monotonnoe/oneglass/engine/LockButtons.java:140
+com.monotonnoe.oneglass,?,onLayout,hookAllMethods,com/monotonnoe/oneglass/engine/LockButtons.java:155
+com.monotonnoe.oneglass,?,updateBgBlur,hookAllMethods,com/monotonnoe/oneglass/engine/LockButtons.java:160
+com.monotonnoe.oneglass,?,(Method obj),hookAllMethods,com/monotonnoe/oneglass/engine/LockButtons.java:171
+com.monotonnoe.oneglass,?,computeScroll,hookAllMethods,com/monotonnoe/oneglass/engine/PagerScroll.java:49

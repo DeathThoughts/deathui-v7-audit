@@ -1,0 +1,7 @@
+module,class,method,api,location
+dev.flexy.fullscreenplayer,com.android.systemui.shade.NotificationShadeWindowView?,onAttachedToWindow,Refl.hookAll,dev/flexy/fullscreenplayer/PlayerBackdrop.java:104
+dev.flexy.fullscreenplayer,?,(Method obj),hookAll,dev/flexy/fullscreenplayer/Refl.java:157
+dev.flexy.fullscreenplayer,?,(Method obj),XposedBridge.hookMethod,dev/flexy/fullscreenplayer/Refl.java:164
+dev.flexy.fullscreenplayer,?,(Method obj),hookAll,dev/flexy/fullscreenplayer/Refl.java:174
+dev.flexy.fullscreenplayer,?,(Method obj),hookAll,dev/flexy/fullscreenplayer/Refl.java:179
+dev.flexy.fullscreenplayer,?,<init>,hookAllConstructors,dev/flexy/fullscreenplayer/Refl.java:187

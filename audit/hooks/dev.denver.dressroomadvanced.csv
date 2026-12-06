@@ -1,0 +1,228 @@
+module,class,method,api,location
+dev.denver.dressroomadvanced,com.android.internal.graphics.drawable.BackgroundBlurDrawable?,getState?,.hook,dev/denver/dressroomadvanced/DozeBlurRegions.java:137
+dev.denver.dressroomadvanced,com.android.internal.graphics.drawable.BackgroundBlurDrawable?,getState?,.hook,dev/denver/dressroomadvanced/DozeBlurRegions.java:144
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.WidgetObserverManager?,(Method obj),.hook,dev/denver/dressroomadvanced/MediaWidgetFade.java:151
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.WidgetObserverManager?,(Method obj),.hook,dev/denver/dressroomadvanced/MediaWidgetFade.java:158
+dev.denver.dressroomadvanced,?,dispatchDraw?,.hook,dev/denver/dressroomadvanced/ClockBlurSync.java:26
+dev.denver.dressroomadvanced,com.samsung.android.uniform.widget.ClockNonePaddingTextView?,getTextPath?,.hook,dev/denver/dressroomadvanced/GlyphDrawReuse.java:67
+dev.denver.dressroomadvanced,com.samsung.android.uniform.widget.ClockNonePaddingTextView?,getTextPath?,.hook,dev/denver/dressroomadvanced/GlyphDrawReuse.java:75
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/RuntimeClockData.java:154
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/RuntimeClockData.java:161
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/RuntimeClockData.java:169
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.module.ModuleInfo?,updateWidgetBackground?,.hook,dev/denver/dressroomadvanced/EditorWidgetBlur.java:90
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.module.ModuleInfo?,updateWidgetBackground?,.hook,dev/denver/dressroomadvanced/EditorWidgetBlur.java:101
+dev.denver.dressroomadvanced,com.samsung.android.app.sdk.deepsky.objectcapture.base.ObjectResult?,(Method obj),.hook,dev/denver/dressroomadvanced/ObjectCaptureLifecycle.java:68
+dev.denver.dressroomadvanced,com.samsung.android.app.sdk.deepsky.objectcapture.base.ObjectResult?,(Method obj),.hook,dev/denver/dressroomadvanced/ObjectCaptureLifecycle.java:75
+dev.denver.dressroomadvanced,com.samsung.android.app.sdk.deepsky.objectcapture.base.ObjectResult?,(Method obj),.hook,dev/denver/dressroomadvanced/ObjectCaptureLifecycle.java:82
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.pages.clock.blur.ClockBlurController?,setDozing?,.hook,dev/denver/dressroomadvanced/ClockBlurMotion.java:313
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.pages.clock.blur.ClockBlurController?,setDozing?,.hook,dev/denver/dressroomadvanced/ClockBlurMotion.java:320
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.pages.clock.blur.ClockBlurController?,setDozing?,.hook,dev/denver/dressroomadvanced/ClockBlurMotion.java:327
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.pages.clock.blur.ClockBlurController?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurMotion.java:335
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurMotion.java:728
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurMotion.java:752
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurMotion.java:759
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurMotion.java:767
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurMotion.java:774
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/StretchSuggestions.java:50
+dev.denver.dressroomadvanced,com.samsung.android.uniform.widget.ClockNonePaddingTextView?,onDraw?,.hook,dev/denver/dressroomadvanced/MediaClockContrast.java:255
+dev.denver.dressroomadvanced,com.samsung.android.uniform.widget.ClockNonePaddingTextView?,onDraw?,.hook,dev/denver/dressroomadvanced/MediaClockContrast.java:267
+dev.denver.dressroomadvanced,com.samsung.android.uniform.widget.ClockNonePaddingTextView?,getCurrentTextColor?,.hook,dev/denver/dressroomadvanced/MediaClockContrast.java:274
+dev.denver.dressroomadvanced,com.samsung.android.uniform.widget.ClockNonePaddingTextView?,setTextColor?,.hook,dev/denver/dressroomadvanced/MediaClockContrast.java:284
+dev.denver.dressroomadvanced,com.samsung.android.uniform.widget.ClockNonePaddingTextView?,setColorFilter?,.hook,dev/denver/dressroomadvanced/MediaClockContrast.java:292
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/AodStretchExtras.java:43
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.manager.KeyguardClockPositionManager?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockStyleWidgetPosition.java:154
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.manager.KeyguardClockPositionManager?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockStyleWidgetPosition.java:161
+dev.denver.dressroomadvanced,?,onLayout?,.hook,dev/denver/dressroomadvanced/NowBarStackRepair.java:55
+dev.denver.dressroomadvanced,?,onLayout?,.hook,dev/denver/dressroomadvanced/NowBarStackRepair.java:62
+dev.denver.dressroomadvanced,?,onLayout?,.hook,dev/denver/dressroomadvanced/NowBarStackRepair.java:69
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.WidgetBlurTypeKt?,(Method obj),.hook,dev/denver/dressroomadvanced/AodWidgetAppearance.java:176
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/BlurEffects.java:44
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/BlurEffects.java:54
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/BlurEffects.java:62
+dev.denver.dressroomadvanced,android.view.SemBlurInfo$Builder,setRadius,.hook,dev/denver/dressroomadvanced/BlurEffects.java:70
+dev.denver.dressroomadvanced,android.view.SemBlurInfo$Builder?,semSetBlurInfo?,.hook,dev/denver/dressroomadvanced/NowBarGlass.java:278
+dev.denver.dressroomadvanced,android.view.SemBlurInfo$Builder?,semSetBlurInfo?,.hook,dev/denver/dressroomadvanced/NowBarGlass.java:285
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/NowBarGlass.java:374
+dev.denver.dressroomadvanced,?,getBlurContainer?,.hook,dev/denver/dressroomadvanced/NowBarGlass.java:436
+dev.denver.dressroomadvanced,?,setAlpha?,.hook,dev/denver/dressroomadvanced/MediaBlurHost.java:32
+dev.denver.dressroomadvanced,android.view.View,setRenderEffect,.hook,dev/denver/dressroomadvanced/ShadowEffects.java:94
+dev.denver.dressroomadvanced,?,dispatchTouchEvent?,.hook,dev/denver/dressroomadvanced/MediaInteraction.java:51
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.utils.NowBarCardStackView?,(Method obj),.hook,dev/denver/dressroomadvanced/MediaInteraction.java:115
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.FaceWidgetViewModel?,dispatchTouchEvent?,.hook,dev/denver/dressroomadvanced/MediaInteraction.java:123
+dev.denver.dressroomadvanced,android.view.ViewGroup,dispatchDraw,.hook,dev/denver/dressroomadvanced/DepthEffects.java:179
+dev.denver.dressroomadvanced,android.view.View,draw,.hook,dev/denver/dressroomadvanced/DepthEffects.java:184
+dev.denver.dressroomadvanced,android.widget.TextView,onDraw,.hook,dev/denver/dressroomadvanced/DepthEffects.java:189
+dev.denver.dressroomadvanced,com.samsung.android.app.dressroom.presentation.preview.widget.CropImageView?,onDraw?,.hook,dev/denver/dressroomadvanced/DepthEffects.java:977
+dev.denver.dressroomadvanced,com.samsung.android.app.dressroom.editorcomponent.component.wallpaper.image.effects.weather.WeatherSurfaceView?,surfaceChanged?,.hook,dev/denver/dressroomadvanced/DepthEffects.java:989
+dev.denver.dressroomadvanced,com.samsung.android.app.dressroom.editorcomponent.component.wallpaper.image.effects.weather.WeatherSurfaceView?,surfaceChanged?,.hook,dev/denver/dressroomadvanced/DepthEffects.java:998
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/OneUi85FullscreenArt.java:62
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/OneUi85FullscreenArt.java:69
+dev.denver.dressroomadvanced,com.android.systemui.power.view.ChargerNowBarView?,switchAnimationResources?,.hook,dev/denver/dressroomadvanced/NowBarExtras.java:98
+dev.denver.dressroomadvanced,com.android.systemui.power.view.ChargerNowBarView?,switchAnimationResources?,.hook,dev/denver/dressroomadvanced/NowBarExtras.java:106
+dev.denver.dressroomadvanced,com.android.systemui.power.view.ChargerNowBarView?,switchAnimationResources?,.hook,dev/denver/dressroomadvanced/NowBarExtras.java:114
+dev.denver.dressroomadvanced,com.android.systemui.power.view.ChargerNowBarView?,(Method obj),.hook,dev/denver/dressroomadvanced/NowBarExtras.java:122
+dev.denver.dressroomadvanced,com.android.systemui.power.view.ChargerNowBarView?,(Method obj),.hook,dev/denver/dressroomadvanced/NowBarExtras.java:131
+dev.denver.dressroomadvanced,com.android.systemui.plugins.keyguardstatusview.PluginNotificationController?,(Method obj),.hook,dev/denver/dressroomadvanced/NowBarExtras.java:332
+dev.denver.dressroomadvanced,com.android.systemui.plugins.keyguardstatusview.PluginNotificationController?,(Method obj),.hook,dev/denver/dressroomadvanced/NowBarExtras.java:340
+dev.denver.dressroomadvanced,com.android.systemui.plugins.keyguardstatusview.PluginNotificationController?,(Method obj),.hook,dev/denver/dressroomadvanced/NowBarExtras.java:348
+dev.denver.dressroomadvanced,com.android.systemui.plugins.keyguardstatusview.PluginNotificationController?,(Method obj),.hook,dev/denver/dressroomadvanced/NowBarExtras.java:356
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurDelays.java:49
+dev.denver.dressroomadvanced,com.android.systemui.shade.NotificationShadeWindowView,onAttachedToWindow,.hook,dev/denver/dressroomadvanced/MediaFullscreenExtras.java:172
+dev.denver.dressroomadvanced,?,<init>?,.hook,dev/denver/dressroomadvanced/MediaFullscreenExtras.java:1185
+dev.denver.dressroomadvanced,com.samsung.android.uniform.nowbar.MediaMaskingFrameLayout?,start?,.hook,dev/denver/dressroomadvanced/MediaFullscreenExtras.java:1273
+dev.denver.dressroomadvanced,com.samsung.android.uniform.nowbar.MediaMaskingFrameLayout?,start?,.hook,dev/denver/dressroomadvanced/MediaFullscreenExtras.java:1280
+dev.denver.dressroomadvanced,com.samsung.android.uniform.nowbar.MediaMaskingFrameLayout?,start?,.hook,dev/denver/dressroomadvanced/MediaFullscreenExtras.java:1287
+dev.denver.dressroomadvanced,com.samsung.android.uniform.nowbar.MediaMaskingFrameLayout?,start?,.hook,dev/denver/dressroomadvanced/MediaFullscreenExtras.java:1294
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.pages.music.FaceWidgetMusicPage?,(Method obj),.hook,dev/denver/dressroomadvanced/MediaFullscreenExtras.java:1423
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.pages.music.FaceWidgetMusicPage?,(Method obj),.hook,dev/denver/dressroomadvanced/MediaFullscreenExtras.java:1430
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.pages.music.FaceWidgetMusicPage?,(Method obj),.hook,dev/denver/dressroomadvanced/MediaFullscreenExtras.java:1437
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.pages.music.FaceWidgetMusicPage?,(Method obj),.hook,dev/denver/dressroomadvanced/MediaFullscreenExtras.java:1444
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.pages.music.FaceWidgetMusicPage?,(Method obj),.hook,dev/denver/dressroomadvanced/MediaFullscreenExtras.java:1451
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.briefwidget.WidgetDisplayType?,(Method obj),.hook,dev/denver/dressroomadvanced/WidgetEngine.java:191
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.briefwidget.WidgetDisplayType?,(Method obj),.hook,dev/denver/dressroomadvanced/WidgetEngine.java:199
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/WidgetEngine.java:263
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/WidgetEngine.java:274
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.KeyguardComplicationViewModel?,updateGridLayout?,.hook,dev/denver/dressroomadvanced/WidgetEngine.java:293
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.WidgetLayoutManager?,refreshGridLayout?,.hook,dev/denver/dressroomadvanced/WidgetEngine.java:302
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.WidgetLayoutManager?,onclickChangeWidgetAlign?,.hook,dev/denver/dressroomadvanced/WidgetEngine.java:312
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.ComplicationContainerManager?,onclickChangeWidgetAlign?,.hook,dev/denver/dressroomadvanced/WidgetEngine.java:332
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/WidgetEngine.java:479
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/WidgetEngine.java:486
+dev.denver.dressroomadvanced,com.android.systemui.wallpaper.engines.WallpaperAnimator?,onDestroy?,.hook,dev/denver/dressroomadvanced/BuiltInWallpaperMotion.java:101
+dev.denver.dressroomadvanced,com.android.systemui.wallpaper.engines.WallpaperAnimator?,onDestroy?,.hook,dev/denver/dressroomadvanced/BuiltInWallpaperMotion.java:118
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/BuiltInWallpaperMotion.java:149
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:697
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:706
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:715
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:724
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.briefwidget.WidgetAlignType?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:737
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.briefwidget.WidgetAlignType?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:747
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetData?,setEditableAlign?,.hook,dev/denver/dressroomadvanced/EditorWidgets.java:757
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetData?,setEditableAlign?,.hook,dev/denver/dressroomadvanced/EditorWidgets.java:766
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetData?,setEditableAlign?,.hook,dev/denver/dressroomadvanced/EditorWidgets.java:775
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetData?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:784
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetData?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:964
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetData?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:972
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetData?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:980
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetData?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:988
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetData?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:996
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetData?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1004
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1174
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1182
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1191
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1200
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1209
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1300
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1308
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1405
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetAssistData?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1428
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetAssistData?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1437
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetAssistData?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1446
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.widget.WidgetAssistData?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1455
+dev.denver.dressroomadvanced,androidx.databinding.ViewDataBinding?,getBinding?,.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1555
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1724
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.system.DeviceType?,isTablet?,.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1800
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.system.DeviceType?,isTablet?,.hook,dev/denver/dressroomadvanced/EditorWidgets.java:1809
+dev.denver.dressroomadvanced,com.android.systemui.statusbar.notification.row.ExpandableNotificationRow?,isColorized?,.hook,dev/denver/dressroomadvanced/NotificationBlurOptions.java:109
+dev.denver.dressroomadvanced,com.android.systemui.statusbar.notification.row.ExpandableNotificationRow?,isColorized?,.hook,dev/denver/dressroomadvanced/NotificationBlurOptions.java:116
+dev.denver.dressroomadvanced,com.android.systemui.statusbar.notification.row.ExpandableNotificationRow?,isColorized?,.hook,dev/denver/dressroomadvanced/NotificationBlurOptions.java:123
+dev.denver.dressroomadvanced,android.view.SemBlurInfo?,semSetBlurInfo?,.hook,dev/denver/dressroomadvanced/WidgetDepthBlur.java:122
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.appwidget.SharedWidgetInfo?,(Method obj),.hook,dev/denver/dressroomadvanced/WidgetBackgroundOptions.java:52
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.appwidget.SharedWidgetInfo?,(Method obj),.hook,dev/denver/dressroomadvanced/WidgetBackgroundOptions.java:59
+dev.denver.dressroomadvanced,android.view.SemBlurInfo?,semSetBlurInfo?,.hook,dev/denver/dressroomadvanced/MediaWallpaperBlur.java:62
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/GlyphFontCache.java:215
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/GlyphFontCache.java:222
+dev.denver.dressroomadvanced,?,setDateVisibility?,.hook,dev/denver/dressroomadvanced/DateEffects.java:41
+dev.denver.dressroomadvanced,?,setShowWeatherInformation?,.hook,dev/denver/dressroomadvanced/DateEffects.java:50
+dev.denver.dressroomadvanced,?,setShowWeatherInformation?,.hook,dev/denver/dressroomadvanced/DateEffects.java:59
+dev.denver.dressroomadvanced,?,forceRefresh?,.hook,dev/denver/dressroomadvanced/DateEffects.java:109
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurRetries.java:34
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurRetries.java:41
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurRetries.java:48
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurRetries.java:55
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurRetries.java:65
+dev.denver.dressroomadvanced,?,setBlurEffectEnabled,.hook,dev/denver/dressroomadvanced/ClockBlurRetries.java:73
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/DepthBlurHooks.java:71
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/DepthBlurHooks.java:76
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/DepthBlurHooks.java:81
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/DepthBlurHooks.java:86
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/DepthBlurHooks.java:96
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurContinuity.java:59
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/ClockBlurContinuity.java:68
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/WallpaperMotionPublisher.java:129
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/WallpaperMotionPublisher.java:136
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/WallpaperMotionPublisher.java:143
+dev.denver.dressroomadvanced,dev.denver.dressroomadvanced.MOTION_CHANNEL?,draw?,.hook,dev/denver/dressroomadvanced/WallpaperMotionPublisher.java:264
+dev.denver.dressroomadvanced,com.samsung.android.app.clockpack.profile.entity.LockProfileV3?,(Method obj),.hook,dev/denver/dressroomadvanced/OneUi9FoldProfiles.java:443
+dev.denver.dressroomadvanced,com.samsung.android.app.clockpack.profile.entity.LockProfileV3?,(Method obj),.hook,dev/denver/dressroomadvanced/OneUi9FoldProfiles.java:455
+dev.denver.dressroomadvanced,com.samsung.android.app.clockpack.profile.entity.LockProfileV3?,(Method obj),.hook,dev/denver/dressroomadvanced/OneUi9FoldProfiles.java:462
+dev.denver.dressroomadvanced,com.samsung.android.app.clockpack.profile.entity.LockProfileV3?,(Method obj),.hook,dev/denver/dressroomadvanced/OneUi9FoldProfiles.java:470
+dev.denver.dressroomadvanced,com.samsung.android.app.clockpack.profile.entity.LockProfileV3?,(Method obj),.hook,dev/denver/dressroomadvanced/OneUi9FoldProfiles.java:478
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/VariableFonts.java:117
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/VariableFonts.java:126
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/VariableFonts.java:227
+dev.denver.dressroomadvanced,?,draw?,.hook,dev/denver/dressroomadvanced/EditorBlurCapture.java:34
+dev.denver.dressroomadvanced,?,draw?,.hook,dev/denver/dressroomadvanced/EditorBlurCapture.java:41
+dev.denver.dressroomadvanced,com.android.systemui.plugins.keyguardstatusview.PluginKeyguardStatusViewAlphaChangeListener?,registerListener?,.hook,dev/denver/dressroomadvanced/UnlockBlur.java:130
+dev.denver.dressroomadvanced,com.android.systemui.plugins.keyguardstatusview.PluginKeyguardStatusViewAlphaChangeListener?,updateAlpha?,.hook,dev/denver/dressroomadvanced/UnlockBlur.java:138
+dev.denver.dressroomadvanced,com.android.systemui.keyguard.animator.ActionMoveHandler?,handleMotionEvent?,.hook,dev/denver/dressroomadvanced/UnlockBlur.java:146
+dev.denver.dressroomadvanced,com.android.systemui.keyguard.animator.KeyguardTouchAnimator?,onTouchEvent?,.hook,dev/denver/dressroomadvanced/UnlockBlur.java:154
+dev.denver.dressroomadvanced,com.android.systemui.keyguard.animator.KeyguardTouchAnimator?,setAlpha?,.hook,dev/denver/dressroomadvanced/UnlockBlur.java:162
+dev.denver.dressroomadvanced,com.android.internal.graphics.drawable.BackgroundBlurDrawable?,setAlpha?,.hook,dev/denver/dressroomadvanced/UnlockBlur.java:170
+dev.denver.dressroomadvanced,?,onKeyguardStatusViewAlphaChanged?,.hook,dev/denver/dressroomadvanced/UnlockBlur.java:335
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.ComplicationWidgetHostViewContainer?,setCoverWidgetBlurState?,.hook,dev/denver/dressroomadvanced/UnlockBlur.java:573
+dev.denver.dressroomadvanced,android.app.ActivityThread?,currentApplication?,.hook,dev/denver/dressroomadvanced/NowBriefFill.java:67
+dev.denver.dressroomadvanced,com.samsung.android.genui.kit.nodes.StyleBox?,(Method obj),.hook,dev/denver/dressroomadvanced/NowBriefFill.java:118
+dev.denver.dressroomadvanced,?,onLayout?,.hook,dev/denver/dressroomadvanced/NowBarStackLayers.java:86
+dev.denver.dressroomadvanced,?,onLayout?,.hook,dev/denver/dressroomadvanced/NowBarStackLayers.java:95
+dev.denver.dressroomadvanced,?,onLayout?,.hook,dev/denver/dressroomadvanced/NowBarStackLayers.java:102
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/NowBarStackLayers.java:117
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/NowBarStackLayers.java:128
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/NowBarStackLayers.java:138
+dev.denver.dressroomadvanced,?,onTouchEvent?,.hook,dev/denver/dressroomadvanced/NowBarStackLayers.java:146
+dev.denver.dressroomadvanced,?,drawChild?,.hook,dev/denver/dressroomadvanced/NowBarStackLayers.java:154
+dev.denver.dressroomadvanced,?,onConfigurationChanged?,.hook,dev/denver/dressroomadvanced/NowBarStackLayers.java:166
+dev.denver.dressroomadvanced,?,setAlpha?,.hook,dev/denver/dressroomadvanced/NowBarStackLayers.java:185
+dev.denver.dressroomadvanced,?,onDetachedFromWindow?,.hook,dev/denver/dressroomadvanced/NowBarStackLayers.java:194
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/OneUi85MediaHooks.java:28
+dev.denver.dressroomadvanced,ClassLoader,loadClass,.hook,dev/denver/dressroomadvanced/RuntimeClockHooks.java:161
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.ClockFontData?,(Method obj),.hook,dev/denver/dressroomadvanced/RuntimeClockHooks.java:263
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.ClockFontData?,setFontType?,.hook,dev/denver/dressroomadvanced/RuntimeClockHooks.java:269
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.ClockFontData?,isStretchable?,.hook,dev/denver/dressroomadvanced/RuntimeClockHooks.java:276
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.ClockFontData?,onAttachedToWindow,.hook,dev/denver/dressroomadvanced/RuntimeClockHooks.java:282
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.ShadowStyle,setShadowStyle,.hook,dev/denver/dressroomadvanced/RuntimeClockHooks.java:287
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.ShadowStyle?,setDozing,.hook,dev/denver/dressroomadvanced/RuntimeClockHooks.java:292
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.ShadowStyle?,setMediaExpanded?,.hook,dev/denver/dressroomadvanced/RuntimeClockHooks.java:316
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.pages.clock.FaceWidgetClockPage?,setMediaExpanded?,.hook,dev/denver/dressroomadvanced/RuntimeClockHooks.java:336
+dev.denver.dressroomadvanced,?,(Method obj),hook,dev/denver/dressroomadvanced/DressroomModule.java:561
+dev.denver.dressroomadvanced,com.samsung.android.app.dressroom.presentation.preview.activity.EditMainActivity?,onConfigurationChanged?,hook,dev/denver/dressroomadvanced/DressroomModule.java:569
+dev.denver.dressroomadvanced,android.app.Activity,onCreate,hook,dev/denver/dressroomadvanced/DressroomModule.java:575
+dev.denver.dressroomadvanced,com.samsung.android.app.dressroom.presentation.preview.activity.EditMainActivity?,onDestroy?,hook,dev/denver/dressroomadvanced/DressroomModule.java:581
+dev.denver.dressroomadvanced,com.samsung.android.app.dressroom.presentation.preview.activity.EditMainActivity?,(Method obj),hook,dev/denver/dressroomadvanced/DressroomModule.java:672
+dev.denver.dressroomadvanced,com.samsung.android.app.dressroom.presentation.preview.activity.EditMainActivity?,(Method obj),hook,dev/denver/dressroomadvanced/DressroomModule.java:678
+dev.denver.dressroomadvanced,?,(Method obj),hook,dev/denver/dressroomadvanced/DressroomModule.java:913
+dev.denver.dressroomadvanced,?,(Method obj),hook,dev/denver/dressroomadvanced/DressroomModule.java:920
+dev.denver.dressroomadvanced,?,(Method obj),hook,dev/denver/dressroomadvanced/DressroomModule.java:927
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.ClockFontData?,(Method obj),hook,dev/denver/dressroomadvanced/DressroomModule.java:1205
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.ClockFontData?,setFontType?,hook,dev/denver/dressroomadvanced/DressroomModule.java:1211
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.ClockFontData?,setFontType?,hook,dev/denver/dressroomadvanced/DressroomModule.java:1217
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.ClockFontData?,isStretchable,hook,dev/denver/dressroomadvanced/DressroomModule.java:1223
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.ClockFontData?,onAttachedToWindow,hook,dev/denver/dressroomadvanced/DressroomModule.java:1229
+dev.denver.dressroomadvanced,?,(Method obj),hook,dev/denver/dressroomadvanced/DressroomModule.java:1791
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.clock.ClockStretchData?,setFontHeight,hook,dev/denver/dressroomadvanced/DressroomModule.java:1852
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.clock.ClockStretchData?,setFontHeightRects,hook,dev/denver/dressroomadvanced/DressroomModule.java:1857
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.clock.ClockStretchData?,setFontHeightRects?,hook,dev/denver/dressroomadvanced/DressroomModule.java:1864
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.clock.ClockTypeData?,setFontHeightRects?,hook,dev/denver/dressroomadvanced/DressroomModule.java:1874
+dev.denver.dressroomadvanced,com.samsung.android.lockscreen.editor.item.domain.entity.item.clock.ClockData?,(Method obj),hook,dev/denver/dressroomadvanced/DressroomModule.java:1934
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.extension.ClockBlurExtension?,m,hook,dev/denver/dressroomadvanced/DressroomModule.java:1943
+dev.denver.dressroomadvanced,com.samsung.android.clockpack.plugins.clock.extension.ClockBlurExtension?,o,hook,dev/denver/dressroomadvanced/DressroomModule.java:1948
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.ComplicationGridUIController?,(Method obj),.hook,dev/denver/dressroomadvanced/RuntimeWidgetHooks.java:117
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.ComplicationGridUIController?,(Method obj),.hook,dev/denver/dressroomadvanced/RuntimeWidgetHooks.java:126
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.utils.KeyguardClockProvider?,(Method obj),.hook,dev/denver/dressroomadvanced/RuntimeWidgetHooks.java:140
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.ComplicationWidgetPluginController?,(Method obj),.hook,dev/denver/dressroomadvanced/RuntimeWidgetHooks.java:230
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.ComplicationWidgetPluginController?,(Method obj),.hook,dev/denver/dressroomadvanced/RuntimeWidgetHooks.java:244
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.ComplicationWidgetPluginController?,release?,.hook,dev/denver/dressroomadvanced/RuntimeWidgetHooks.java:257
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.utils.KeyguardClockProvider?,release?,.hook,dev/denver/dressroomadvanced/RuntimeWidgetHooks.java:271
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.KeyguardComplicationWidgetContainer?,(Method obj),.hook,dev/denver/dressroomadvanced/RuntimeWidgetHooks.java:289
+dev.denver.dressroomadvanced,com.samsung.android.app.facewidget.complication.ComplicationManager?,(Method obj),.hook,dev/denver/dressroomadvanced/RuntimeWidgetHooks.java:307
+dev.denver.dressroomadvanced,?,(Method obj),.hook,dev/denver/dressroomadvanced/RuntimeWidgetHooks.java:412

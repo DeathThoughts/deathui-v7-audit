@@ -1,0 +1,8 @@
+module,class,method,api,location
+com.varuns2002.disable_flag_secure,android.view.Window,setFlags,findAndHookMethod,com/varuns2002/disable_flag_secure/DisableFlagSecure.java:34
+com.varuns2002.disable_flag_secure,android.view.SurfaceView,setSecure,findAndHookMethod,com/varuns2002/disable_flag_secure/DisableFlagSecure.java:35
+com.varuns2002.disable_flag_secure,com.android.server.wm.WindowState,isSecureLocked,findAndHookMethod,com/varuns2002/disable_flag_secure/DisableFlagSecure.java:47
+com.varuns2002.disable_flag_secure,com.android.server.wm.WindowManagerService,isSecureLocked,findAndHookMethod,com/varuns2002/disable_flag_secure/DisableFlagSecure.java:59
+com.varuns2002.disable_flag_secure,android.view.WindowManagerGlobal,addView,findAndHookMethod,com/varuns2002/disable_flag_secure/DisableFlagSecure.java:62
+com.varuns2002.disable_flag_secure,android.view.WindowManagerGlobal,addView,findAndHookMethod,com/varuns2002/disable_flag_secure/DisableFlagSecure.java:70
+com.varuns2002.disable_flag_secure,android.view.WindowManagerGlobal,updateViewLayout,findAndHookMethod,com/varuns2002/disable_flag_secure/DisableFlagSecure.java:78

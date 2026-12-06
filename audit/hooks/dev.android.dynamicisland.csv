@@ -1,0 +1,78 @@
+module,class,method,api,location
+dev.android.dynamicisland,?,(Method obj),XposedBridge.hookMethod,dev/android/dynamicisland/xposed/Refl.java:267
+dev.android.dynamicisland,?,(Method obj),hookAll,dev/android/dynamicisland/xposed/Refl.java:283
+dev.android.dynamicisland,?,(Method obj),XposedBridge.hookMethod,dev/android/dynamicisland/xposed/Refl.java:301
+dev.android.dynamicisland,?,(Method obj),hookAll,dev/android/dynamicisland/xposed/Refl.java:313
+dev.android.dynamicisland,?,<init>,hookAllConstructors,dev/android/dynamicisland/xposed/Refl.java:334
+dev.android.dynamicisland,com.nowbar.ongoing.DELETE_INTENT?,filterNotifs,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/HideDuplicated.java:70
+dev.android.dynamicisland,com.nowbar.ongoing.DELETE_INTENT?,applyFilters,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/HideDuplicated.java:76
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.ActivatableNotificationView?,initBackground,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/MediaRowBackground.java:32
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.ActivatableNotificationView?,applyGradientBackground,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/MediaRowBackground.java:38
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.ActivatableNotificationView?,isMediaNotification,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/MediaRowBackground.java:44
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.ActivatableNotificationView?,isBlurBackground,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/MediaRowBackground.java:50
+dev.android.dynamicisland,android.app.Notification,isColorized,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/MediaRowBackground.java:51
+dev.android.dynamicisland,com.android.systemui.statusbar.pipeline.shared.domain.interactor.SamsungHomeStatusBarInteractor$shouldHideStatusBarForChargingVI$2?,invoke,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ChargingAnimation.java:33
+dev.android.dynamicisland,com.android.systemui.statusbar.pipeline.shared.domain.interactor.SamsungHomeStatusBarInteractor$shouldHideStatusBarForChargingVI$2?,onStatusEvent,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ChargingAnimation.java:39
+dev.android.dynamicisland,com.android.systemui.edgelighting.EdgeLightingService?,onCreate,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/BriefPopupBridge.java:40
+dev.android.dynamicisland,com.android.systemui.edgelighting.EdgeLightingService?,onDestroy,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/BriefPopupBridge.java:46
+dev.android.dynamicisland,com.android.systemui.edgelighting.EdgeLightingService?,(Method obj),Refl.hookAll,dev/android/dynamicisland/xposed/hooks/BriefPopupBridge.java:52
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.ActivatableNotificationView?,(Method obj),Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeCardTheme.java:45
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.ActivatableNotificationView?,getColorCurvePreset,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeCardTheme.java:57
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.ActivatableNotificationView?,setCustomBackground,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeCardTheme.java:63
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.ActivatableNotificationView?,setTint,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeCardTheme.java:69
+dev.android.dynamicisland,?,onMeasure,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ContentMeasureHooks.java:82
+dev.android.dynamicisland,android.view.ViewTreeObserver,dispatchOnGlobalLayout,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeLayoutCallbacks.java:41
+dev.android.dynamicisland,android.view.ViewTreeObserver,removeOnGlobalLayoutListener,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeLayoutCallbacks.java:52
+dev.android.dynamicisland,?,(Method obj),hook,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:259
+dev.android.dynamicisland,android.app.Instrumentation,callApplicationOnCreate,hookAllMethods,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:284
+dev.android.dynamicisland,android.os.SystemProperties?,onViewAttached,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:358
+dev.android.dynamicisland,android.os.SystemProperties?,onViewDetached,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:364
+dev.android.dynamicisland,?,adjustVisibility,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:399
+dev.android.dynamicisland,?,updateParentViewVisibility,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:405
+dev.android.dynamicisland,?,isChipExpandCondition,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:406
+dev.android.dynamicisland,?,(Method obj),Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:415
+dev.android.dynamicisland,?,animateChipShow,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:422
+dev.android.dynamicisland,?,sendChipInfoForAppExitAnimation,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:423
+dev.android.dynamicisland,?,shouldVisible,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:432
+dev.android.dynamicisland,?,(Method obj),Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:441
+dev.android.dynamicisland,?,(Method obj),Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:446
+dev.android.dynamicisland,?,updateParentViewVisibility,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:453
+dev.android.dynamicisland,?,animateShow,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:512
+dev.android.dynamicisland,?,(Method obj),Refl.hookAll,dev/android/dynamicisland/xposed/hooks/SystemUiHooks.java:530
+dev.android.dynamicisland,com.android.systemui.statusbar.phone.BiometricUnlockController?,dispatchStartedWakingUp,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/UnlockHooks.java:19
+dev.android.dynamicisland,com.android.systemui.statusbar.phone.BiometricUnlockController?,onFaceAuthenticated,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/UnlockHooks.java:24
+dev.android.dynamicisland,com.android.systemui.statusbar.phone.BiometricUnlockController?,onFingerprintAuthenticated,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/UnlockHooks.java:29
+dev.android.dynamicisland,com.android.systemui.statusbar.phone.BiometricUnlockController?,onBiometricAuthenticated,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/UnlockHooks.java:34
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.NotificationRowContentBinderImpl$Companion,isActionButtonLongClick,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeLiveCards.java:46
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.NotificationRowContentBinderImpl$Companion?,getMinHeight,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeLiveCards.java:48
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.wrapper.NotificationViewWrapper,needsInversion,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeLiveCards.java:55
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.NotificationRowContentBinderImpl$AsyncInflationTask,onAsyncInflationFinished,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeLiveCards.java:61
+dev.android.dynamicisland,com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsViewModel?,rankChips,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/AospChips.java:64
+dev.android.dynamicisland,com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsViewModel?,pickMostImportantChip,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/AospChips.java:65
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.interruption.EdgeLightingSuppressor?,shouldHeadsUpBecomePinned,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/HeadsUpHooks.java:59
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.interruption.EdgeLightingSuppressor?,addListener,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/HeadsUpHooks.java:65
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.interruption.EdgeLightingSuppressor?,updateNotificationInternal,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/HeadsUpHooks.java:71
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.interruption.EdgeLightingSuppressor?,setEntryPinned,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/HeadsUpHooks.java:77
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.interruption.EdgeLightingSuppressor?,isRowPinned,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/HeadsUpHooks.java:88
+dev.android.dynamicisland,?,shouldSuppress,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/HeadsUpHooks.java:95
+dev.android.dynamicisland,?,(Method obj),Refl.hookAll,dev/android/dynamicisland/xposed/hooks/HeadsUpHooks.java:105
+dev.android.dynamicisland,?,(Method obj),Refl.hookAll,dev/android/dynamicisland/xposed/hooks/HeadsUpHooks.java:110
+dev.android.dynamicisland,com.android.wm.shell.windowdecor.viewholder.AppHandleViewHolder$createStatusBarInputLayer$2?,onTouch,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/HandleInputLayer.java:24
+dev.android.dynamicisland,android.view.WindowManagerGlobal,trimMemory,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadePerf.java:49
+dev.android.dynamicisland,com.android.systemui.qs.animator.QSAnimView,nowWithDebugCallers,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadePerf.java:69
+dev.android.dynamicisland,com.android.systemui.log.QuickPanelLoggerHelper$PanelStateLogger,log,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadePerf.java:75
+dev.android.dynamicisland,android.util.Log,println_native,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadePerf.java:96
+dev.android.dynamicisland,android.view.View,semSetBlurInfo,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadePerf.java:111
+dev.android.dynamicisland,android.content.res.ResourcesImpl,loadDrawable,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadePerf.java:133
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.NotificationContentView?,onAttachedToWindow,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/StockPopupStyle.java:52
+dev.android.dynamicisland,com.android.systemui.statusbar.notification.row.NotificationContentView?,onDetachedFromWindow,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/StockPopupStyle.java:57
+dev.android.dynamicisland,com.android.systemui.qs.?,getMediaPlayerExpandHeight,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeMediaPlayer.java:53
+dev.android.dynamicisland,com.android.systemui.qs.?,bind,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeMediaPlayer.java:61
+dev.android.dynamicisland,?,(Method obj),XposedBridge.hookMethod,dev/android/dynamicisland/xposed/hooks/ShadeMediaPlayer.java:128
+dev.android.dynamicisland,?,(Method obj),XposedBridge.hookMethod,dev/android/dynamicisland/xposed/hooks/ShadeMediaPlayer.java:150
+dev.android.dynamicisland,android.view.View,setClipToOutline,Refl.hookAll,dev/android/dynamicisland/xposed/hooks/ShadeMaterialAppearance.java:52
+dev.android.dynamicisland,com.android.keyguard.KeyguardUpdateMonitor?,(Method obj),hook,dev/android/dynamicisland/xposed/hooks/WakefulnessHooks.java:45
+dev.android.dynamicisland,com.android.keyguard.KeyguardUpdateMonitor?,(Method obj),hook,dev/android/dynamicisland/xposed/hooks/WakefulnessHooks.java:46
+dev.android.dynamicisland,com.android.keyguard.KeyguardUpdateMonitor?,(Method obj),hook,dev/android/dynamicisland/xposed/hooks/WakefulnessHooks.java:51
+dev.android.dynamicisland,com.android.keyguard.KeyguardUpdateMonitor?,(Method obj),hook,dev/android/dynamicisland/xposed/hooks/WakefulnessHooks.java:74
+dev.android.dynamicisland,com.android.keyguard.KeyguardUpdateMonitor?,(Method obj),Refl.hookAll,dev/android/dynamicisland/xposed/hooks/WakefulnessHooks.java:77

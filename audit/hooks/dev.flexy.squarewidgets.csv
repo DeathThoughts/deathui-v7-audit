@@ -1,0 +1,5 @@
+module,class,method,api,location
+dev.flexy.squarewidgets,android.appwidget.AppWidgetHostView,<init>,hookAllConstructors,dev/flexy/squarewidgets/Entry.java:81
+dev.flexy.squarewidgets,?,onMeasure,hookAllMethods,dev/flexy/squarewidgets/Entry.java:147
+dev.flexy.squarewidgets,android.view.View,layout,hookAllMethods,dev/flexy/squarewidgets/Entry.java:181
+dev.flexy.squarewidgets,android.view.ViewGroup,(Method obj),hookAllMethods,dev/flexy/squarewidgets/Entry.java:253

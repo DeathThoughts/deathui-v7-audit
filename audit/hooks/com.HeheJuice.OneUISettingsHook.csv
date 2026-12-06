@@ -1,0 +1,35 @@
+module,class,method,api,location
+com.HeheJuice.OneUISettingsHook,com.samsung.android.settings.deviceinfo.batteryinfo.BatteryRegulatoryPreferenceController?,getAvailabilityStatus?,.hook,com/HeheJuice/OneUISettingsHook/ExtraBatteryInfo.java:28
+com.HeheJuice.OneUISettingsHook,android.app.ActivityThread?,(Method obj),.hook,com/HeheJuice/OneUISettingsHook/DashboardColorPatch.java:103
+com.HeheJuice.OneUISettingsHook,android.app.ActivityThread?,getDrawableForDensity?,.hook,com/HeheJuice/OneUISettingsHook/ImageReplacementPatch.java:52
+com.HeheJuice.OneUISettingsHook,androidx.preference.Preference?,isHearableUsingWearableManager?,.hook,com/HeheJuice/OneUISettingsHook/CustomBluetoothPatch.java:73
+com.HeheJuice.OneUISettingsHook,?,updateState?,.hook,com/HeheJuice/OneUISettingsHook/CustomBluetoothPatch.java:130
+com.HeheJuice.OneUISettingsHook,com.samsung.android.settings.homepage.BudsUniteManagerPreference$1?,onClick?,.hook,com/HeheJuice/OneUISettingsHook/CustomBluetoothPatch.java:149
+com.HeheJuice.OneUISettingsHook,com.samsung.android.settings.bluetooth.controller.SecBluetoothDetailsAdvancedController?,isAvailable?,.hook,com/HeheJuice/OneUISettingsHook/CustomBluetoothPatch.java:195
+com.HeheJuice.OneUISettingsHook,com.samsung.android.settings.bluetooth.controller.SecBluetoothDetailsAdvancedController?,isAvailable?,.hook,com/HeheJuice/OneUISettingsHook/CustomBluetoothPatch.java:231
+com.HeheJuice.OneUISettingsHook,com.samsung.android.settings.bluetooth.controller.SecBluetoothDetailsAdvancedController?,isSupportSmep?,.hook,com/HeheJuice/OneUISettingsHook/CustomBluetoothPatch.java:265
+com.HeheJuice.OneUISettingsHook,com.samsung.android.settings.bluetooth.controller.SecBluetoothDetailsAdvancedController?,isAvailable?,.hook,com/HeheJuice/OneUISettingsHook/CustomBluetoothPatch.java:309
+com.HeheJuice.OneUISettingsHook,com.samsung.android.settings.bluetooth.controller.SecBluetoothDetailsAdvancedController?,onStartBudsUniteManager?,.hook,com/HeheJuice/OneUISettingsHook/CustomBluetoothPatch.java:342
+com.HeheJuice.OneUISettingsHook,androidx.preference.PreferenceGroup?,onResume?,.hook,com/HeheJuice/OneUISettingsHook/TopLevelEntryPatch.java:42
+com.HeheJuice.OneUISettingsHook,androidx.preference.PreferenceGroup?,setVisible?,.hook,com/HeheJuice/OneUISettingsHook/TopLevelEntryPatch.java:44
+com.HeheJuice.OneUISettingsHook,androidx.preference.PreferenceGroup?,removePreference?,.hook,com/HeheJuice/OneUISettingsHook/TopLevelEntryPatch.java:61
+com.HeheJuice.OneUISettingsHook,com.samsung.android.settings.display.SecDisplayUtils?,isInvalidFont?,.hook,com/HeheJuice/OneUISettingsHook/FontValidityPatch.java:28
+com.HeheJuice.OneUISettingsHook,android.provider.Settings$Global?,getString?,.hook,com/HeheJuice/OneUISettingsHook/CustomDeviceNamePatch.java:53
+com.HeheJuice.OneUISettingsHook,com.samsung.android.feature.SemFloatingFeature?,getString?,.hook,com/HeheJuice/OneUISettingsHook/CustomDeviceNamePatch.java:77
+com.HeheJuice.OneUISettingsHook,com.samsung.android.feature.SemCscFeature?,getString?,.hook,com/HeheJuice/OneUISettingsHook/CustomDeviceNamePatch.java:101
+com.HeheJuice.OneUISettingsHook,android.os.SystemProperties?,get?,.hook,com/HeheJuice/OneUISettingsHook/CustomDeviceNamePatch.java:125
+com.HeheJuice.OneUISettingsHook,com.samsung.android.settings.deviceinfo.SecDeviceInfoUtils?,(Method obj),.hook,com/HeheJuice/OneUISettingsHook/CustomDeviceNamePatch.java:240
+com.HeheJuice.OneUISettingsHook,com.samsung.android.settings.deviceinfo.aboutphone.SecAboutDeviceUtils?,(Method obj),.hook,com/HeheJuice/OneUISettingsHook/CustomDeviceNamePatch.java:286
+com.HeheJuice.OneUISettingsHook,androidx.preference.PreferenceViewHolder?,onBindViewHolder?,.hook,com/HeheJuice/OneUISettingsHook/SoftwareInfoBannerPatch.java:103
+com.HeheJuice.OneUISettingsHook,androidx.preference.PreferenceScreen?,displayPreference?,.hook,com/HeheJuice/OneUISettingsHook/SensitiveInfoPatch.java:65
+com.HeheJuice.OneUISettingsHook,com.samsung.android.settings.deviceinfo.aboutphone.DeviceInfoHeader$DeviceInfo?,<init>?,.hook,com/HeheJuice/OneUISettingsHook/SensitiveInfoPatch.java:93
+com.HeheJuice.OneUISettingsHook,androidx.preference.Preference?,setSummary?,.hook,com/HeheJuice/OneUISettingsHook/SensitiveInfoPatch.java:144
+com.HeheJuice.OneUISettingsHook,androidx.preference.Preference?,getSummary?,.hook,com/HeheJuice/OneUISettingsHook/SensitiveInfoPatch.java:146
+com.HeheJuice.OneUISettingsHook,?,setText?,.hook,com/HeheJuice/OneUISettingsHook/SensitiveInfoPatch.java:237
+com.HeheJuice.OneUISettingsHook,androidx.preference.PreferenceFragmentCompat?,addPreferencesFromResource?,hook,com/HeheJuice/OneUISettingsHook/SettingPatch.java:90
+com.HeheJuice.OneUISettingsHook,com.android.settings.homepage.TopLevelSettings?,onCreate?,.hook,com/HeheJuice/OneUISettingsHook/LayoutPatch.java:56
+com.HeheJuice.OneUISettingsHook,com.android.settings.homepage.TopLevelSettings?,onCreateView?,.hook,com/HeheJuice/OneUISettingsHook/LayoutPatch.java:72
+com.HeheJuice.OneUISettingsHook,androidx.preference.PreferenceViewHolder?,onBindViewHolder?,.hook,com/HeheJuice/OneUISettingsHook/LayoutPatch.java:182
+com.HeheJuice.OneUISettingsHook,com.samsung.android.da.daagent.utils.DAUtility?,updateWhitelistAppsInSystemServer?,.hook,com/HeheJuice/OneUISettingsHook/AppCopy.java:35
+com.HeheJuice.OneUISettingsHook,androidx.preference.PreferenceViewHolder?,onBindViewHolder?,.hook,com/HeheJuice/OneUISettingsHook/HomepageArrowPatch.java:58
+com.HeheJuice.OneUISettingsHook,androidx.preference.PreferenceViewHolder?,onBindViewHolder?,.hook,com/HeheJuice/OneUISettingsHook/HomepageArrowPatch.java:123
