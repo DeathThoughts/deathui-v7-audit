@@ -1,0 +1,37 @@
+name: Mirror DeathUI 9 experimental tester image
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/mirror-deathui9-104.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mirror-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Download and verify source artifact
+        env:
+          SOURCE_TOKEN: ${{ secrets.ARTIFACT_TRANSFER_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SOURCE_TOKEN"
+          mkdir -p mirror
+          curl --fail --silent --show-error --location --retry 3 \
+            -H "Authorization: Bearer $SOURCE_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/DeathThoughts/deathui-a55-integration/actions/artifacts/15966218862/zip \
+            -o source.zip
+          echo '4e23f4d0357a3501e9b8ea31a792187b50365cafa12a88f82ca19782e387087e  source.zip' | sha256sum -c -
+          unzip -q source.zip -d mirror
+          rm source.zip
+      - name: Upload experimental image
+        uses: actions/upload-artifact@v4
+        with:
+          name: DeathUI9-A556E-BYI4-integrated-1.0.4-EXPERIMENTAL
+          path: mirror/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
