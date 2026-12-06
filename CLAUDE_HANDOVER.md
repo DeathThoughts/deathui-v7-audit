@@ -12,7 +12,34 @@ Stock One UI 9 reported 5 GHz SoftAP channels 149, 153, 157, 161 and 165, driver
 
 Open work includes camera runtime compatibility, saved hotspot bands and traffic, Bluetooth routing, spontaneous RIL resets, Knox Guard and ISehSem compatibility, NFC and Cast patch signing, GPU warnings, SystemUI jank, AOD, and emergency-alert reception. Keep SELinux Enforcing and use the ROM's trusted signing process for APEX integration.
 
-## Wi-Fi overlay test (December 6, session branch `ccr-e5a8ae42-a2aq1u`)
+## Current tester: Wi-Fi 5 GHz build (December 6)
+
+- Commit `5bc8706` on session branch `ccr-e5a8ae42-a2aq1u`, [Actions run 47591628147](https://github.com/DeathThoughts/deathui-v7-audit/actions/runs/47591628147).
+- Public download (nightly.link): https://nightly.link/DeathThoughts/deathui-v7-audit/actions/runs/47591628147/DeathUI9-A556E-BYI4-wifi5g-test.zip. It is retained until 2026-12-20.
+- `system.img` SHA-256 `93fd5500fbfa7d1ea88f8d8d5e265df7510cc80810c1da994eafd4d5f4a732f2`, 6,616,600,576 bytes.
+
+It contains every fix from the 72ddead tester, plus two Wi-Fi overlays in `/system/system_ext/overlay`. Both are labelled `vendor_overlay_file` like the stock overlay there, and both are signed with a CI test key.
+
+| Overlay | State | Effect |
+| --- | --- | --- |
+| `DeathUIWifiBandA55` (`com.deathui.a55.wifi.band.resources`) | static, always on | `config_wifi5ghzSupport=true` |
+| `DeathUIWifiWificondFallbackA55` (`com.deathui.a55.wifi.wificond.fallback.resources`) | non-static, **off by default** | `config_wificondMigrationEnabled=false` (wificond backend) |
+
+Flash `system.img` only, keeping the stock BYI4 vendor, ODM and boot chain. Copy `wifi-overlay-test.sh`, `validate-byi4-on-device.sh`, `SHA256SUMS`, `SYSTEM-FILES.sha256` and `SYSTEM-IMAGE.size` from the artifact to `/sdcard/Download`. Then:
+
+1. Run `su -c 'sh /sdcard/Download/wifi-overlay-test.sh status'` and `su -c 'sh /sdcard/Download/validate-byi4-on-device.sh'`. The validate script compares against the hashes shipped in the artifact. Add `--full-system-hash` as the first argument to hash the whole active system partition.
+2. With Wi-Fi on, test the hotspot:
+   - a 5 GHz-only hotspot
+   - the saved 2.4 + 5 GHz configuration
+   - a client joining and passing traffic, recording the negotiated frequency
+
+   Capture `snap hotspot` during the attempt.
+3. **Fallback.** Only if the 5 GHz channel list is still empty, run `su -c 'sh /sdcard/Download/wifi-overlay-test.sh fallback on'`, reboot, and repeat steps 1–2. The command refuses if the band overlay is inactive, Wi-Fi is off, or channels are already listed. `--force` overrides it for a deliberate comparison.
+4. To undo, run `fallback off` and reboot.
+
+Do not install the `deathui-wifi-overlay-*` modules or `SoftapOverlay-wificond-test.apk` on this image. The helper and module refuse when the image already has the overlays. Hardware results are pending. A resolved value or capability mask 109 is an expected result, not a hotspot pass.
+
+## Wi-Fi overlay test modules for older images (December 6)
 
 Download [`DeathUI9-A55-wifi-overlay-test`](https://github.com/DeathThoughts/deathui-v7-audit/actions/runs/47585578410/artifacts/15959983101) (run 47585578410) and copy every file from it to `/sdcard/Download`. Keep `COMPONENTS.sha256` next to the zips. Background is in [BYI4_FOLLOWUP.md](BYI4_FOLLOWUP.md#december-6-wi-fi-overlay-test-round-and-offline-findings).
 

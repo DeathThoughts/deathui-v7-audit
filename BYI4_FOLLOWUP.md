@@ -222,3 +222,15 @@ It could later provide a single flashable ZIP, after the A/B investigation and w
   - stability baseline 15685653225: 2026-12-08 04:34 UTC.
   - tester ZIP 15915634266: 2026-12-10.
 - After 2026-12-08 the combined workflow cannot rebuild without re-hosting its pinned inputs.
+
+### Tester image with the overlays built in (run 47591628147)
+
+- **Build.** At the owner's request the overlays were added to the system image. Commit `5bc8706`, [run 47591628147](https://github.com/DeathThoughts/deathui-v7-audit/actions/runs/47591628147), [nightly.link download](https://nightly.link/DeathThoughts/deathui-v7-audit/actions/runs/47591628147/DeathUI9-A556E-BYI4-wifi5g-test.zip). `system.img` SHA-256 `93fd5500…32f2`, 6,616,600,576 bytes of the 6,937,096,192-byte BYI4 capacity.
+- **Placement.** `/system/product` in system.img is a symlink to the separate product partition, so the overlays go in `/system/system_ext/overlay`. Owner, mode and the `vendor_overlay_file` label are copied from the stock `smartfaceservice_overlay.apk` there, matching plat_file_contexts.
+  - The donor `IdmapManager.calculateFulfilledPolicies` grants the `system` overlayable policy to system and system_ext packages.
+  - system_ext follows product in the overlay partition order, so the static band overlay wins over Samsung's product Wi-Fi overlays. Only `/prism` or carrier overlays come later.
+- **Fallback.** The wificond overlay is non-static, so it ships disabled. `wifi-overlay-test.sh fallback on` enables it with `cmd overlay enable`, which is persistent and reversible, and is followed by a reboot. No SELinux or init change is involved.
+- **Repacker.** `tools/repack-byi4-camera.py --system-ext-overlays` refuses existing paths and reads both files and their metadata back from the rebuilt EROFS image. The workflow also compares them with `cmp`. A synthetic EROFS test checked readback and the refusal. The `read inode failed` lines in the CI log are the expected result of the pre-existence check.
+- **jadx.** The expired jadx artifact was replaced by the pinned official release. Zip SHA-256 `1755e424…cbf3` and jar `31d8d8ad…6ecf` are verified.
+- **Payload.** system.img only. The vendor account patch, NFC APEX and Knox Guard changes remain excluded.
+- **Status.** Hardware functionality is unverified until testers report.
