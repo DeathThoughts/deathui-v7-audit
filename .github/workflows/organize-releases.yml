@@ -1,0 +1,32 @@
+name: Organizar releases
+
+# Separa os assets do release BYI4-OTA em releases próprios (super,
+# deathui-v7, logs) usando organize-releases.sh. Roda só manualmente:
+# Actions → Organizar releases → Run workflow, digitando "mover".
+on:
+  workflow_dispatch:
+    inputs:
+      confirmar:
+        description: 'Digite "mover" para copiar os arquivos e apagá-los do BYI4-OTA'
+        required: true
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: organize-releases
+  cancel-in-progress: false
+
+jobs:
+  organizar:
+    if: inputs.confirmar == 'mover'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Mover assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash organize-releases.sh
