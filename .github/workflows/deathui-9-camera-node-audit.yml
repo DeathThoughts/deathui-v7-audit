@@ -1,0 +1,61 @@
+name: DeathUI 9 camera node audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [deathui-9-a55-followup]
+    paths: [.github/workflows/deathui-9-camera-node-audit.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47480108643
+          name: DeathUI9-A556E-BYI4-macro-camera-test
+          path: images
+      - name: Extract verified camera APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd images && sha256sum -c SHA256SUMS)
+          curl -fLsS --retry 3 https://deb.debian.org/debian/pool/main/e/erofs-utils/erofs-utils_1.8.6-1_amd64.deb -o "$RUNNER_TEMP/erofs.deb"
+          dpkg-deb -x "$RUNNER_TEMP/erofs.deb" "$RUNNER_TEMP/erofs"
+          dump="$RUNNER_TEMP/erofs/usr/bin/dump.erofs"
+          mkdir -p audit/dex
+          "$dump" --cat --path=/system/priv-app/SamsungCamera/SamsungCamera.apk images/system.img > audit/SamsungCamera.apk
+          "$dump" --cat --path=/system/cameradata/camera-feature.xml images/system.img > audit/camera-feature.xml
+          "$dump" --ls --path=/system/lib64 images/system.img > audit/system-lib64-index.txt
+          "$dump" --ls --path=/system/priv-app/SamsungCamera images/system.img > audit/camera-dir-index.txt
+          unzip -tq audit/SamsungCamera.apk
+          unzip -j audit/SamsungCamera.apk 'classes*.dex' -d audit/dex
+          sha256sum audit/SamsungCamera.apk audit/camera-feature.xml
+          cp images/BUILD-MANIFEST.txt audit/
+      - name: Inspect relevant camera bytecode
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:?}"
+          dexdump=$(find "$sdk/build-tools" -mindepth 2 -maxdepth 2 -type f -name dexdump | sort -V | tail -1)
+          test -x "$dexdump"
+          for dex in audit/dex/classes*.dex; do
+            "$dexdump" -d "$dex" | awk '
+              /^Class #[0-9]+/ { if (keep) printf "%s", block; block=""; keep=0 }
+              { block=block $0 "\n" }
+              /Class descriptor/ && /MfHdr|Mfhdr|MFHDR|PppNodeController|NodeChainComposer|VendorLibInfo|VendorLibraryInfo|LocalTM|LocalTm/ { keep=1 }
+              END { if (keep) printf "%s", block }
+            ' >> audit/camera-node-disassembly.txt
+          done
+          grep -inE 'MfHdr|VENDOR_LIB_INFO|LocalTM|nodeFeature' audit/camera-node-disassembly.txt | head -100 || true
+          rm -r audit/dex
+          (cd audit && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeathUI9-camera-node-audit
+          path: audit/
+          if-no-files-found: error
+          retention-days: 5
