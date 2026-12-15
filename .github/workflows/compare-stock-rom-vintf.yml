@@ -147,8 +147,8 @@ jobs:
           mount_ro images/system.img mounted/system
           mount_ro images/system-B-stock.img mounted/B-stock
           stock="$PWD/mounted/B-stock/system"
-          test -f "$stock/build.prop"
-          grep -q A556BXXSABYI1 "$stock/build.prop"
+          sudo test -f "$stock/build.prop"
+          sudo grep -q A556BXXSABYI1 "$stock/build.prop"
           sys="$PWD/mounted/system/system"
           test -f "$sys/etc/vintf/manifest.xml"
           checker="$PWD/hosttools/bin/checkvintf"
@@ -175,7 +175,7 @@ jobs:
             args+=(--dirmap "/apex:$apex")
             printf '%s\n' 'Product: stock BYI1, exact verified SHA-256; APEX: AOSP host activation of actual vendor modules.' > "report/$model-inputs.txt"
             for key in ro.product.first_api_level ro.board.first_api_level ro.board.api_level ro.vendor.api_level; do
-              value=$(grep -h "^$key=" "$vendor/build.prop" "$vendor/default.prop" "$odm/etc/build.prop" "$sys/build.prop" 2>/dev/null | cut -d= -f2- | sort -u || true)
+              value=$(sudo grep -h "^$key=" "$vendor/build.prop" "$vendor/default.prop" "$odm/etc/build.prop" "$sys/build.prop" 2>/dev/null | cut -d= -f2- | sort -u || true)
               if [[ "$value" =~ ^[0-9]+$ ]]; then args+=(--property "$key=$value"); else echo "$key not uniquely established" >> "report/$model-input-gaps.txt"; fi
             done
             printf '%s\n' 'Kernel config/version and runtime SKU/APEX selection not established. This is an offline diagnostic, not full VINTF approval.' >> "report/$model-input-gaps.txt"
@@ -196,7 +196,7 @@ jobs:
                 *) stockargs+=("$arg");;
               esac
             done
-            test -d "$stock/system_ext" && test ! -L "$stock/system_ext"
+            sudo test -d "$stock/system_ext" && sudo test ! -L "$stock/system_ext"
             set +e
             sudo env LD_LIBRARY_PATH="$LD_LIBRARY_PATH" "$checker" "${stockargs[@]}" > report/B-stock-control-checkvintf.log 2>&1
             stockrc=$?
