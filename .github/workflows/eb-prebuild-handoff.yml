@@ -1,0 +1,55 @@
+name: E/B final pre-build handoff (no firmware build)
+on:
+  workflow_dispatch:
+  push:
+    branches: [integration/deathui9-a556b]
+    paths:
+      - .github/workflows/eb-prebuild-handoff.yml
+      - tools/validate-eb-runtime.sh
+permissions:
+  contents: read
+  actions: read
+jobs:
+  handoff:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49563815826
+          name: EB-prebuild-components-NOT-FLASHABLE
+          path: prebuild
+      - name: Verify and package exact tested component and runtime test
+        run: |
+          set -euo pipefail
+          bash -n tools/validate-eb-runtime.sh
+          echo '23072a8d74102cc340d1302165a4fc65d5b88cb83cf91814eb58465bcdf8e987  prebuild/component-patch/compatibility_matrix.device.xml' | sha256sum -c -
+          mkdir -p handoff/component-patch
+          cp prebuild/component-patch/compatibility_matrix.device.xml handoff/component-patch/
+          cp prebuild/component-patch/matrix.diff handoff/component-patch/
+          cp prebuild/{prebuild-manifest,bluetooth-abi,sysinput-bytecode,remaining-hal}.json handoff/
+          cp tools/validate-eb-runtime.sh A55_EB_INTEGRATION.md handoff/
+          python3 - <<'PY'
+          import json,pathlib
+          p=pathlib.Path('handoff')
+          manifest=json.loads((p/'prebuild-manifest.json').read_text())
+          assert manifest['images_generated'] is False
+          assert manifest['flash_approved'] is False
+          assert manifest['security_modified'] is False
+          assert len(manifest['changes'])==1
+          assert manifest['changes'][0]['target']=='/system/etc/vintf/compatibility_matrix.device.xml'
+          assert not any(x.suffix in ('.img','.apex','.capex','.jar','.so') for x in p.rglob('*'))
+          print('Verified component-only handoff; no functional fix or runtime approval claimed.')
+          PY
+          (cd handoff && find . -type f -print0 | sort -z | xargs -0 sha256sum > ../SHA256SUMS)
+          mv SHA256SUMS handoff/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EB-final-handoff-NOT-FLASHABLE
+          path: handoff/
+          if-no-files-found: error
+          retention-days: 90
