@@ -1,0 +1,47 @@
+# DeathUI 9 · Beta 1 engineering status
+
+**Hold for compatibility and hardware review · 15 December 2026**
+
+[Review branch](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/tree/integration/deathui9-beta1-hardening) · [Offline review runs](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/workflows/eb-beta1-review.yml?query=branch%3Aintegration%2Fdeathui9-beta1-hardening) · [Immutable reference](../references/eb-beta1.json)
+
+| Gate | Result | Next evidence |
+|---|---|---|
+| A · engineering | BLOCKED | Resolve the eight [VINTF findings](EB-COMPATIBILITY-MATRIX.md) per model with supported interfaces. Complete runtime SKU, APEX, kernel and allocation evidence. |
+| B · SM-A556E | NOT TESTED on exact pair | Hima uses an A556E. Match the full system and E vendor hashes to the [hardware matrix](RUNTIME-TEST-MATRIX.md), including repeated low-light capture. |
+| B · SM-A556B | NOT TESTED, experimental | Independent B device and matched B vendor. No E result transfers to B. |
+| C · publication | HOLD | Maintainer approval, confirmed redistribution rights, trusted recovery, immutable downloads and independently verified checksums. A5560 remains unsupported. |
+
+The review changes diagnostics, validation, tests, build safeguards and documentation. It leaves the frozen binaries, main, boot chain, firmware, security settings and live OTA untouched. No ROM has been rebuilt from this branch.
+
+## Which build is which
+
+1. [Original system inspection](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/49454859750) records the 1.0.5 base `f35c48bd…dec0a64` on donor S741BXXS3AZK1, SDK 37. Hima's 1.0.7 system was a separate comparison.
+2. [Matrix-only build](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/49595924778) records `f480bcec387c51a198f1be86b0bc29574bdf66fb7a1512c5a1c0ae4d03d2118e`. Hima's older E report says `f480bcec…18b3`. The attached flash log contains no full digest and the live matrix hash alone cannot identify the entire image. Preserve that report as earlier device evidence. The missing discriminator is the exact old tester-side system file digest or its verified readback record.
+3. [Frozen camera consolidation](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/49648289587), job 152913702435 at `ec0d526ee1892f099b53f2ec78ca54207ed04642`, contains the common system `a77ef04c…9006081`. Its authenticated-by-digest validation ZIP records 7,538 filesystem entries and an empty diff against the plan. The [25 additions and one property edit](CAMERA-PROVENANCE.md) do not establish a version upgrade or hardware success. Use the [full checksums](BETA1-RELEASE-DRAFT.md) for identification.
+
+Hima's earlier E report describes a roughly 100-second boot, ADB access, SELinux Enforcing and working client Wi-Fi. Its auto table has 4 PASS, 2 WARNING, 19 NOT TESTED and 0 FAIL. The checker was unavailable (127), the APEX capture failed (1) and the Windows summary was reconstructed. The current review independently exercises Windows native Python with Git Bash and Linux using synthetic device responses. Hardware observations stay separate.
+
+## Reproduce the non-device checks
+
+From the repository root, using Python 3.11+ and Bash, run only the steps for which the pinned inputs are available.
+
+```bash
+bash -n tools/validate-eb-runtime.sh
+python3 -m unittest discover -s tests -v
+python3 tools/eb_release.py
+python3 tools/eb_release.py --validation "$VALIDATION" --base "$BASE_REPORT" --stock "$PARTITIONS" --stock-E "$E_CONTROL" --stock-B "$B_CONTROL" --vintf "$HAL_REPORT" --dropin "$REPORT/missing-fixes"
+python3 tools/build-eb-camera-consolidated.py --payload "$PAYLOAD_ZIP" --check-payload-only
+python3 tools/audit_eb_camera.py "$REPORT/missing-fixes" --feature "$PORT_XML"
+```
+
+All 28 local tests passed at the reviewed code revision `900f8fe`. The archived report checks, private payload, readelf dependency audit and camera XML replay also passed. The first [cross-platform review run](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/49672133378) exercised the initial 17 tests and reproduced checker exit 65 on E and B. Use the review branch's latest run for the expanded suite. CI success describes reproducibility only.
+
+The evidence inputs above are the unmodified validation ZIPs listed in `evidence` in the reference. The stock partition report comes from the integration project. The other report IDs are from this repository. The release checker uses a closed v1 schema, rejects duplicate keys, and verifies the SHA-256 of the entire LF-normalized reference. Shared system and package records are distinct. Profiles bind the exact firmware, original seven partition references, corrected vendor and per-model hardware status. The camera map pins paths, provenance, sizes and dynamic dependencies. A new build needs a new reference and reviewed digest, never an edit to the frozen identity.
+
+The 7.64 GB package and images were not downloaded again. Their identities come from GitHub metadata, build manifests and readback logs. If an authorized cached copy exists, run `python3 tools/eb_release.py --package "$FROZEN_ZIP" --images "$EXTRACTED_FROZEN_DIRECTORY"` against its unmodified contents. This checks the archive, companion files, internal checksums, EROFS headers, sizes and image hashes. The stock size reference is only a ceiling for review. Actual logical partition capacity must be measured independently.
+
+## Build and release decisions
+
+- The review workflow runs only synthetic tests and hash-pinned diagnostic replays on push. It caches the official tool archive, compares exact findings and retains small reports. Its compatibility job must fail if a required checker or input is missing. The stand-alone runtime collector instead records unavailable tools in its report.
+- The matrix and camera image workflows on this branch require manual dispatch. The camera job checks the exact private payload, original base and vendor inputs and pinned EROFS 1.8.6-1 binaries before building only the common system. It compares full filesystem metadata on readback. Image output names include run and attempt. Reusing pinned tools alone does not establish byte-for-byte reproducibility of a new build. These build steps were inspected and fixture-tested only.
+- Keep Hima's current test independent. Review the exact low-light failure stage, SM-A556E regional evidence, Gallery and third-party playback alongside the two matched stock controls. For a new build, obtain separate approval for **one** consolidated offline run with reviewed changes and a fresh identity. No publishing, flashing or live OTA follows from that approval. See [internal release draft](BETA1-RELEASE-DRAFT.md).

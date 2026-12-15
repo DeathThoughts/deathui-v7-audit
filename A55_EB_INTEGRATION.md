@@ -1,6 +1,7 @@
 # DeathUI 9 A55 E/B integration
 
-Scope: common system and vendor compatibility, not boot or recovery.
+For the current review, start with [Beta 1 status and gates](docs/BETA1-STATUS.md).
+The earlier build history below covers common system and regional vendor work.
 Stock baselines: SM-A556E A556EXXSABYI4 and SM-A556B A556BXXSABYI1.
 Retain each model's regional vendor, ODM and security configuration until
 a physical shared vendor is demonstrably compatible.
@@ -22,7 +23,7 @@ a physical shared vendor is demonstrably compatible.
 - Vendor VINTF inventory: run 49438000251, 53 identical declarations, 2 B-only,
   1 E-only; preserve model-specific security services.
 
-## Next candidate
+## Historical 1.0.5 candidate
 
 Existing DeathUI9 1.0.5, original repository DeathThoughts/deathui-v7-audit,
 run 47657134926 artifact 15991655313. Original build log verifies image size
@@ -84,16 +85,11 @@ remain untouched. VINTF remains nonzero; no release approval.
 
 ## Single runtime reproduction protocol
 
-Use tools/validate-eb-runtime.sh from a trusted host with an authorized ADB
-connection to a consenting tester's A556E or A556B. It is read-only, makes no
-settings or partition changes, and does not clear logs. Capture an existing
-ROM baseline while playing non-private audio through Bluetooth and testing
-touch input. Review the local logs and redact personal information before
-sharing. Record audible output and observed input failures separately.
-The capture distinguishes missing service, native linker failure, routing
-failure and Binder errors; absence of logged errors alone is not success.
+Follow the [current E/B checklist](docs/RUNTIME-TEST-MATRIX.md) for required
+model, firmware, region, tester and image provenance. The review wrapper and
+Python files belong together. Keep raw evidence private. An old auto capture
+or a successful CI job does not establish audio, touch, camera or boot success.
 
-Do not generate a new image in this preparation stage. The future build
-requires a separate request, exact input checks, offline validation and
-hardware tests. A single physical vendor remains unvalidated; retain
-per-model vendor and ODM. No main merge.
+Use the [compatibility review](docs/EB-COMPATIBILITY-MATRIX.md) for the eight
+open contracts and the [camera audit](docs/CAMERA-PROVENANCE.md) for file origins.
+Keep per-model vendor and ODM. A full build requires separate approval.

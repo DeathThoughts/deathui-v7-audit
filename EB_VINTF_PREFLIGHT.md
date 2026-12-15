@@ -1,6 +1,9 @@
 # DeathUI 9 1.0.5 E/B VINTF preflight
 
-Actual source reports: fork run 49454859750 artifact 16839239620
+This is the initial preflight. See the [later E/B review](docs/EB-COMPATIBILITY-MATRIX.md)
+for the verified E extraction, two stock controls and eight remaining findings.
+
+Original source reports include fork run 49454859750 artifact 16839239620
 (system XML), integration run 49438000251 artifact 16831657796
 (vendor/ODM XML canonical inventory). Candidate images: fork run 49456191934.
 Comparison executed against the downloaded reports, not a synthetic fixture.
