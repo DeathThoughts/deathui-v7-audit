@@ -14,6 +14,7 @@ import tarfile
 import zipfile
 
 import eb_release
+from audit_eb_camera import check_features
 
 REFERENCE = eb_release.load()
 BASE = REFERENCE["base"]["sha256"]
@@ -175,8 +176,7 @@ def main():
         expected,overrides,changes=prepare(original,src,data)
         require(len(original)==REFERENCE["base"]["verified_entries"] and
                 len(expected)==REFERENCE["system"]["verified_entries"], "Unexpected filesystem entry count")
-        require(original["system/cameradata/camera-feature.xml"]["sha256"]==
-                REFERENCE["camera"]["feature_sha256"], "Unexpected camera configuration")
+        check_features(src/"system/cameradata/camera-feature.xml", REFERENCE["camera"]["feature_sha256"])
         require(changes==eb_release.expected_changes(REFERENCE), "Unexpected file changes")
         (a.report/"planned-file-changes.json").write_text(json.dumps(changes,indent=2)+"\n")
         print("Original entries",len(original),"expected",len(expected),"changed files",len(changes),flush=True)

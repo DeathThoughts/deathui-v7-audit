@@ -253,25 +253,25 @@
         "sha256": "9a3781b103ab42a3d69998703f9a5653cf004530e22a24c14cc95e629411ef68",
         "bytes": 84,
         "component": "Gallery",
-        "source": "tester-unverified"
+        "source": "tester-reported-S741BXXS3AZK1"
       },
       "system/etc/hdeath/vendor_overlay/etc/petdetector/studio_pd/studio_pd_cnn.info": {
         "sha256": "462fd015d47e5b744c83a93e621a3b48714a4211318f7d3f6df71b442198636a",
         "bytes": 207,
         "component": "Gallery",
-        "source": "tester-unverified"
+        "source": "tester-reported-S741BXXS3AZK1"
       },
       "system/etc/hdeath/vendor_overlay/etc/petdetector/studio_pd/studio_pd_cnn.tflite": {
         "sha256": "660055dc8c8012532325e763ae55e858602df751b2b8e790c86122e90554b279",
         "bytes": 6300360,
         "component": "Gallery",
-        "source": "tester-unverified"
+        "source": "tester-reported-S741BXXS3AZK1"
       },
       "system/etc/init/hdeath_vendor_overlay.rc": {
         "sha256": "22ad5b386d8e5f34429862e75d44fa0f13ef4f170a1c539aca40990a7b369e6c",
         "bytes": 499,
         "component": "init",
-        "source": "tester-unverified"
+        "source": "tester-init"
       },
       "system/lib64/libAIQSolution_MPI.camera.samsung.so": {
         "sha256": "f308961f2ea8c1ac7f4d0b8940364d3d6a53b593ceb57ab8f184e3c28bf1002b",

@@ -7,7 +7,7 @@ from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
 LOCK = Path(__file__).resolve().parents[1] / "references/eb-beta1.json"
-LOCK_SHA256 = "d1e5ed29b64a1e85c436298cdc4d844d99a8ec005b224feb4eb08ecdcc5fea1e"
+LOCK_SHA256 = "433c11a08acbf6e91e0806fe3ed2f620f15e7187fb14b528b1a4930db50a5d31"
 MODELS = {"SM-A556E": "A556EXXSABYI4", "SM-A556B": "A556BXXSABYI1"}
 PARTITIONS = {"vendor", "odm", "vendor_boot", "vendor_dlkm", "system_dlkm", "system", "product"}
 STATUS = "EXPERIMENTAL_OFFLINE_NOT_FLASH_APPROVED"

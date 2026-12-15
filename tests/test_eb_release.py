@@ -146,3 +146,20 @@ class EvidenceTests(unittest.TestCase):
         original[builder["RC"]] = dict(meta, kind="symlink")
         with self.assertRaises(ValueError):
             builder["prepare"](original, self.root, data)
+
+    def test_macro_guard(self):
+        from audit_eb_camera import check_features
+        check_features(ROOT / "inputs/byi4-camera-feature.xml", self.m["camera"]["stock_feature_sha256"])
+        candidate = self.root / "camera-feature.xml"
+        for value in ("", '<local name="BACK_MACRO_CAMERA_ID" value="61"/>',
+                      '<local name="BACK_MACRO_CAMERA_ID" value="60"/>' * 2):
+            candidate.write_text("<resources>" + value + "</resources>")
+            with self.assertRaises(ValueError):
+                check_features(candidate, release.file_hash(candidate))
+
+    def test_camera_abi_guard(self):
+        from audit_eb_camera import inspect_elf
+        bogus = self.root / "test.so"
+        bogus.write_bytes(b"not a library")
+        with self.assertRaises(ValueError):
+            inspect_elf(bogus, {})

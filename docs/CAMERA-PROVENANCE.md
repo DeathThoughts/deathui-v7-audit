@@ -1,0 +1,48 @@
+# Camera and Gallery evidence
+
+**SM-A556E and SM-A556B · hardware results pending.** The frozen system at `ec0d526` contains all 25 proposed files, 27,159,070 bytes total. Each appears as an addition with an empty prior hash in the [validation artifact](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/49648289587/artifacts/16932821383). No existing library was replaced. The only other file change is `system/build.prop`. Its recording setting is `debug.stagefright.c2inputsurface=-1`. The previous and resulting hashes are in [the reference](../references/eb-beta1.json) under `camera.build_prop`.
+
+## How the files were traced
+
+The original report and the repacked attachment differ at the ZIP level. All 81 regular member paths and SHA-256 values agree after removal of the top folder. The 25 entries in `DROP-IN-SHA256SUMS.txt` agree in size and digest with the extracted files. The 28 private parts at `7a4a375d1511491e5e1bd7369d16d9c9f27d3d32` reassemble to the pinned ZIP. Its internal checksums and every validation-plan digest agree. The public review contains no firmware or device logs.
+
+The [machine-readable inventory](../references/eb-beta1.json) under `camera.files` records **each full path, size, SHA-256, origin, component, ELF ABI, Android note and direct dependencies**. Each of the following groups was matched in full.
+
+| System location | Count | Best established origin | Expected use and limits |
+|---|---:|---|---|
+| `lib64/libAIQSolution_MPI.camera.samsung.so` | 1 | Tester-adapted donor | Night processing entry point. Three absolute engine paths point into system. |
+| `lib64/libLocalTM_pcc*`, `libMultiFrameProcessing30*`, `libSwIsp_*` | 6 | Tester reports stock A55 | Local tone mapping, multi-frame pipeline, tuning, SNAP wrapper and software ISP. Exact source SKU/build not authenticated. |
+| `lib64/libhigh_dynamic_range.arcsoft.so` | 1 | Tester reports stock A55 | HDR. Verify `libmpbase.so` in the consuming namespace. |
+| `etc/hdeath/vendor_overlay/etc/aip/config/` | 13 | Tester supplied, exact upstream unknown | Three empty timestamp files, map and nine JSON files. Front flash-on and flash-off hashes match. Keep distinct names. Sensor choice and tuning necessity remain open. |
+| `etc/hdeath/vendor_overlay/etc/petdetector/studio_pd/` | 3 | Reported S741BXXS3AZK1 donor | Thresholds, model information and TFLite weights match all three hashes in `scripts/hima_media.sh` at integration commit `93e7387`. |
+| `etc/init/hdeath_vendor_overlay.rc` | 1 | Tester init rule | Read-only overlay at post-fs. Its mount covers `/vendor/etc`. Check lower-layer files remain visible on each model. |
+
+New files are root-owned 0644, new directories 0755. Libraries use `system_lib_file`, init and overlay parents use `system_file`, and AIP and pet-detector subtrees use `vendor_configs_file`. The original filesystem comparison had zero missing, extra or different entries against its plan. Verify effective labels and visibility with SELinux Enforcing on hardware. No change to camera permissions. Exclude `libsmart_cropping.camera.samsung.so` due to the earlier SystemUI crash report.
+
+## What binary inspection establishes
+
+All eight objects are little-endian ELF64 AArch64 shared libraries with matching SONAMEs. The Android identification notes report API 24, 26, 29 or 33. The inspected system is API 37. Lower note values do not establish access to private libraries, exported symbol versions or Binder compatibility.
+
+- The AIQ object contains exactly one absolute path per engine for LocalTM, MultiFrameProcessing30 and SwIsp_wrapper_v1. Reversing those three prefix substitutions **in memory** yields the tester's stated donor digest `9fdd70377d3995c295b8285a4ebe752605d54090bb2dc383fca0c38128d12599`. This corroborates a hybrid composition. Authenticating the upstream donor still requires its original independent manifest.
+- MultiFrameProcessing30 directly needs its SNAP wrapper and Tuning library. Name intersections with their exported dynamic symbols are 1 and 0 respectively. SwIsp_wrapper_v1 needs SwIsp_core and matches 12 names. An empty intersection cannot justify deleting a dependency. Constructors and runtime lookup may still matter.
+- The SNAP wrapper and SwIsp_core both need `libsnap_aidl.snap.samsung.so`. Compare the actual loader namespace, provider version and service transaction during capture. The [SNAP v2/v3 finding](EB-COMPATIBILITY-MATRIX.md) is a lead, not an established crash cause. Check the remaining external providers from the inventory, including libion, libutils, libutilscallstack and libjpeg. The snapshots do not establish the linked process's effective namespace.
+- The six BYI1 reference components in [the stock report](../references/byi1-system-reference.json) match the E references. The inspected port retained the three SRIB/OpenCV libraries and VNDK 34. This does not authenticate the separate Night engines. The regional camera HALs differ.
+
+## Reproducing the configuration
+
+The original [1.0.5 source](https://github.com/DeathThoughts/deathui-v7-audit/tree/5397e0f96f72a70f682f25441e42935a47e338a1) applies `patch_image_config` from its own `tools/patch-byi4-camera.py` to the stock XML and its `inputs/a55-camera-uhd60.xml`. Replaying this pure transform produced 18,657 bytes, SHA-256 `3b442ad4e04be0383b0132879124ef633a4e27f5102e3d4608dd81fc7e08d488`. This matches inspection run 49454859750. The two later change lists leave the XML untouched. Both stock and reproduced XML have one rear macro ID, **60**. Front/rear UHD60 rows, HDR flags and processing switches differ from stock. These settings cannot establish actual capture capability.
+
+With the private extracted report and the exact XML available, run the following read-only checks on Linux with Python 3.11+ and GNU readelf.
+
+```sh
+python3 tools/audit_eb_camera.py "$REPORT/missing-fixes" --feature "$PORT_XML"
+python3 tools/build-eb-camera-consolidated.py --payload "$PAYLOAD_ZIP" --check-payload-only
+```
+
+## Evidence still needed
+
+Hima's SM-A556E older system recorded a fatal PostProcessThread exception in SuperNightNodeChainComposer, node 2710200. Separate tester captures show missing AIQ, then a missing vendor-side multi-frame engine with donor AIQ alone, then engine initialization and saved photos in a hybrid trial. Two versions reportedly still crash in low light. Those observations lack a full frozen system/vendor pair and a controlled before/after run. Leave the processing chain unchanged.
+
+The earlier Gallery test opened the model. WhatsApp initially logged EGL surface failure and recorder stop -1007. Hima's earlier property trial recorded WhatsApp video tracks of 60 and 64 frames, and Telegram encoder startup. Playback, audio sync, reboot persistence and normal Samsung Camera behavior need separate checks.
+
+For the next controlled run record the physical model, CSC, image hashes, exact changes and local test time. Repeat the same lens, lighting and subject with Auto, Night and Super Night separately. Review save completion, image quality and subsequent launches. Preserve only sanitized CameraService status, node ID, failed library or symbol name, provider and error codes. Keep photos, device identifiers and full logs private. Use [the runtime checklist](RUNTIME-TEST-MATRIX.md) for Gallery and independent app playback.
