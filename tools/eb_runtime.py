@@ -69,13 +69,19 @@ MARKERS = (
     "BadParcelableException", "cannot locate symbol", "dlopen failed", "FATAL EXCEPTION",
     "ch_zygote", "SIGABRT", "avc: denied", "SDHMS", "SoftAp", "hostapd", "RILJ",
     "lmkd", "lowmemorykiller", "route not ready", "stream not started",
+    "libAIQSolution_MPI", "libMultiFrameProcessing30", "libSwIsp", "libLocalTM",
+    "ISehSnap", "ISehSem", "ISehSysInputDev", "libScalable_Encoder", "NOT_SUPPORTED",
 )
-SEVERE = set(MARKERS[7:15]) | {"2710200", "route not ready", "stream not started"}
+SEVERE = {
+    "2710200", "UNKNOWN_TRANSACTION", "BadParcelableException", "cannot locate symbol",
+    "dlopen failed", "FATAL EXCEPTION", "SIGABRT", "avc: denied", "route not ready",
+    "stream not started", "NOT_SUPPORTED",
+}
 AUDIO = {
     "output_devices": ("dumpsys media.audio_policy | sed -n '/Available output devices/,/Available input devices/p'",
                        "AUDIO_DEVICE_OUT_(BLUETOOTH_A2DP(_HEADPHONES|_SPEAKER)?|SPEAKER|EARPIECE|TELEPHONY_TX)"),
     "mixer": ("dumpsys media.audio_flinger", "Standby: (yes|no)|AUDIO_DEVICE_OUT_(SPEAKER|BLUETOOTH_A2DP)"),
-    "bluetooth": ("dumpsys bluetooth_manager", "STATE_(DIS)?CONNECTED|A2DP|SBC|AAC|LDAC|aptX"),
+    "bluetooth": ("dumpsys bluetooth_manager", "STATE_(DIS)?CONNECTED|A2dpOffloadEnabled: (true|false)|is_started:(true|false)|codecName:(SBC|AAC|SSC|LDAC|aptX)|A2DP"),
 }
 SAMPLES = {
     "offload_supported": ("getprop ro.bluetooth.a2dp_offload.supported", "^(true|false|0|1)$"),
@@ -91,9 +97,9 @@ SAMPLES = {
     "frames": ("dumpsys gfxinfo com.android.systemui", "([0-9]+th percentile: [0-9]+ms|Janky frames: [0-9]+|Total frames rendered: [0-9]+)"),
     "sdhms": ("dumpsys activity exit-info com.sec.android.sdhms", "reason=[0-9]+|No historical process exit"),
     "wifi": ("cmd wifi status", "Wifi is (enabled|disabled|connected|disconnected)|Frequency: [0-9]{4}"),
-    "hotspot": ("dumpsys tethering", "TetheredState|LocalOnlyState|AvailableState|lastError = [0-9]+"),
+    "hotspot": ("dumpsys tethering", "InitialState|TetheredState|LocalOnlyState|AvailableState|lastError = [0-9]+|mCurrentConnectionCount=[0-9]+"),
     "radio": ("getprop gsm.network.type", "LTE|NR|HSPA|UMTS|EDGE|GPRS|Unknown"),
-    "camera": ("dumpsys media.camera", "Camera ID: [0-9]+|Device [0-9]+|PRESENT|NOT_AVAILABLE"),
+    "camera": ("dumpsys media.camera", "Number of (normal )?camera devices: [0-9]+|Camera ID: [0-9]+|Device [0-9]+|PRESENT|NOT_AVAILABLE"),
     "hal_list": ("service list", "ISehBluetoothAudioProviderFactory|ISehSysInputDev|ISehGnss|ISecAudioHal"),
     "apex_list": ("pm list packages --apex-only", "^package:com[.]android[.]bt(services)?$"),
     "events": ("logcat -b main -b system -b crash -d -t 600", "|".join(MARKERS)),
@@ -138,6 +144,9 @@ def parse(argv):
     m = eb_release.load(lock if lock.is_file() else eb_release.LOCK)
     exact = (a.system_sha256 == m["system"]["sha256"] and
              a.vendor_sha256 == m["profiles"][a.model]["vendor"]["sha256"])
+    if any(p["vendor"]["sha256"] == a.vendor_sha256 and name != a.model
+           for name, p in m["profiles"].items()):
+        p.error("Known vendor belongs to the other physical model")
     if not a.baseline and not exact:
         p.error("Image pair differs from frozen reference. Use --baseline for an independent control.")
     return a, m
@@ -205,16 +214,15 @@ class Session:
             status = "WARNING"
         self.result("vintf", status, f"Explicit checker verdict required (exit {rc}, evidence/vintf.txt)")
 
-    def check_assets(self):
-        paths = self.m["camera"]["files"]
+    def check_assets(self, key, paths):
         expected = [pin["sha256"] + "  /" + name for name, pin in paths.items()]
         command = "sha256sum " + " ".join("/" + name for name in paths)
         pattern = "[0-9a-f]{64}  /(?:" + "|".join(map(re.escape, paths)) + ")"
-        rc, lines, incomplete = self.capture("camera_assets", command, pattern)
+        rc, lines, incomplete = self.capture(key, command, pattern)
         status = "WARNING" if incomplete or len(lines) != len(paths) else "PASS"
         if any(line not in expected for line in lines) or len(set(lines)) != len(lines):
             status = "FAIL"
-        self.result("camera_assets", status, f"{len(lines)}/25 file hashes read (exit {rc}, evidence/camera_assets.txt)")
+        self.result(key, status, f"{len(lines)}/{len(paths)} file hashes read (exit {rc}, evidence/{key}.txt)")
 
     def observe(self, key, prompt):
         answers = {"p": "PASS", "f": "FAIL", "w": "WARNING", "s": "NOT TESTED", "": "NOT TESTED"}
@@ -257,7 +265,11 @@ class Session:
                 self.exact(name, "sha256sum " + path, "[a-f0-9]{64}  " + re.escape(path), pin + "  " + path)
             self.exact("recording_property", "getprop debug.stagefright.c2inputsurface", "-?[0-9]+", "-1")
             # Paths are read from the pinned inventory, never supplied by a tester.
-            self.check_assets()
+            files = self.m["camera"]["files"]
+            self.check_assets("camera_assets", files)
+            prefix = "system/etc/hdeath/vendor_overlay/"
+            overlay = {"vendor/" + k[len(prefix):]: v for k, v in files.items() if k.startswith(prefix)}
+            self.check_assets("overlay_visible", overlay)
         self.vintf()
         for key, spec in SAMPLES.items():
             if key != "events":
@@ -269,18 +281,25 @@ class Session:
             if key == "a2dp" and a.mode == "guided":
                 for name, spec in AUDIO.items():
                     self.sample(name + "_playback", spec)
-            if key == "super_night" and a.mode == "guided":
-                self.sample("night_events", SAMPLES["events"])
+            if a.mode == "guided":
+                if key in ("low_light", "night", "super_night", "whatsapp", "telegram"):
+                    self.sample(key + "_events", SAMPLES["events"])
+                if key in ("hotspot_24", "hotspot_5", "wifi_sharing"):
+                    self.sample(key + "_client", SAMPLES["hotspot"])
+                if key in ("wifi_24", "wifi_5"):
+                    self.sample(key + "_link", SAMPLES["wifi"])
         if a.mode == "guided":
             for key in ("memory", "swap", "thermal", "sdhms", "frames", "wifi", "hotspot", "radio"):
                 self.sample(key + "_after", SAMPLES[key])
         self.sample("events", SAMPLES["events"])
-        return True
+        return self.exact("end_device", None, "device", "device", fatal=True)
 
     def finish(self, complete):
         if not complete:
+            recorded = {r["test"] for r in self.results}
             for key in MANUAL:
-                self.result(key, "NOT TESTED", "Preflight stopped", "manual")
+                if key not in recorded:
+                    self.result(key, "NOT TESTED", "Preflight stopped", "manual")
         counts = collections.Counter(r["status"] for r in self.results)
         code = 2 if not complete else 1 if counts["FAIL"] else 3 if counts["WARNING"] else 0
         data = dict(self.meta, results=self.results, captures=self.captures, exit_code=code,

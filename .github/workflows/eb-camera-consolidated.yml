@@ -72,7 +72,7 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" candidate report
           chmod -R a+rX candidate report
           cp report/build-manifest.json candidate/
-          cp tools/validate-eb-runtime.sh tools/eb_runtime.py tools/eb_release.py references/eb-beta1.json candidate/
+          cp tools/validate-eb-runtime.sh tools/compare_eb_samples.py tools/eb_runtime.py tools/eb_release.py references/eb-beta1.json candidate/
           printf '%s\n' 'EXPERIMENTAL OFFLINE CANDIDATE. NOT FLASH APPROVED. Older E test hash unresolved. Both variants require a new hardware test. Vendors unchanged. Camera/Gallery payload verified; functional results pending. No security-policy or boot changes.' > candidate/STATUS.txt
           (cd candidate && find . -type f -print0 | sort -z | xargs -0 sha256sum > ../SHA256SUMS)
           mv SHA256SUMS candidate/

@@ -71,7 +71,7 @@ jobs:
           cp report/build-manifest.json candidate/
           bash -n tools/validate-eb-runtime.sh
           python3 -m unittest discover -s tests
-          cp tools/validate-eb-runtime.sh tools/eb_runtime.py tools/eb_release.py references/eb-beta1.json handoff/A55_EB_INTEGRATION.md candidate/
+          cp tools/validate-eb-runtime.sh tools/compare_eb_samples.py tools/eb_runtime.py tools/eb_release.py references/eb-beta1.json handoff/A55_EB_INTEGRATION.md candidate/
           printf '%s\n' 'OFFLINE EXPERIMENT. NOT FLASH APPROVED. Eight prior snapshot VINTF divergences remain. Functional Bluetooth and SysInput fixes not verified. No boot, ODM or signing changes.' > candidate/STATUS.txt
           (cd candidate && find . -type f -print0 | sort -z | xargs -0 sha256sum > ../SHA256SUMS)
           mv SHA256SUMS candidate/

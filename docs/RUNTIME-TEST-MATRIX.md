@@ -1,0 +1,60 @@
+# Read-only E/B test protocol
+
+Use this only on already authorized equipment with an existing ADB connection. This document grants no installation approval. Confirm the physical model and region independently. The donor system model property may identify the donor. Check the supplied system and vendor image files against the [frozen reference](../references/eb-beta1.json) and record the provenance of the actual installed pair. The tool checks selected live files and properties. It never reads whole device partitions.
+
+## Host setup
+
+Use Python 3.11 or later, Bash or Git Bash, and an authorized ADB tool. Keep the review checkout together or use the review wrapper, `eb_runtime.py`, `eb_release.py` and `eb-beta1.json` in one directory. The frozen ZIP has the older script. Use a **new** output directory per session. Set the following shell variables to the verified model, exact firmware, region code, tester alias and independently computed lowercase SHA-256 values. Use no serial, account or other personal identifier.
+
+```bash
+identity=(--model "$MODEL" --firmware "$FIRMWARE" --region "$REGION" --tester "$ALIAS"
+          --system-sha256 "$SYSTEM_SHA256" --vendor-sha256 "$VENDOR_SHA256")
+bash tools/validate-eb-runtime.sh "logs/functional run" guided "${identity[@]}"
+```
+
+Omitting `guided` defaults to `auto`. For an earlier control, use its actual hashes and append `--baseline`. This explicitly disables frozen-file comparisons. Never substitute the expected hashes for missing evidence. A known crossed vendor or a firmware/model mismatch is rejected. Region and alias are tester declarations.
+
+The collector reads narrow properties, approved file hashes, service indicators, device counters and filtered event markers. It never clears logs, invokes root, sends media, enrolls credentials or changes device settings. The most recent 600 log lines are filtered on device to known markers. Markers may precede the test and the buffer can roll over. A match alone cannot establish causality. No raw logcat, addresses, SSIDs or contact data belong in the reports. Keep original private evidence local. Review the generated summary before sharing.
+
+## Per-model observations
+
+The frozen pair is **NOT TESTED** in every cell. In guided mode record each check separately as PASS, FAIL, WARNING or NOT TESTED. Indicate a regression only if there is a matched comparison. Each session records model, firmware, region, image hashes, UTC time, alias and phase. Retain mode, frame rate, failure stage and sanitized evidence references alongside each specific observation. Use a fresh session for a different image pair, frame rate or codec.
+
+| Observation and evidence | A556E | A556B |
+|---|---|---|
+| Boot to usable UI, reboot, touch, multi-touch and display | NOT TESTED | NOT TESTED |
+| Local media, audible A2DP, resume, reconnect, second supported codec, headset calls | NOT TESTED | NOT TESTED |
+| Speaker, recorded microphone playback and ordinary calls both ways | NOT TESTED | NOT TESTED |
+| Daylight rear and front, ultrawide, macro focus, portrait and HDR save | NOT TESTED | NOT TESTED |
+| Dim Auto, Night and Super Night independently, repeat launches and saved result | NOT TESTED | NOT TESTED |
+| Front/rear 1080p and supported 4K separately, actual FPS, audio sync and playback | NOT TESTED | NOT TESTED |
+| Gallery edit, save a copy, reopen and pet detector on test media | NOT TESTED | NOT TESTED |
+| WhatsApp, Telegram and screen recording playback without sending | NOT TESTED | NOT TESTED |
+| Wi-Fi client traffic on each permitted band and reconnect | NOT TESTED | NOT TESTED |
+| Hotspot on each permitted band, association, traffic and sharing | NOT TESTED | NOT TESTED |
+| Cellular data, app switching, handover, ordinary SMS and calls with consent | NOT TESTED | NOT TESTED |
+| Harmless NFC tag, outdoor GNSS fix, orientation, proximity and brightness | NOT TESTED | NOT TESTED |
+| Existing fingerprint, AOD, wake, lock and unlock cycles | NOT TESTED | NOT TESTED |
+| GPU rendering, app switching, thermal behavior, service and SystemUI stability | NOT TESTED | NOT TESTED |
+
+Use only features already supported and permitted locally. Skip anything unavailable. Use consenting contacts only. Never call emergency services for a test or attempt payments. Stop and escalate boot loops, data loss, unusable calling, abnormal heat or a security regression.
+
+Keep audio playing when answering the A2DP prompt so the policy and mixer sample covers playback. Keep the client associated through the hotspot prompts. Record codec actually selected and audible output independently. For low light use [the camera protocol](CAMERA-PROVENANCE.md). Check selected file hashes in system and effective vendor overlay paths independently from functional results.
+
+## Boot and steady-state sampling
+
+Collect one auto snapshot at each phase on the same physical unit and boot. Run each line at its stated time, with ordinary use only. Keep charging state, brightness, network and background workload comparable. Collect the switching sample after the same ordinary app sequence on each build. No stress loop is needed.
+
+```bash
+bash tools/validate-eb-runtime.sh "logs/boot" auto "${identity[@]}" --phase boot
+bash tools/validate-eb-runtime.sh "logs/idle5" auto "${identity[@]}" --phase idle5
+bash tools/validate-eb-runtime.sh "logs/idle15" auto "${identity[@]}" --phase idle15
+bash tools/validate-eb-runtime.sh "logs/switch" auto "${identity[@]}" --phase switch
+python3 tools/compare_eb_samples.py logs/boot logs/idle5 logs/idle15 logs/switch
+```
+
+Check the actual uptime in each row. A missing counter or a reset yields null. Swap-in/out pages and CPU busy time are interval deltas. Frame percentiles are cumulative and SystemUI counters can restart. Kernel OOM counters and bounded low-memory log mentions do not directly count LMKD kills. Compare memory pressure, thermal readings, SDHMS exit records, application behavior and the same windows on an independent control. Avoid drawing conclusions from boot load alone.
+
+## Interpreting output
+
+`results.tsv`, `summary.json` and `SUMMARY.md` share result rows. `capture-status.tsv` maps each measurement to its return code and completeness. `evidence/` retains only allowed measurement lines. Exit 0 means no recorded warnings or failures. Exit 1 means an explicit failure, 2 means invalid input, access, setup or connection failure, and 3 means warnings only. A timed-out tool records 124 and an unavailable tool 127. A missing or uncertain checker never counts as compatible. Automatic capture success cannot establish hardware support. Skipped tests stay NOT TESTED even on exit 0. Every report keeps flash approval false.

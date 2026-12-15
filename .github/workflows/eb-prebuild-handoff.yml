@@ -32,7 +32,7 @@ jobs:
           cp prebuild/component-patch/compatibility_matrix.device.xml handoff/component-patch/
           cp prebuild/component-patch/matrix.diff handoff/component-patch/
           cp prebuild/{prebuild-manifest,bluetooth-abi,sysinput-bytecode,remaining-hal}.json handoff/
-          cp tools/validate-eb-runtime.sh tools/eb_runtime.py tools/eb_release.py references/eb-beta1.json A55_EB_INTEGRATION.md handoff/
+          cp tools/validate-eb-runtime.sh tools/compare_eb_samples.py tools/eb_runtime.py tools/eb_release.py references/eb-beta1.json A55_EB_INTEGRATION.md handoff/
           python3 - <<'PY'
           import json,pathlib
           p=pathlib.Path('handoff')

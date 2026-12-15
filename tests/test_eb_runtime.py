@@ -34,9 +34,11 @@ def responses(model="SM-A556E"):
         "getenforce": "Enforcing", "getprop debug.stagefright.c2inputsurface": "-1",
         "command -v checkvintf": "COMPATIBLE",
         "sha256sum /system/etc/vintf": LOCK["matrix_sha256"] + "  /system/etc/vintf/compatibility_matrix.device.xml",
-        "sha256sum /vendor": LOCK["sgpu_sha256"] + "  /vendor/lib64/libSGPUOpenCL.so",
+        "sha256sum /vendor/lib64": LOCK["sgpu_sha256"] + "  /vendor/lib64/libSGPUOpenCL.so",
         "sha256sum /system/cameradata": LOCK["camera"]["feature_sha256"] + "  /system/cameradata/camera-feature.xml",
         "sha256sum /system/etc/hdeath": "\n".join(v["sha256"] + "  /" + n for n, v in LOCK["camera"]["files"].items()),
+        "sha256sum /vendor/etc/": "\n".join(v["sha256"] + "  /vendor/" + n.split("/vendor_overlay/")[1]
+                                        for n, v in LOCK["camera"]["files"].items() if "/vendor_overlay/" in n),
         "cat /proc/meminfo": "MemAvailable: 123456 kB", "cat /proc/vmstat": "pswpin 23",
         "cat /proc/loadavg": "2.31 2.10 1.02", "cat /proc/pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=42",
         "cat /proc/stat": "cpu  123 212 142 1", "cat /proc/uptime": "310.45",
@@ -46,7 +48,7 @@ def responses(model="SM-A556E"):
         "getprop gsm": "LTE", "dumpsys media.camera": "Camera ID: 0",
         "service list": "ISehGnss", "pm list": "package:com.android.bt",
         "dumpsys media.audio_policy": "AUDIO_DEVICE_OUT_SPEAKER",
-        "dumpsys media.audio_flinger": "Standby: no", "dumpsys bluetooth": "AAC",
+        "dumpsys media.audio_flinger": "Standby: no", "dumpsys bluetooth": "codecName:AAC",
         "logcat": "CameraService", "getprop ro.bluetooth": "true", "getprop persist.bluetooth": "false",
     }
     return {key: (0, (v + "\r\n").encode()) for key, v in values.items()}
@@ -136,11 +138,27 @@ class RuntimeTests(unittest.TestCase):
 
     def test_error_markers_and_wrong_hash(self):
         r = self.run_session({"logcat": (0, b"FATAL EXCEPTION\n2710200\n"),
-                              "sha256sum /vendor": (0, b"0"*64 + b"  /vendor/lib64/libSGPUOpenCL.so")})
+                              "sha256sum /vendor/lib64": (0, b"0"*64 + b"  /vendor/lib64/libSGPUOpenCL.so")})
         self.assertEqual(r["exit_code"], 1)
         self.assertEqual(self.rows["events_capture"]["status"], "WARNING")
         self.assertEqual(self.rows["sgpu"]["status"], "FAIL")
         self.assertEqual(self.rows["night"]["status"], "NOT TESTED")
+
+    def test_overlay_visibility_does_not_imply_gallery_works(self):
+        self.run_session({"sha256sum /vendor/etc/": (1, b"")})
+        self.assertEqual(self.rows["overlay_visible"]["status"], "WARNING")
+        self.assertEqual(self.rows["camera_assets"]["status"], "PASS")
+        self.assertEqual(self.rows["gallery"]["status"], "NOT TESTED")
+
+    def test_control_keeps_identity_and_rejects_crossed_vendor(self):
+        args = options(self.root / "control") + ["--baseline"]
+        args[args.index("--vendor-sha256")+1] = LOCK["profiles"]["SM-A556B"]["vendor"]["sha256"]
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            runtime.parse(args)
+        result = self.run_session(extra=["--baseline", "--phase", "idle15"])
+        self.assertEqual(result["phase"], "idle15")
+        self.assertTrue(result["baseline"])
+        self.assertNotIn("camera_assets", self.rows)
 
     def test_guided_and_eof(self):
         answers = ["p", "bad", "s", "f", "y", "w", "n"] + [EOFError] * len(runtime.MANUAL)
@@ -201,3 +219,25 @@ class RuntimeTests(unittest.TestCase):
                 actual = self.root / ("drive path msys" if name == "msys" else path)
                 self.assertTrue((actual / "SUMMARY.md").is_file(), p.stderr)
                 self.assertTrue((actual / "results.tsv").is_file())
+
+    def test_sample_comparison(self):
+        from compare_eb_samples import compare, STAGES
+        dirs = []
+        for n, phase in enumerate(STAGES):
+            self.run_session({"cat /proc/uptime": (0, f"{100 + n*200}.00".encode()),
+                              "cat /proc/stat": (0, f"cpu  {10*n} 0 0 {30*n} 0 0 0 0".encode()),
+                              "cat /proc/vmstat": (0, f"pswpin {2*n}\npswpout {4*n}\noom_kill 0".encode())},
+                             extra=["--phase", phase])
+            dirs.append(self.out)
+        result = compare(dirs)
+        last = result["observations"][-1]
+        self.assertEqual(last["skin_c"], [37.0])
+        self.assertEqual(last["battery_c"], 37.4)
+        self.assertEqual(last["since_previous"]["cpu_busy_percent"], 25)
+        self.assertEqual(last["since_previous"]["swap_in_pages"], 2)
+        self.assertIsNone(last["since_previous"]["systemui_frames"])
+        with self.assertRaises(ValueError):
+            compare(list(reversed(dirs)))
+        self.run_session(model="SM-A556B", extra=["--phase", "switch"])
+        with self.assertRaisesRegex(ValueError, "Mixed devices"):
+            compare(dirs[:3]+[self.out])
