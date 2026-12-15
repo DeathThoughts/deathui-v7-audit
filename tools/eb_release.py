@@ -1,0 +1,227 @@
+"""Read-only Beta 1 evidence checks. No networking, mounts, or device operations."""
+import argparse
+import hashlib
+import json
+import re
+from pathlib import Path
+from zipfile import BadZipFile, ZipFile
+
+LOCK = Path(__file__).resolve().parents[1] / "references/eb-beta1.json"
+LOCK_SHA256 = "d1e5ed29b64a1e85c436298cdc4d844d99a8ec005b224feb4eb08ecdcc5fea1e"
+MODELS = {"SM-A556E": "A556EXXSABYI4", "SM-A556B": "A556BXXSABYI1"}
+PARTITIONS = {"vendor", "odm", "vendor_boot", "vendor_dlkm", "system_dlkm", "system", "product"}
+STATUS = "EXPERIMENTAL_OFFLINE_NOT_FLASH_APPROVED"
+
+
+def require(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def unique(items):
+    result = {}
+    for key, value in items:
+        require(key not in result, "Duplicate JSON key")
+        result[key] = value
+    return result
+
+
+def decode(data):
+    return json.loads(data, object_pairs_hook=unique)
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def file_hash(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def check_pin(pin, empty=False):
+    require(re.fullmatch("[0-9a-f]{64}", pin["sha256"]), "Invalid SHA-256")
+    require(type(pin["bytes"]) is int and pin["bytes"] >= (0 if empty else 1), "Invalid bytes")
+
+
+def validate(m):
+    """Semantic schema v1. The whole file is additionally pinned by load()."""
+    require(type(m["schema"]) is int and m["schema"] == 1, "Unknown schema")
+    require(m["status"] == STATUS and m["runtime_validated"] is False and
+            m["flash_approved"] is False, "Release state changed")
+    require(m["source_version"] == "1.0.5" and re.fullmatch("[a-f0-9]{40}", m["commit"]),
+            "Unexpected source")
+    require(m["profiles"].keys() == MODELS.keys(), "Invalid variant set")
+    require(len(set(m["vintf_unresolved"])) == len(m["vintf_unresolved"]) == 8,
+            "Reconcile VINTF blockers")
+    for pin in (m["package"], m["system"], m["base"], *m["evidence"].values()):
+        check_pin(pin)
+    require(m["system"]["file"] == "system-OFFLINE.img", "System filename")
+    for name, firmware in MODELS.items():
+        profile = m["profiles"][name]
+        require(profile["firmware"] == firmware and profile["hardware"] == "NOT TESTED",
+                "Wrong firmware or test claim")
+        vendor, stock = profile["vendor"], profile["stock"]
+        require(stock.keys() == PARTITIONS, "Incomplete stock profile")
+        for pin in (vendor, *stock.values()):
+            check_pin(pin)
+        require(vendor["file"] == name + "-vendor-OFFLINE.erofs", "Vendor filename")
+        for part, pin in (("system", m["system"]), ("vendor", vendor)):
+            require(pin["bytes"] <= stock[part]["bytes"] and pin["bytes"] % 4096 == 0,
+                    "Size exceeds stock reference or is unaligned")
+    require(len({p["vendor"]["sha256"] for p in m["profiles"].values()}) == 2,
+            "Unexpected shared vendor")
+    camera = m["camera"]
+    require(len(camera["files"]) == 25 and camera["build_prop"]["path"] == "system/build.prop"
+            and camera["property"] == "debug.stagefright.c2inputsurface=-1", "Camera scope")
+    for path, pin in camera["files"].items():
+        check_pin(pin, empty=path.endswith("-timestamp"))
+        require(re.fullmatch(r"system/(?:lib64/[\w.]+\.so|etc/init/hdeath_vendor_overlay\.rc|"
+                             r"etc/hdeath/vendor_overlay/etc/(?:aip/config|petdetector/studio_pd)/[\w.-]+)",
+                             path) and ".." not in path and "smart_cropping" not in path,
+                "Unexpected camera path")
+
+
+def load(path=LOCK):
+    data = path.read_bytes().replace(b"\r\n", b"\n")
+    require(digest(data) == LOCK_SHA256, "Frozen reference changed")
+    m = decode(data)
+    validate(m)
+    return m
+
+
+def check_file(path, pin, erofs=False):
+    require(path.is_file() and not path.is_symlink() and path.stat().st_size == pin["bytes"],
+            "Missing or wrong size: " + path.name)
+    if erofs:
+        with path.open("rb") as stream:
+            stream.seek(1024)
+            require(stream.read(4) == b"\xe2\xe1\xf5\xe0", "Missing EROFS magic")
+    require(file_hash(path) == pin["sha256"], "Wrong digest: " + path.name)
+
+
+def expected_changes(m):
+    camera = m["camera"]
+    return [camera["build_prop"]] + [
+        {"path": path, "old_sha256": None, "new_sha256": pin["sha256"]}
+        for path, pin in sorted(camera["files"].items())
+    ]
+
+
+def check_build(m, report):
+    actual = decode(report)
+    expected = dict(status=STATUS, runtime_validated=False, system_sha256=m["system"]["sha256"],
+                    system_bytes=m["system"]["bytes"], matrix_sha256=m["matrix_sha256"],
+                    verified_entries=m["system"]["verified_entries"], base_sha256=m["base"]["sha256"],
+                    payload_sha256=m["camera"]["payload_sha256"], changes=expected_changes(m),
+                    vendor_sha256={k[-1]: v["vendor"]["sha256"] for k, v in m["profiles"].items()})
+    for key, value in expected.items():
+        require(actual[key] == value, "Build manifest mismatch: " + key)
+    require(digest(report) == m["manifest_sha256"], "Wrong frozen build manifest")
+
+
+def check_images(m, root):
+    pins = [m["system"], *(p["vendor"] for p in m["profiles"].values())]
+    files = {p.name for p in root.iterdir()}
+    required = {p["file"] for p in pins} | {"build-manifest.json"}
+    require(required <= files <= required | {"validate-eb-runtime.sh", "STATUS.txt", "SHA256SUMS"},
+            "Missing or unexpected package entries")
+    check_build(m, (root / "build-manifest.json").read_bytes())
+    for pin in pins:
+        check_file(root / pin["file"], pin, erofs=True)
+
+
+def check_report(m, kind, path):
+    check_file(path, m["evidence"][kind])
+    with ZipFile(path) as z:
+        names = z.namelist()
+        require(len(names) == len(set(names)), "Duplicate ZIP records")
+        if kind == "validation":
+            require(set(names) == {"build-manifest.json", "planned-file-changes.json",
+                                   "filesystem-diff.json"}, "Unexpected validation files")
+            check_build(m, z.read("build-manifest.json"))
+            require(decode(z.read("planned-file-changes.json")) == expected_changes(m), "Plan")
+            require(decode(z.read("filesystem-diff.json")) ==
+                    dict(missing=[], extra=[], different=[]), "Filesystem changed")
+        if kind == "base":
+            base = decode(z.read("build-manifest.json"))
+            require(digest(z.read("matrix-readback.xml")) == m["matrix_sha256"], "Matrix drift")
+            for key, value in m["base"].items():
+                require(base["system"][key] == value, "Base mismatch: " + key)
+            require(base["vendors"] == {k[-1]: v["vendor"] for k, v in m["profiles"].items()},
+                    "Vendor handoff mismatch")
+        if kind == "stock":
+            for model, profile in m["profiles"].items():
+                plan = decode(z.read("model-plans/" + model + ".json"))
+                require(plan["model"] == model and plan["build"] == profile["firmware"] and
+                        plan["archive_sha256"] == profile["stock_archive_sha256"], "Stock identity")
+                images = decode(z.read(model[-1] + "-images.json"))["images"]
+                for part in PARTITIONS - {"system", "product"}:
+                    require(profile["stock"][part] == dict(bytes=images[part]["size"],
+                            sha256=images[part]["sha256"]), "Stock mismatch: " + part)
+        if kind == "vintf":
+            snapshot = decode(z.read("experiment.json"))
+            require(snapshot["experimental_matrix_sha256"] == m["matrix_sha256"], "Snapshot matrix")
+            for model in MODELS:
+                result = snapshot["results"][model[-1]]
+                require(result["experimental_rc"] == 65 and
+                        result["remaining"] == m["vintf_unresolved"], "Reclassify HALs")
+        if kind in ("stock_E", "stock_B"):
+            variant = kind[-1]
+            for suffix in ("-stock-control", ""):
+                require(z.read(variant + suffix + "-exit-code.txt").strip() == b"65",
+                        "Stock/ROM control changed")
+
+
+def check_dropin(m, root):
+    """Private extracted missing-fixes directory. Read data only."""
+    files = m["camera"]["files"]
+    rows = {}
+    for line in (root / "DROP-IN-SHA256SUMS.txt").read_text(encoding="utf-8").splitlines():
+        match = re.fullmatch(r"([0-9a-f]{64})  (.+)  \(([0-9]+) bytes\)", line)
+        require(match and match[2] in files and match[2] not in rows, "Invalid drop-in row")
+        rows[match[2]] = dict(sha256=match[1], bytes=int(match[3]))
+    base = root / "drop-in"
+    require(not base.is_symlink(), "Unexpected drop-in link")
+    actual = set()
+    for path in base.rglob("*"):
+        require(not path.is_symlink(), "Link inside drop-in")
+        if not path.is_dir():
+            actual.add(path.relative_to(base).as_posix())
+    require(rows.keys() == actual == files.keys(), "Drop-in inventory mismatch")
+    for path, pin in files.items():
+        require(rows[path] == dict(sha256=pin["sha256"], bytes=pin["bytes"]), "Drop-in manifest")
+        check_file(base / path, pin)
+    require((root / "build.prop.line.txt").read_bytes().strip() == m["camera"]["property"].encode(),
+            "Recording property")
+
+
+def main():
+    m = load()
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("images", "package", "dropin", *m["evidence"]):
+        parser.add_argument("--" + name.replace("_", "-"), type=Path)
+    args = vars(parser.parse_args())
+    checked = ["reference"]
+    for kind, path in args.items():
+        if path is None:
+            continue
+        if kind == "images":
+            check_images(m, path)
+        elif kind == "package":
+            check_file(path, m["package"])
+        elif kind == "dropin":
+            check_dropin(m, path)
+        else:
+            check_report(m, kind, path)
+        checked.append(kind)
+    print("Verified", ", ".join(checked))
+    print("Not supplied:", ", ".join(sorted(set(args) - set(checked))) or "none")
+    print("Offline integrity only. Eight VINTF blockers. Hardware NOT TESTED. No flash approval.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (KeyError, ValueError, OSError, BadZipFile) as exc:
+        raise SystemExit(f"Validation failed: {exc}") from None

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline camera/Gallery compatibility assembly from the hash-pinned booted E/B candidate."""
+"""Offline camera/Gallery compatibility assembly from the hash-pinned E/B matrix experiment."""
 import argparse
 import hashlib
 import io
@@ -13,36 +13,21 @@ import subprocess
 import tarfile
 import zipfile
 
-BASE = "f480bcec387c51a198f1be86b0bc29574bdf66fb7a1512c5a1c0ae4d03d2118e"
-PAYLOAD = "24d06c39acf1951ccdec7e6947ea55aa9d1b7cc9ea7261180d0c03f5912951ec"
-MATRIX = "23072a8d74102cc340d1302165a4fc65d5b88cb83cf91814eb58465bcdf8e987"
-VENDORS = {"B": "eb898202efde34e749914689ea614fa3f51d7c93277b353552c1385a220d618e",
-           "E": "e6b45278817f8ed541c729a6860ec87299da75237217bab0b16b2fe4f1708376"}
-LIMITS = {"E": 6937096192, "B": 7211151360}
+import eb_release
+
+REFERENCE = eb_release.load()
+BASE = REFERENCE["base"]["sha256"]
+PAYLOAD = REFERENCE["camera"]["payload_sha256"]
+MATRIX = REFERENCE["matrix_sha256"]
+VENDORS = {k[-1]: v["vendor"]["sha256"] for k,v in REFERENCE["profiles"].items()}
+LIMITS = {k[-1]: v["stock"]["system"]["bytes"] for k,v in REFERENCE["profiles"].items()}
 PROP = "system/build.prop"
 RC = "system/etc/init/hdeath_vendor_overlay.rc"
 OVERLAY = "system/etc/hdeath/vendor_overlay/etc/"
-LIBS = {
-    "libAIQSolution_MPI.camera.samsung.so",
-    "libLocalTM_pcc.camera.samsung.so",
-    "libMultiFrameProcessing30.camera.samsung.so",
-    "libMultiFrameProcessing30.snapwrapper.camera.samsung.so",
-    "libMultiFrameProcessing30Tuning.camera.samsung.so",
-    "libSwIsp_core.camera.samsung.so",
-    "libSwIsp_wrapper_v1.camera.samsung.so",
-    "libhigh_dynamic_range.arcsoft.so",
-}
-AIP = {
-    "BayerAIPhoto_PCC_Config-timestamp","PCC_Config_TTSR-timestamp",
-    "localtm_tuning_data-timestamp","pcc_config_bayerAIPhoto_front.json",
-    "pcc_config_bayerAIPhoto_wide.json","pcc_config_sr_m1_3k1_t.json",
-    "pcc_config_sr_z8_gn3_w.json","pcc_front_night_flashoff.json",
-    "pcc_front_night_flashon.json","pcc_tele1_night.json","pcc_tunefile_map.txt",
-    "pcc_uw_night.json","pcc_wide_night.json",
-}
-PET = {"config_thresholds.json","studio_pd_cnn.info","studio_pd_cnn.tflite"}
-ALLOW = {"system/lib64/"+n for n in LIBS} | {OVERLAY+"aip/config/"+n for n in AIP} | {OVERLAY+"petdetector/studio_pd/"+n for n in PET} | {RC}
-PROPERTY = b"debug.stagefright.c2inputsurface=-1"
+FILES = REFERENCE["camera"]["files"]
+ALLOW = set(FILES)
+LIBS = {PurePosixPath(n).name for n in FILES if n.startswith("system/lib64/")}
+PROPERTY = REFERENCE["camera"]["property"].encode()
 MATRIX_PATH = "system/etc/vintf/compatibility_matrix.device.xml"
 
 def require(condition, message):
@@ -71,7 +56,8 @@ def load_payload(path):
         require(expected.keys()==ALLOW,"Incomplete checksum manifest")
         data={n:z.read(n) for n in ALLOW}
         for n,b in data.items():
-            require(digest(b)==expected[n],"Payload hash mismatch: "+n)
+            require(len(b)==FILES[n]["bytes"] and digest(b)==expected[n]==FILES[n]["sha256"],
+                    "Payload does not match reviewed file: "+n)
         require(z.read("build.prop.line.txt").strip()==PROPERTY,"Unexpected property")
         # Only the reviewed read-only overlay of the two camera/Gallery config subtrees is allowed.
         commands=[s.strip() for s in data[RC].decode().splitlines() if s.strip() and not s.lstrip().startswith("#")]
@@ -99,6 +85,7 @@ def label(name, directory=False):
     return "u:object_r:system_file:s0"
 
 def prepare(original, root, payload):
+    require(payload.keys() == ALLOW, "Unexpected payload paths")
     expected={k:dict(v) for k,v in original.items()}
     overrides=dict(payload)
     require(PROP in original and original[PROP]["kind"]=="file","Missing stock build.prop")
@@ -121,8 +108,7 @@ def prepare(original, root, payload):
         old=expected.get(n)
         if old:
             require(old["kind"]=="file" and "hardlink" not in old and (root/n).stat().st_nlink==1,"Existing non-standalone file: "+n)
-            if n!=PROP and n not in {"system/lib64/"+l for l in LIBS}:
-                require(old["sha256"]==digest(b),"Unexpected pre-existing config; refusing overwrite: "+n)
+            require(n==PROP, "Unexpected pre-existing payload file: "+n)
             r=dict(old)
         else:
             r=make_record(n,"file",stat.S_IFREG|0o644)
@@ -173,9 +159,13 @@ def main():
     helpers=runpy.run_path(str(Path(__file__).with_name("build-eb-matrix-experiment.py")))
     capture,mount,unmount,mtime=(helpers[n] for n in ("capture","mount","unmount","mtime"))
     image=a.base/"system-OFFLINE.img"
-    require(sha(image)==BASE,"Unexpected boot-tested system base")
+    eb_release.check_file(image, REFERENCE["base"], erofs=True)
     for model,h in VENDORS.items():
-        require(sha(a.base/f"SM-A556{model}-vendor-OFFLINE.erofs")==h,"Vendor changed: "+model)
+        pin = REFERENCE["profiles"]["SM-A556"+model]["vendor"]
+        eb_release.check_file(a.base / pin["file"], pin, erofs=True)
+    for tool in ("mkfs.erofs", "fsck.erofs"):
+        binary = shutil.which(tool)
+        require(binary and sha(Path(binary))==REFERENCE["erofs_tools"][tool], "Unexpected "+tool)
     a.work.mkdir();a.out.mkdir();a.report.mkdir(exist_ok=True)
     src=a.work/"source";dst=a.work/"readback";partial=a.work/"system.partial"
     mount(image,src)
@@ -183,6 +173,11 @@ def main():
         original=capture(src)
         require(original[MATRIX_PATH]["sha256"]==MATRIX,"Unexpected base VINTF")
         expected,overrides,changes=prepare(original,src,data)
+        require(len(original)==REFERENCE["base"]["verified_entries"] and
+                len(expected)==REFERENCE["system"]["verified_entries"], "Unexpected filesystem entry count")
+        require(original["system/cameradata/camera-feature.xml"]["sha256"]==
+                REFERENCE["camera"]["feature_sha256"], "Unexpected camera configuration")
+        require(changes==eb_release.expected_changes(REFERENCE), "Unexpected file changes")
         (a.report/"planned-file-changes.json").write_text(json.dumps(changes,indent=2)+"\n")
         print("Original entries",len(original),"expected",len(expected),"changed files",len(changes),flush=True)
         with subprocess.Popen(["mkfs.erofs","-zlz4hc","-C65536","--tar=f",str(partial)],stdin=subprocess.PIPE) as proc:
@@ -203,7 +198,7 @@ def main():
         for n,b in overrides.items():require(actual[n]["sha256"]==digest(b),"Readback mismatch: "+n)
     finally:unmount(dst)
     size=partial.stat().st_size
-    require(all(size<=v for v in LIMITS.values()),"System exceeds stock size reference")
+    require(size > 0 and size % 4096 == 0 and all(size<=v for v in LIMITS.values()),"System size outside reference")
     target=a.out/"system-OFFLINE.img";partial.rename(target)
     for model,h in VENDORS.items():
         n=f"SM-A556{model}-vendor-OFFLINE.erofs";shutil.copyfile(a.base/n,a.out/n)
@@ -211,7 +206,10 @@ def main():
     report={"status":"EXPERIMENTAL_OFFLINE_NOT_FLASH_APPROVED","system_sha256":sha(target),"system_bytes":size,
             "base_sha256":BASE,"payload_sha256":PAYLOAD,"matrix_sha256":MATRIX,
             "verified_entries":len(actual),"vendor_sha256":VENDORS,"changes":changes,
-            "runtime_validated":False,"previous_base_boot_confirmed":"SM-A556E",
+            "runtime_validated":False,"previous_base_boot_confirmed":False,
+            "source_commit":REFERENCE["commit"],"source_version":REFERENCE["source_version"],
+            "reference_sha256":eb_release.LOCK_SHA256,"flash_approved":False,
+            "profiles":{k:v["firmware"] for k,v in REFERENCE["profiles"].items()},
             "notes":["Camera and Gallery fixes are tester-supplied; stock provenance is reported, not independently authenticated. The Super Night chain was described as hybrid.","No security policy, boot or regional vendor changes. Eight prior VINTF differences unresolved.","A556B and combined camera quality, recording, Gallery and overlay behavior remain untested."]}
     (a.report/"build-manifest.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps({k:v for k,v in report.items() if k!="changes"},indent=2))
