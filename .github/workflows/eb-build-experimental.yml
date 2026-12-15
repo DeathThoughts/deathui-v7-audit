@@ -26,7 +26,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y erofs-utils
           df -h .
-          mkfs.erofs -V
+          dpkg-query -W erofs-utils
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
@@ -53,7 +53,8 @@ jobs:
           sudo python3 tools/build-eb-matrix-experiment.py --system source/system.img --vendors vendors --handoff handoff --work work --out candidate --report report
           sudo chmod -R a+rX candidate report
           cp report/build-manifest.json candidate/
-          cp handoff/validate-eb-runtime.sh handoff/A55_EB_INTEGRATION.md candidate/
+          bash -n tools/validate-eb-runtime.sh
+          cp tools/validate-eb-runtime.sh handoff/A55_EB_INTEGRATION.md candidate/
           printf '%s\n' 'OFFLINE EXPERIMENT. NOT FLASH APPROVED. Eight prior snapshot VINTF divergences remain. Functional Bluetooth and SysInput fixes not verified. No boot, ODM or signing changes.' > candidate/STATUS.txt
           (cd candidate && find . -type f -print0 | sort -z | xargs -0 sha256sum > ../SHA256SUMS)
           mv SHA256SUMS candidate/
