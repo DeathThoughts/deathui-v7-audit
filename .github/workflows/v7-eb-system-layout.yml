@@ -1,0 +1,112 @@
+name: Inspect DeathUI 8 E/B system packaging
+on:
+  workflow_dispatch:
+  push:
+    branches: [audit/v7-eb-system-layout]
+    paths: [.github/workflows/v7-eb-system-layout.yml]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Inspect the original multipart ZIP by bounded range reads
+        run: |
+          mkdir -p report
+          python3 - <<'PY'
+          import bisect, io, json, os, pathlib, re, urllib.request, zipfile
+          repo=os.environ['GITHUB_REPOSITORY']
+          expected=[(832483011,'DeathUI-V7.zip.001',1992294400),(832490497,'DeathUI-V7.zip.002',1992294400),(832499094,'DeathUI-V7.zip.003',1992294400),(832504948,'DeathUI-V7.zip.004',646655146)]
+          # Obtain short-lived authorized asset URLs without printing them.
+          # Do not forward the repository token to the asset CDN.
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          opener=urllib.request.build_opener(NoRedirect)
+          import urllib.error
+          urls=[]
+          for ident,name,size in expected:
+              req=urllib.request.Request('https://api.github.com/repos/'+repo+'/releases/assets/'+str(ident),headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/octet-stream','X-GitHub-Api-Version':'2022-11-28'})
+              try:
+                  with opener.open(req,timeout=30) as r:
+                      raise RuntimeError('Expected authenticated asset redirect, not full download')
+              except urllib.error.HTTPError as e:
+                  if e.code not in (301,302,303,307,308): raise
+                  url=e.headers['Location']
+                  if not url or not url.startswith('https://'): raise RuntimeError('Missing HTTPS asset location')
+                  urls.append(url)
+          class Parts(io.RawIOBase):
+              def __init__(self):
+                  self.offsets=[0]
+                  for _,_,size in expected: self.offsets.append(self.offsets[-1]+size)
+                  self.pos=0
+                  self.cache={}
+                  self.transferred=0
+              def readable(self): return True
+              def seekable(self): return True
+              def tell(self): return self.pos
+              def seek(self,offset,whence=0):
+                  self.pos=offset if whence==0 else self.pos+offset if whence==1 else self.offsets[-1]+offset
+                  if self.pos<0: raise ValueError('negative seek')
+                  return self.pos
+              def block(self,part,start):
+                  key=(part,start)
+                  if key not in self.cache:
+                      end=min(start+1024*1024,expected[part][2])-1
+                      n=end-start+1
+                      if self.transferred+n>96*1024*1024: raise RuntimeError('Metadata transfer budget exhausted')
+                      req=urllib.request.Request(urls[part],headers={'Range':f'bytes={start}-{end}','Accept-Encoding':'identity'})
+                      with urllib.request.urlopen(req,timeout=45) as r:
+                          wanted=f'bytes {start}-{end}/{expected[part][2]}'
+                          if r.status!=206 or r.headers.get('Content-Range')!=wanted: raise RuntimeError('Unexpected range response')
+                          data=r.read(n+1)
+                      if len(data)!=n: raise RuntimeError('Truncated asset range')
+                      self.transferred+=n
+                      self.cache[key]=data
+                  return self.cache[key]
+              def read(self,n=-1):
+                  remain=max(0,self.offsets[-1]-self.pos)
+                  n=remain if n<0 else min(n,remain)
+                  if n>32*1024*1024: raise RuntimeError('Oversized metadata read')
+                  chunks=[]
+                  while n:
+                      part=bisect.bisect_right(self.offsets,self.pos)-1
+                      local=self.pos-self.offsets[part]
+                      start=local//(1024*1024)*(1024*1024)
+                      block=self.block(part,start)
+                      chunk=block[local-start:local-start+n]
+                      if not chunk: raise RuntimeError('Empty range')
+                      chunks.append(chunk)
+                      n-=len(chunk); self.pos+=len(chunk)
+                  return b''.join(chunks)
+          parts=Parts()
+          with zipfile.ZipFile(parts) as z:
+              entries=[{'path':i.filename,'size':i.file_size,'compressed_size':i.compress_size,'crc32':f'{i.CRC:08x}'} for i in z.infolist()]
+              partitions=[i for i in entries if re.search(r'(system(?:_ext)?|product|vendor|odm|super)[^/]*\.(?:img|img\.lz4|img\.xz|new\.dat(?:\.br)?)$',i['path'],re.I)]
+              scripts=[]
+              for i in z.infolist():
+                  name=i.filename.lower()
+                  if i.file_size>1024*1024 or i.is_dir(): continue
+                  if not (name.endswith(('.sh','.prop','.xml','.txt','.rc')) or name.endswith(('updater-script','update-binary'))): continue
+                  raw=z.read(i)
+                  if b'\x00' in raw: continue
+                  source=raw.decode('utf-8','replace')
+                  lines=[]
+                  for line in source.splitlines():
+                      if re.search(r'a556[be]|a55x|system(?:_ext)?\.img|vendor\.img|ro\.product\.|ro\.boot\.(?:em\.model|product\.model)',line,re.I) and not re.search(r'avb|vbmeta|verity|unlock|knox|exploit|password|token|secret',line,re.I):
+                          lines.append(line[:300])
+                  if lines: scripts.append({'path':i.filename,'relevant_lines':lines[:80]})
+              result={'status':'ARCHIVE_METADATA_ONLY','archive_bytes':parts.offsets[-1],'range_bytes':parts.transferred,'entries':entries,'partition_candidates':partitions,'installer_model_references':scripts,'limitations':['Central-directory CRCs are not verified payload hashes.','System and vendor binaries not fully downloaded or inspected.','No ROM or installer code executed.']}
+              pathlib.Path('report/v7-layout.json').write_text(json.dumps(result,indent=2)+'\n')
+              print(json.dumps({k:v for k,v in result.items() if k!='entries'},indent=2))
+          PY
+      - name: Upload archive layout report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deathui8-eb-layout
+          path: report/
+          if-no-files-found: warn
+          retention-days: 14
