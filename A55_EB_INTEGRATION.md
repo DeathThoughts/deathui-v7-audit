@@ -46,13 +46,54 @@ Fork artifacts 16841455980 and 16840606770 retain these images. Both vendor
 filesystems passed readback and contain the verified SGPU correction. They
 are offline candidates, not approved for flashing.
 
-Official AOSP checkvintf was obtained and invoked in run 49459037822.
-Both invocations lacked mapped product and APEX metadata; that run is
-inconclusive, despite successful CI artifact upload. Follow-up run
-49461119561 uses exact BYI1 product from the existing stock super release
-and AOSP apexd_host for actual vendor APEX metadata. E remains blocked
-on a verified matching product; BYI1 product is not an E substitute.
-Kernel and runtime SKU inputs still require validation. No main merge.
+## Completed pre-build evidence (2026-12-15)
 
-A single physical vendor remains unvalidated; the shared source bundle
-is not a substitute for a model-safe runtime implementation.
+- E stock archive: run 49551594224 successfully extracted BYI4 system/product
+  and matched the previously verified vendor and ODM hashes. E product SHA-256:
+  4480acd92a0916a87bc9b498ccb21e9e81051aab9fd8a5ac30993e6629f6c0f5
+  (pinned extracted digest, not independently OTA-verified).
+- Both model controls: 3 diagnostic divergences; ROM: 10. Identical lists.
+- Run 49558078172 verified a two-HAL matrix-only experiment on both snapshots.
+  It removes Bluetooth Audio and SysInput declaration mismatches, leaving
+  eight other divergences and nonzero checkvintf status. Not a runtime fix.
+- Run 49558952731: 17 common SysInput transaction constants, no changed IDs.
+  Bluetooth JNI is in stock com.android.btservices.apex and ROM
+  com.android.bt.apex. The broad scan had 45 inspection errors.
+- Run 49563815826 artifact 16894151264: actual component bundle,
+  430 common SysInput methods, 423 normalized equal; two onTransact
+  differences and five HIDL getHashChain differences. The extra ROM JNI
+  dependency libScalable_Encoder.so is present in the ROM system, not proven
+  missing at runtime. Five direct paths were unresolved in the scoped lookup,
+  which excluded providers in other platform APEXes. Do not infer linker
+  failure from this limitation.
+
+## Frozen pre-build component
+
+The only staged system replacement is the already-tested VINTF matrix from
+artifact 16894151264, component-patch/compatibility_matrix.device.xml.
+Original SHA-256:
+2203bae22617bca212e9c715027d47e8d24c4df29d35224a22107ebf4156356d
+Experimental SHA-256:
+23072a8d74102cc340d1302165a4fc65d5b88cb83cf91814eb58465bcdf8e987
+
+No functional Bluetooth or SysInput change has been demonstrated.
+Do not replace signed APEXes, framework JARs, or trusted vendor services
+based on static differences alone. Audio, GNSS and SNAP also fail the
+reconstructed stock control; KHDM, blockchain, ICCC, KG and payment
+remain untouched. VINTF remains nonzero; no release approval.
+
+## Single runtime reproduction protocol
+
+Use tools/validate-eb-runtime.sh from a trusted host with an authorized ADB
+connection to a consenting tester's A556E or A556B. It is read-only, makes no
+settings or partition changes, and does not clear logs. Capture an existing
+ROM baseline while playing non-private audio through Bluetooth and testing
+touch input. Review the local logs and redact personal information before
+sharing. Record audible output and observed input failures separately.
+The capture distinguishes missing service, native linker failure, routing
+failure and Binder errors; absence of logged errors alone is not success.
+
+Do not generate a new image in this preparation stage. The future build
+requires a separate request, exact input checks, offline validation and
+hardware tests. A single physical vendor remains unvalidated; retain
+per-model vendor and ODM. No main merge.
