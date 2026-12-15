@@ -43,3 +43,33 @@ No additional stock firmware download is needed for this diagnostic.
 Full gate remains pending: use a provenance-verified recent AOSP host
 checkvintf from otatools, with complete actual partition/APEX inputs and
 verified model properties. Do not mark an incomplete invocation compatible.
+
+## Official checker result — 2026-12-15
+
+Fork run 49461119561 completed successfully as a diagnostic job; the
+actual AOSP checkvintf returned INCOMPATIBLE for SM-A556B.
+Artifact 16843022672 contains the complete diagnostic. The exact verified
+BYI1 product and ODM and genuine vendor APEX metadata were supplied.
+The checker successfully parsed device/framework manifests and matrices.
+The following ten actual instances are absent from the applicable framework
+compatibility matrices:
+
+- vendor.samsung.hardware.audio@1.0::ISehDevicesFactory/default
+- vendor.samsung.hardware.bluetooth.audio.ISehBluetoothAudioProviderFactory/default (@2)
+- vendor.samsung.hardware.gnss.ISehGnss/default (@3)
+- vendor.samsung.hardware.khdm.ISehKhdm/default (@1)
+- vendor.samsung.hardware.snap.ISehSnap/default (@2)
+- vendor.samsung.hardware.sysinput.ISehSysInputDev/default (@2)
+- vendor.samsung.hardware.tlc.blockchain@1.0::ISehBlockchain/default
+- vendor.samsung.hardware.tlc.iccc@1.0::ISehIccc/default
+- vendor.samsung.hardware.tlc.kg.ISehKg/default (@2)
+- vendor.samsung.hardware.tlc.payment@1.0::ISehTlcPayment/default
+
+The missing declarations are not proof that clients can communicate with
+these services. Do not weaken requirements, omit HAL declarations, replace
+trusted firmware, or bypass security services. The next reference comparison
+is workflow audit-byi1-framework-contracts.yml, commit
+22a3b64ca4dfe63fa93c0aaf8215614faa5801a4. It compares the pinned stock
+BYI1 system and product matrices against the actual inspected donor XML.
+A556E remains blocked on verified stock product; runtime SKU and kernel
+constraints are also not established. No flash approval.
