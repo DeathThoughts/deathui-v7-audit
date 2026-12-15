@@ -16,7 +16,7 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk
           sudo apt-get update
-          sudo apt-get install -y lz4 erofs-utils android-sdk-libsparse-utils
+          sudo apt-get install -y lz4 erofs-utils android-sdk-libsparse-utils p7zip-full
       - uses: actions/checkout@v4
         with:
           repository: neguinmaisbrabo-design/deathui-a55-integration
@@ -39,20 +39,47 @@ jobs:
           49801a2b3232869769e60ee9700e9a780a38e9653c47fbf1694bb51f169bcb66  particoes.completas.a556e.zip.003
           EOF
           )
-          cat work/particoes.completas.a556e.zip.001 work/particoes.completas.a556e.zip.002 work/particoes.completas.a556e.zip.003 > work/super.zip
-          rm work/particoes.completas.a556e.zip.00{1,2,3}
           python3 - <<'PY'
-          import pathlib, shutil, zipfile
-          with zipfile.ZipFile('work/super.zip') as z:
-              entries=[i for i in z.infolist() if not i.is_dir() and pathlib.PurePosixPath(i.filename).name in ('super.img','super.img.lz4')]
-              if len(entries)!=1: raise ValueError('Expected exactly one super image')
-              entry=entries[0]
-              if not 0<entry.file_size<=16*1024**3: raise ValueError('Unexpected super size')
-              name=pathlib.PurePosixPath(entry.filename).name
-              with z.open(entry) as src,open('work/'+name,'xb') as dst:
-                  shutil.copyfileobj(src,dst,8*1024*1024)
+          import pathlib,subprocess,json,re,shutil
+          work=pathlib.Path('work')
+          first=work/'particoes.completas.a556e.zip.001'
+          volumes=[work/f'particoes.completas.a556e.zip.{i:03}' for i in range(1,4)]
+          with first.open('rb') as f:print('First volume magic:',f.read(16).hex(),flush=True)
+          def inventory(p):
+              proc=subprocess.run(['7z','l','-slt','-ba',str(p)],capture_output=True,text=True,errors='replace')
+              print('Archive inventory:',p,'exit',proc.returncode,flush=True)
+              with open('report/E-archive-inventory.txt','a') as out:out.write(str(p)+'\n'+proc.stdout+'\n'+proc.stderr+'\n')
+              if proc.returncode!=0:return []
+              rows=[]
+              for block in re.split(r'\r?\n\s*\r?\n',proc.stdout):
+                  item=dict(line.split(' = ',1) for line in block.splitlines() if ' = ' in line)
+                  if 'Path' in item and item.get('Folder')!='+' and item.get('Size','').isdigit():rows.append(item)
+              return rows
+          source=first
+          rows=inventory(source)
+          def candidates(rows):
+              return [x for x in rows if pathlib.PurePosixPath(x['Path'].replace('\\','/')).name.lower() in ('super.img','super.img.lz4') and 0<int(x['Size'])<=16*1024**3]
+          chosen=candidates(rows)
+          if not chosen:
+              joined=work/'joined-super.archive'
+              with joined.open('xb') as dst:
+                  for p in volumes:
+                      with p.open('rb') as src:shutil.copyfileobj(src,dst,8*1024*1024)
+              source=joined
+              rows=inventory(source)
+              chosen=candidates(rows)
+          if len(chosen)!=1:
+              raise ValueError('Expected one super.img or super.img.lz4; inspect report/E-archive-inventory.txt for actual archive layout')
+          item=chosen[0]
+          name=pathlib.PurePosixPath(item['Path'].replace('\\','/')).name.lower()
+          dest=work/name
+          with dest.open('xb') as out:
+              subprocess.run(['7z','x','-so','-spd',str(source),item['Path']],stdout=out,check=True)
+          if dest.stat().st_size!=int(item['Size']):raise ValueError('Extracted size mismatch')
+          for p in volumes:p.unlink()
+          if source==work/'joined-super.archive':source.unlink()
+          pathlib.Path('report/E-archive-selection.json').write_text(json.dumps({'source':str(source),'entry':item,'extracted_size':dest.stat().st_size},indent=2))
           PY
-          rm work/super.zip
           if [[ -f work/super.img.lz4 ]]; then
             sha256sum work/super.img.lz4 > report/E-compressed-super-sha256.txt
             lz4 -d work/super.img.lz4 work/super.img
