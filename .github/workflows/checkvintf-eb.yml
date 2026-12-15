@@ -12,76 +12,81 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - name: Obtain AOSP host tools through public Android CI dashboard
+      - name: Free runner space and install extraction tooling
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk
+          sudo apt-get update
+          sudo apt-get install -y lz4 erofs-utils android-sdk-libsparse-utils
+      - uses: actions/checkout@v4
+        with:
+          repository: neguinmaisbrabo-design/deathui-a55-integration
+          ref: f45dc90ce48e9a11a92b4503dbf9c6c91841eeb8
+          token: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+          persist-credentials: false
+          path: integration-source
+      - name: Download and verify all three uploaded super volumes
         env:
-          AOSP_CI_BUILD: ${{ vars.AOSP_CI_BUILD }}
-          AOSP_CI_TARGET: ${{ vars.AOSP_CI_TARGET }}
+          GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
         run: |
           set -euo pipefail
-          mkdir -p report
-          python3 -m venv "$RUNNER_TEMP/ci-browser"
-          source "$RUNNER_TEMP/ci-browser/bin/activate"
-          pip install 'playwright==1.56.0'
-          python -m playwright install chromium
-          python - <<'PY'
-          import os,re,json,pathlib,urllib.parse
-          from playwright.sync_api import sync_playwright
-          out=pathlib.Path('report')
-          base='https://ci.android.com'
-          grid=base+'/builds/branches/aosp-android-latest-release/grid'
-          preferred=['aosp_cf_arm64_only_phone-userdebug','aosp_cf_x86_64_phone-userdebug','aosp_arm64-userdebug','aosp_cf_arm64_only_phone-trunk_staging-userdebug','aosp_cf_x86_64_phone-trunk_staging-userdebug']
-          build=os.environ.get('AOSP_CI_BUILD','')
-          target=os.environ.get('AOSP_CI_TARGET','')
-          candidates=[]
-          if build or target:
-              if not re.fullmatch(r'[0-9]+',build) or not re.fullmatch(r'[A-Za-z0-9_-]+',target):
-                  raise ValueError('Set both AOSP_CI_BUILD and AOSP_CI_TARGET to a public successful build')
-              candidates=[(build,target)]
-          else:
-              with sync_playwright() as p:
-                  browser=p.chromium.launch()
-                  page=browser.new_page()
-                  try:
-                      page.goto(grid,wait_until='domcontentloaded',timeout=90000)
-                      try:
-                          page.locator('a[href*="/builds/submitted/"]').first.wait_for(timeout=60000)
-                      except Exception:
-                          pass
-                      links=page.locator('a[href]').evaluate_all('(els) => els.map(e => e.href)')
-                      (out/'dashboard-links.json').write_text(json.dumps(links,indent=2))
-                      (out/'dashboard.txt').write_text(page.locator('body').inner_text(timeout=10000))
-                      for link in links:
-                          u=urllib.parse.urlparse(link)
-                          if u.hostname!='ci.android.com':continue
-                          m=re.search(r'/builds/submitted/([0-9]+)/([A-Za-z0-9_-]+)/',u.path)
-                          if m and m.group(2) in preferred:candidates.append(m.groups())
-                  finally:
-                      browser.close()
-              candidates=sorted(set(candidates),key=lambda x:(-int(x[0]),preferred.index(x[1])))
-          (out/'build-candidates.json').write_text(json.dumps(candidates[:12],indent=2))
-          if not candidates:raise RuntimeError('No public build links resolved. Set repository variables AOSP_CI_BUILD and AOSP_CI_TARGET from a green build in '+grid)
-          (out/'artifact-urls.txt').write_text(''.join(f'{base}/builds/submitted/{b}/{t}/latest/raw/otatools.zip\n' for b,t in candidates[:12]))
+          mkdir -p work report
+          gh release download stock-a556b-byi1-super -R neguinmaisbrabo-design/deathui-a55-integration -p 'particao.completa.a556b.*' -D work
+          (
+            cd work
+            sha256sum -c <<'EOF'
+          6cf42b64ac79141e31b1e0551db1effd58962ef460eaf1553fc52fe1737cddd2  particao.completa.a556b.001
+          dfb063b901b61d0ea989a93c8e21447ed4d32eaf229e40b2903f7cdcb78d4b39  particao.completa.a556b.002
+          0da971e9f8397fe459e84448f4625ad609333197715d67e64a8f87b84e2b8a96  particao.completa.a556b.003
+          EOF
+          )
+          cat work/particao.completa.a556b.001 work/particao.completa.a556b.002 work/particao.completa.a556b.003 > work/super.zip
+          rm work/particao.completa.a556b.00{1,2,3}
+          python3 - <<'PY'
+          import pathlib, shutil, zipfile
+          with zipfile.ZipFile('work/super.zip') as z:
+              entries=[i for i in z.infolist() if not i.is_dir() and pathlib.PurePosixPath(i.filename).name in ('super.img','super.img.lz4')]
+              if len(entries)!=1: raise ValueError('Expected exactly one super image')
+              entry=entries[0]
+              if not 0<entry.file_size<=16*1024**3: raise ValueError('Unexpected super size')
+              name=pathlib.PurePosixPath(entry.filename).name
+              with z.open(entry) as src,open('work/'+name,'xb') as dst:
+                  shutil.copyfileobj(src,dst,8*1024*1024)
           PY
-          found=0
-          while IFS= read -r url; do
-            rm -f otatools.zip
-            if curl --proto '=https' --proto-redir '=https' --fail --location --retry 1 --connect-timeout 30 --max-time 600 --silent --show-error "$url" -o otatools.zip; then
-              if unzip -Z1 otatools.zip > report/zip-list.txt && grep -Fxq 'bin/checkvintf' report/zip-list.txt; then
-                printf '%s\n' "$url" > report/tool-source-url.txt
-                found=1
-                break
-              fi
-            fi
-          done < report/artifact-urls.txt
-          test "$found" = 1
-          sha256sum otatools.zip > report/otatools.sha256
+          rm work/super.zip
+          if [[ -f work/super.img.lz4 ]]; then
+            echo 'b2f44d733f65db659348978a9f78a97419770f4da68f587a37af1a2041b88beb  work/super.img.lz4' | sha256sum -c -
+            lz4 -d work/super.img.lz4 work/super.img
+            rm work/super.img.lz4
+          fi
+          sha256sum work/super.img > report/uploaded-super-sha256.txt
+          df -h .
+      - name: Extract only the verified B stock product before downloading the ROM
+        run: |
+          set -euo pipefail
+          if [[ "$(od -An -tx1 -N4 work/super.img | tr -d ' \n')" == 3aff26ed ]]; then
+            simg2img work/super.img work/super.raw
+            rm work/super.img
+          else
+            mv work/super.img work/super.raw
+          fi
+          python3 integration-source/scripts/lpunpack.py work/super.raw work/images product
+          echo '014fac69093b864f02e142de67a6447ddff8939ce7ef8fd6702f9c830a282acc  work/images/product.img' | sha256sum -c -
+          mkdir -p images
+          mv work/images/product.img images/product-B.img
+          rm work/super.raw
+          df -h .
+      - name: Retrieve exact previously verified AOSP tools
+        run: |
+          set -euo pipefail
+          url='https://ci.android.com/builds/submitted/17174557/aosp_cf_arm64_only_phone-userdebug/latest/raw/otatools.zip'
+          curl --proto '=https' --proto-redir '=https' -fL --retry 3 --connect-timeout 30 --max-time 900 "$url" -o otatools.zip
+          echo '94a1d7e36851598f730ddba6521d1631928ba3190fa1a089336113ddfbb82ecd  otatools.zip' | sha256sum -c -
           unzip -q otatools.zip -d hosttools
-          sha256sum hosttools/bin/checkvintf > report/checkvintf.sha256
-          file hosttools/bin/checkvintf | tee report/checkvintf-file.txt
-          LD_LIBRARY_PATH="$PWD/hosttools/lib64:$PWD/hosttools/lib" hosttools/bin/checkvintf --dump-file-list > report/required-files.txt
           rm otatools.zip
-      - name: Free runner space
-        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk
+          echo 'd20cce8bb1e640bc365be8054ac13019f4305dbf73a76803738434ad0d2953ce  hosttools/bin/checkvintf' | sha256sum -c -
+          test -x hosttools/bin/apexd_host
+          printf '%s\n' "$url" > report/tool-source-url.txt
+          LD_LIBRARY_PATH="$PWD/hosttools/lib64:$PWD/hosttools/lib" hosttools/bin/checkvintf --dump-file-list > report/required-files.txt
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
@@ -121,9 +126,9 @@ jobs:
           echo 'f35c48bde7b20bde8a80dff6a19476aeb87e2639458494fc6d6b3660adec0a64  images/system.img' | sha256sum -c -
           echo 'eb898202efde34e749914689ea614fa3f51d7c93277b353552c1385a220d618e  images/SM-A556B-vendor-OFFLINE.erofs' | sha256sum -c -
           echo 'e6b45278817f8ed541c729a6860ec87299da75237217bab0b16b2fe4f1708376  images/SM-A556E-vendor-OFFLINE.erofs' | sha256sum -c -
-          mkdir -p mounted/{system,B-vendor,E-vendor,B-odm,E-odm}
+          mkdir -p mounted/{system,B-vendor,E-vendor,B-odm,E-odm,B-product}
           cleanup() {
-            for d in mounted/{E-odm,B-odm,E-vendor,B-vendor,system}; do
+            for d in mounted/{B-product,E-odm,B-odm,E-vendor,B-vendor,system}; do
               if mountpoint -q "$d"; then sudo umount "$d"; fi
             done
           }
@@ -142,19 +147,27 @@ jobs:
           test -f "$sys/etc/vintf/manifest.xml"
           checker="$PWD/hosttools/bin/checkvintf"
           export LD_LIBRARY_PATH="$PWD/hosttools/lib64:$PWD/hosttools/lib"
-          for model in B E; do
+          mount_ro images/product-B.img mounted/B-product
+          printf "%s\n" "BLOCKED: verified stock E product not available; B product will not be substituted." > report/E-status.txt
+          for model in B; do
             mount_ro "images/SM-A556$model-vendor-OFFLINE.erofs" "mounted/$model-vendor"
             mount_ro "images/odm-$model.img" "mounted/$model-odm"
             vendor="$PWD/mounted/$model-vendor"
             odm="$PWD/mounted/$model-odm"
             args=(--check-compat --dirmap "/system:$sys" --dirmap "/vendor:$vendor" --dirmap "/odm:$odm")
-            for p in system_ext product; do
-              if [[ -d "$sys/$p" && ! -L "$sys/$p" ]]; then
-                args+=(--dirmap "/$p:$sys/$p")
-              else
-                echo "$p not available as integrated partition" >> "report/$model-input-gaps.txt"
-              fi
-            done
+            product="$PWD/mounted/B-product"
+            args+=(--dirmap "/product:$product")
+            test -d "$sys/system_ext" && test ! -L "$sys/system_ext"
+            args+=(--dirmap "/system_ext:$sys/system_ext")
+            apex="$PWD/apex-$model"
+            mkdir -p "$apex"
+            # AOSP releasetools activates vendor APEXes for the host VINTF check.
+            # Do not invent an empty apex-info-list or skip actual vendor modules.
+            sudo env LD_LIBRARY_PATH="$LD_LIBRARY_PATH" "$PWD/hosttools/bin/apexd_host" --tool_path "$PWD/hosttools" --vendor_path "$vendor" --apex_path "$apex" 2>&1 | tee "report/$model-apexd-host.log"
+            test -s "$apex/apex-info-list.xml"
+            sudo cp "$apex/apex-info-list.xml" "report/$model-apex-info-list.xml"
+            args+=(--dirmap "/apex:$apex")
+            printf '%s\n' 'Product: stock BYI1, exact verified SHA-256; APEX: AOSP host activation of actual vendor modules.' > "report/$model-inputs.txt"
             for key in ro.product.first_api_level ro.board.first_api_level ro.board.api_level ro.vendor.api_level; do
               value=$(grep -h "^$key=" "$vendor/build.prop" "$vendor/default.prop" "$odm/etc/build.prop" "$sys/build.prop" 2>/dev/null | cut -d= -f2- | sort -u || true)
               if [[ "$value" =~ ^[0-9]+$ ]]; then args+=(--property "$key=$value"); else echo "$key not uniquely established" >> "report/$model-input-gaps.txt"; fi
@@ -166,6 +179,7 @@ jobs:
             rc=$?
             set -e
             echo "$rc" > "report/$model-exit-code.txt"
+            if [[ "$rc" == 0 ]]; then echo OFFLINE_CHECK_PASSED_WITH_REMAINING_RUNTIME_GAPS > "report/$model-status.txt"; else echo CHECK_RETURNED_NONZERO > "report/$model-status.txt"; fi
             cat "report/$model-checkvintf.log"
           done
           printf '%s\n' DIAGNOSTIC_ONLY_NOT_FLASH_APPROVED > report/STATUS.txt
