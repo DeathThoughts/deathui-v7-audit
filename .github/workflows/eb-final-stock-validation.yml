@@ -1,0 +1,267 @@
+name: E/B final stock reference validation and consolidated report
+on:
+  workflow_dispatch:
+  push:
+    branches: [integration/deathui9-a556b]
+    paths: [.github/workflows/eb-final-stock-validation.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Free runner space and install extraction tooling
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk
+          sudo apt-get update
+          sudo apt-get install -y lz4 erofs-utils android-sdk-libsparse-utils
+      - uses: actions/checkout@v4
+        with:
+          repository: neguinmaisbrabo-design/deathui-a55-integration
+          ref: f45dc90ce48e9a11a92b4503dbf9c6c91841eeb8
+          token: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+          persist-credentials: false
+          path: integration-source
+      - name: Download and verify all three uploaded super volumes
+        env:
+          GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work report
+          gh release download stock-a556e-byi4-super -R neguinmaisbrabo-design/deathui-a55-integration -p 'particoes.completas.a556e.zip.*' -D work
+          (
+            cd work
+            sha256sum -c <<'EOF'
+          c8597b6db4deca9e9b9cc272b23535cde716e7df2a0565db85206d2ed5737619  particoes.completas.a556e.zip.001
+          9b90f7815e6e2b90e8cb03b6b84684377f18f773b6b0a9647ad98d627326014d  particoes.completas.a556e.zip.002
+          49801a2b3232869769e60ee9700e9a780a38e9653c47fbf1694bb51f169bcb66  particoes.completas.a556e.zip.003
+          EOF
+          )
+          cat work/particoes.completas.a556e.zip.001 work/particoes.completas.a556e.zip.002 work/particoes.completas.a556e.zip.003 > work/super.zip
+          rm work/particoes.completas.a556e.zip.00{1,2,3}
+          python3 - <<'PY'
+          import pathlib, shutil, zipfile
+          with zipfile.ZipFile('work/super.zip') as z:
+              entries=[i for i in z.infolist() if not i.is_dir() and pathlib.PurePosixPath(i.filename).name in ('super.img','super.img.lz4')]
+              if len(entries)!=1: raise ValueError('Expected exactly one super image')
+              entry=entries[0]
+              if not 0<entry.file_size<=16*1024**3: raise ValueError('Unexpected super size')
+              name=pathlib.PurePosixPath(entry.filename).name
+              with z.open(entry) as src,open('work/'+name,'xb') as dst:
+                  shutil.copyfileobj(src,dst,8*1024*1024)
+          PY
+          rm work/super.zip
+          if [[ -f work/super.img.lz4 ]]; then
+            sha256sum work/super.img.lz4 > report/E-compressed-super-sha256.txt
+            lz4 -d work/super.img.lz4 work/super.img
+            rm work/super.img.lz4
+          fi
+          sha256sum work/super.img > report/uploaded-super-sha256.txt
+          df -h .
+      - name: Extract E stock system, product and cross-check known vendor and ODM
+        run: |
+          set -euo pipefail
+          if [[ "$(od -An -tx1 -N4 work/super.img | tr -d ' \n')" == 3aff26ed ]]; then
+            simg2img work/super.img work/super.raw
+            rm work/super.img
+          else
+            mv work/super.img work/super.raw
+          fi
+          python3 integration-source/scripts/lpunpack.py work/super.raw work/images system product vendor odm
+          echo '77808534a62c6a8cf743569bbc3b1bca697c0124c3264d8f7bee82246c16a96d  work/images/vendor.img' | sha256sum -c -
+          echo '68798146903a0cd6454223b43b17777551831ebe4c1fe9dfad655a19d548738a  work/images/odm.img' | sha256sum -c -
+          sha256sum work/images/{system,product,vendor,odm}.img > report/E-extracted-partitions.sha256
+          stat -c '%n %s' work/images/*.img > report/E-extracted-sizes.txt
+          mkdir -p images
+          mv work/images/product.img images/product-E.img
+          mv work/images/system.img images/system-E-stock.img
+          mv work/images/vendor.img images/vendor-E-stock.img
+          mv work/images/odm.img images/odm-E.img
+          rm work/super.raw
+          df -h .
+      - name: Retrieve exact previously verified AOSP tools
+        run: |
+          set -euo pipefail
+          url='https://ci.android.com/builds/submitted/17174557/aosp_cf_arm64_only_phone-userdebug/latest/raw/otatools.zip'
+          curl --proto '=https' --proto-redir '=https' -fL --retry 3 --connect-timeout 30 --max-time 900 "$url" -o otatools.zip
+          echo '94a1d7e36851598f730ddba6521d1631928ba3190fa1a089336113ddfbb82ecd  otatools.zip' | sha256sum -c -
+          unzip -q otatools.zip -d hosttools
+          rm otatools.zip
+          echo 'd20cce8bb1e640bc365be8054ac13019f4305dbf73a76803738434ad0d2953ce  hosttools/bin/checkvintf' | sha256sum -c -
+          test -x hosttools/bin/apexd_host
+          printf '%s\n' "$url" > report/tool-source-url.txt
+          LD_LIBRARY_PATH="$PWD/hosttools/lib64:$PWD/hosttools/lib" hosttools/bin/checkvintf --dump-file-list > report/required-files.txt
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49456191934
+          name: DeathUI9-1.0.5-EB-SHARED-SYSTEM-OFFLINE
+          path: images
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49456191934
+          name: DeathUI9-1.0.5-EB-VENDORS-OFFLINE-NOT-FLASHABLE
+          path: images
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49478712597
+          name: EB-consolidated-validation-report
+          path: previous-B-report
+      - name: Run official checker against mounted images (diagnostic only)
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          echo 'f35c48bde7b20bde8a80dff6a19476aeb87e2639458494fc6d6b3660adec0a64  images/system.img' | sha256sum -c -
+          echo 'eb898202efde34e749914689ea614fa3f51d7c93277b353552c1385a220d618e  images/SM-A556B-vendor-OFFLINE.erofs' | sha256sum -c -
+          echo 'e6b45278817f8ed541c729a6860ec87299da75237217bab0b16b2fe4f1708376  images/SM-A556E-vendor-OFFLINE.erofs' | sha256sum -c -
+          mkdir -p mounted/{system,E-stock,E-vendor,E-odm,E-product}
+          cleanup() {
+            for d in mounted/{E-stock,E-product,E-odm,E-vendor,system}; do
+              if mountpoint -q "$d"; then sudo umount "$d"; fi
+            done
+          }
+          trap cleanup EXIT
+          mount_ro() {
+            local image="$1" dest="$2" fs
+            fs=$(blkid -p -s TYPE -o value "$image")
+            case "$fs" in
+              erofs) sudo mount -t erofs -o loop,ro,nodev,nosuid,noexec "$image" "$dest";;
+              ext4) sudo mount -t ext4 -o loop,ro,nodev,nosuid,noexec,noload "$image" "$dest";;
+              *) echo "Unsupported filesystem $fs"; return 1;;
+            esac
+          }
+          mount_ro images/system.img mounted/system
+          mount_ro images/system-E-stock.img mounted/E-stock
+          stock="$PWD/mounted/E-stock/system"
+          sudo test -f "$stock/build.prop"
+          sudo grep -q A556EXXSABYI4 "$stock/build.prop"
+          sys="$PWD/mounted/system/system"
+          test -f "$sys/etc/vintf/manifest.xml"
+          checker="$PWD/hosttools/bin/checkvintf"
+          export LD_LIBRARY_PATH="$PWD/hosttools/lib64:$PWD/hosttools/lib"
+          mount_ro images/product-E.img mounted/E-product
+          for model in E; do
+            mount_ro "images/SM-A556$model-vendor-OFFLINE.erofs" "mounted/$model-vendor"
+            mount_ro "images/odm-$model.img" "mounted/$model-odm"
+            vendor="$PWD/mounted/$model-vendor"
+            odm="$PWD/mounted/$model-odm"
+            args=(--check-compat --dirmap "/system:$sys" --dirmap "/vendor:$vendor" --dirmap "/odm:$odm")
+            product="$PWD/mounted/E-product"
+            args+=(--dirmap "/product:$product")
+            test -d "$sys/system_ext" && test ! -L "$sys/system_ext"
+            args+=(--dirmap "/system_ext:$sys/system_ext")
+            apex="$PWD/apex-$model"
+            mkdir -p "$apex"
+            # AOSP releasetools activates vendor APEXes for the host VINTF check.
+            # Do not invent an empty apex-info-list or skip actual vendor modules.
+            sudo env LD_LIBRARY_PATH="$LD_LIBRARY_PATH" "$PWD/hosttools/bin/apexd_host" --tool_path "$PWD/hosttools" --vendor_path "$vendor" --apex_path "$apex" 2>&1 | tee "report/$model-apexd-host.log"
+            test -s "$apex/apex-info-list.xml"
+            sudo cp "$apex/apex-info-list.xml" "report/$model-apex-info-list.xml"
+            args+=(--dirmap "/apex:$apex")
+            printf '%s\n' 'Product: extracted from SHA-256-pinned uploaded BYI4 super; stock system build ID and known vendor/ODM hashes cross-checked. Product digest recorded, not independently OTA-verified. APEX: actual vendor modules.' > "report/$model-inputs.txt"
+            for key in ro.product.first_api_level ro.board.first_api_level ro.board.api_level ro.vendor.api_level; do
+              value=$(sudo grep -h "^$key=" "$vendor/build.prop" "$vendor/default.prop" "$odm/etc/build.prop" "$sys/build.prop" 2>/dev/null | cut -d= -f2- | sort -u || true)
+              if [[ "$value" =~ ^[0-9]+$ ]]; then args+=(--property "$key=$value"); else echo "$key not uniquely established" >> "report/$model-input-gaps.txt"; fi
+            done
+            printf '%s\n' 'Kernel config/version and runtime SKU/APEX selection not established. This is an offline diagnostic, not full VINTF approval.' >> "report/$model-input-gaps.txt"
+            printf '%q ' "$checker" "${args[@]}" > "report/$model-command.txt"
+            set +e
+            sudo env LD_LIBRARY_PATH="$LD_LIBRARY_PATH" "$checker" "${args[@]}" > "report/$model-checkvintf.log" 2>&1
+            rc=$?
+            set -e
+            echo "$rc" > "report/$model-exit-code.txt"
+            if [[ "$rc" == 0 ]]; then echo OFFLINE_CHECK_PASSED_WITH_REMAINING_RUNTIME_GAPS > "report/$model-status.txt"; else echo CHECK_RETURNED_NONZERO > "report/$model-status.txt"; fi
+            cat "report/$model-checkvintf.log"
+            # A/B control: change only framework partition inputs to verified stock.
+            stockargs=()
+            for arg in "${args[@]}"; do
+              case "$arg" in
+                "/system:$sys") stockargs+=("/system:$stock");;
+                "/system_ext:$sys/system_ext") stockargs+=("/system_ext:$stock/system_ext");;
+                *) stockargs+=("$arg");;
+              esac
+            done
+            sudo test -d "$stock/system_ext" && sudo test ! -L "$stock/system_ext"
+            set +e
+            sudo env LD_LIBRARY_PATH="$LD_LIBRARY_PATH" "$checker" "${stockargs[@]}" > report/E-stock-control-checkvintf.log 2>&1
+            stockrc=$?
+            set -e
+            echo "$stockrc" > report/E-stock-control-exit-code.txt
+            tail -n 45 report/E-stock-control-checkvintf.log
+            sudo python3 - "$stock" "$sys" "$vendor" "$product" "$odm" "$apex" <<'PY'
+          import sys,pathlib,xml.etree.ElementTree as ET,json,hashlib,shutil,re
+          stock,rom,vendor,product,odm,apex=map(pathlib.Path,sys.argv[1:])
+          out=pathlib.Path('report')
+          targets=['vendor.samsung.hardware.'+s for s in ('audio','bluetooth.audio','gnss','khdm','snap','sysinput','tlc.blockchain','tlc.iccc','tlc.kg','tlc.payment')]
+          def collect(label,roots):
+              result={n:[] for n in targets}
+              for part,base in roots:
+                  folder=base/'etc/vintf'
+                  if not folder.is_dir():continue
+                  for f in sorted(folder.rglob('*.xml')):
+                      if f.is_symlink() or not f.is_file() or not f.resolve().is_relative_to(base.resolve()):continue
+                      data=f.read_bytes()
+                      doc=ET.fromstring(data)
+                      path=part+'/'+str(f.relative_to(base))
+                      dest=out/'xml'/label/path
+                      dest.parent.mkdir(parents=True,exist_ok=True)
+                      dest.write_bytes(data)
+                      for hal in doc.findall('hal'):
+                          n=hal.findtext('name')
+                          if n not in result:continue
+                          result[n].append({'file':path,'sha256':hashlib.sha256(data).hexdigest(),'root':doc.tag,'attributes':doc.attrib,'declaration':ET.tostring(hal,encoding='unicode')})
+              return result
+          refs={}
+          refs['stock']=collect('stock',[('system',stock),('system_ext',stock/'system_ext'),('product',product)])
+          refs['rom']=collect('rom',[('system',rom),('system_ext',rom/'system_ext'),('product',product)])
+          refs['vendor']=collect('vendor',[('vendor',vendor),('odm',odm)]+[('apex/'+p.name,p) for p in sorted(apex.iterdir()) if p.is_dir()])
+          rows=[]
+          for name in targets:
+              entry={'hal':name,'stock_declarations':refs['stock'][name],'rom_declarations':refs['rom'][name],'vendor_declarations':refs['vendor'][name],'classification':'REVIEW_REQUIRED'}
+              if name.split('.')[-1] in ('khdm','blockchain','iccc','kg','payment'):entry['classification']='SECURITY_OR_PAYMENT_KEEP_UNCHANGED'
+              rows.append(entry)
+          report={'status':'READ_ONLY_CONTRACT_COMPARISON','rom_result':(out/'E-exit-code.txt').read_text().strip(),'stock_control_result':(out/'E-stock-control-exit-code.txt').read_text().strip(),'targets':rows,'limitations':['Same reconstructed vendor and same stock product/ODM and vendor APEX selection used in control. Not a full stock runtime baseline.','Declarations are not proof of client or service ABI compatibility. No matrix or security changes made.','Product SHA-256 recorded from uploaded archive; no independent OTA product digest established.']}
+          (out/'hal-contract-diff.json').write_text(json.dumps(report,indent=2)+'\n')
+          for e in rows:
+              print(e['hal'], 'stock',len(e['stock_declarations']),'ROM',len(e['rom_declarations']),'vendor',len(e['vendor_declarations']), e['classification'])
+          PY
+          done
+          printf '%s\n' DIAGNOSTIC_ONLY_NOT_FLASH_APPROVED > report/STATUS.txt
+      - name: Combine new E findings with retained B diagnostic
+        if: always()
+        run: |
+          mkdir -p report
+          python3 - <<'PY'
+          import json,pathlib,re,os
+          r=pathlib.Path('report')
+          b=pathlib.Path('previous-B-report')
+          def read(p):
+              return p.read_text().strip() if p.exists() else None
+          def failures(p):
+              s=read(p) or ''
+              m=re.search(r'following instances are in the device manifest but not specified in framework compatibility matrix:\s*(.*?)Suggested fix:',s,re.S|re.I)
+              return sorted(x.strip() for x in m.group(1).splitlines() if x.strip()) if m else []
+          def model(base,letter):
+              stock=failures(base/f'{letter}-stock-control-checkvintf.log')
+              rom=failures(base/f'{letter}-checkvintf.log')
+              return {'stock_rc':read(base/f'{letter}-stock-control-exit-code.txt'),'rom_rc':read(base/f'{letter}-exit-code.txt'),'stock_instances':stock,'rom_instances':rom,'additional_rom_instances':sorted(set(rom)-set(stock))}
+          result={'release_gate':'BLOCKED_NOT_FLASH_APPROVED','B':model(b,'B'),'E':model(r,'E'),'E_partition_hashes':read(r/'E-extracted-partitions.sha256'),'limitations':['B results retained from run 49478712597 using identical pinned system and B vendor.','E product digest recorded, not independently OTA-verified.','Offline comparison only; no HAL corrections, no security modifications, no runtime validation.']}
+          (r/'eb-summary.json').write_text(json.dumps(result,indent=2)+'\n')
+          print(json.dumps(result,indent=2))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('## E/B stock reference comparison — not flash approved\n\n')
+              for key in ('B','E'):
+                  m=result[key]
+                  f.write(f"{key}: stock rc={m['stock_rc']}, ROM rc={m['rom_rc']}, additional ROM instances={len(m['additional_rom_instances'])}\n\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: EB-final-stock-reference-report
+          path: report/
+          if-no-files-found: error
+          retention-days: 90
