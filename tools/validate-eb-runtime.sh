@@ -115,7 +115,16 @@ printf 'compat-live\t%s\n' "$rc" >> "$out/capture-status.tsv"
 if (( rc != 0 )); then result log_review WARNING "Log capture incomplete or no matching lines; inspect status."
 elif grep -Eiq 'UNKNOWN_TRANSACTION|BadParcelableException|cannot locate symbol|dlopen failed|FATAL EXCEPTION' "$out/compat-live.txt"; then result log_review WARNING "Potential errors in capture; correlate with observed failures."
 else result log_review PASS "No selected severe markers in captured sample; not proof of stability."; fi
-python3 - "$out" <<'PY'
+# Native Windows Python needs a Windows-compatible absolute path when Bash
+# receives /h/... or /c/... from Git for Windows.
+python_out="$out"
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*)
+        command -v cygpath >/dev/null || { echo "cygpath required on Windows" >&2; exit 2; }
+        python_out="$(cygpath -am "$out")"
+        ;;
+esac
+python3 - "$python_out" <<'PY'
 import collections,csv,json,pathlib,sys
 p=pathlib.Path(sys.argv[1])
 with (p/'results.tsv').open() as f: rows=list(csv.DictReader(f,delimiter='\t'))
