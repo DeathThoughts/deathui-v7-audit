@@ -27,6 +27,25 @@ jobs:
           sudo apt-get install -y erofs-utils
           df -h .
           dpkg-query -W erofs-utils
+          curl -fLsS --retry 3 https://deb.debian.org/debian/pool/main/e/erofs-utils/erofs-utils_1.8.6-1_amd64.deb -o "$RUNNER_TEMP/erofs.deb"
+          test "$(dpkg-deb -f "$RUNNER_TEMP/erofs.deb" Version)" = 1.8.6-1
+          dpkg-deb -x "$RUNNER_TEMP/erofs.deb" "$RUNNER_TEMP/erofs"
+          tools_dir="$RUNNER_TEMP/erofs/usr/bin"
+          if [[ ! -x "$tools_dir/mkfs.erofs" ]]; then tools_dir="$RUNNER_TEMP/erofs/usr/sbin"; fi
+          test -x "$tools_dir/mkfs.erofs"
+          test -x "$tools_dir/fsck.erofs"
+          echo "EROFS_TOOLS=$tools_dir" >> "$GITHUB_ENV"
+          sha256sum "$tools_dir/mkfs.erofs" "$tools_dir/fsck.erofs"
+          mkdir -p fixture/source
+          python3 - <<'PY'
+          import pathlib, os
+          p=pathlib.Path('fixture/source/test')
+          p.write_bytes(b'ABCD'*65536 + os.urandom(131072) + b'Z'*262144)
+          os.setxattr(p,'user.fixture',b'\x00\xff')
+          PY
+          tar --xattrs --xattrs-include='*' --format=pax -C fixture/source -cf - . | "$tools_dir/mkfs.erofs" -zlz4hc,level=12 -C65536 --tar=f fixture/test.erofs
+          "$tools_dir/fsck.erofs" --extract fixture/test.erofs
+          rm -rf fixture
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
@@ -50,8 +69,10 @@ jobs:
           set -euo pipefail
           mkdir -p report
           (cd handoff && sha256sum -c SHA256SUMS)
-          sudo python3 tools/build-eb-matrix-experiment.py --system source/system.img --vendors vendors --handoff handoff --work work --out candidate --report report
-          sudo chmod -R a+rX candidate report
+          sha256sum "$EROFS_TOOLS/mkfs.erofs" "$EROFS_TOOLS/fsck.erofs" > report/erofs-tool-sha256.txt
+          sudo env PATH="$EROFS_TOOLS:$PATH" python3 tools/build-eb-matrix-experiment.py --system source/system.img --vendors vendors --handoff handoff --work work --out candidate --report report
+          sudo chown -R "$(id -u):$(id -g)" candidate report
+          chmod -R a+rX candidate report
           cp report/build-manifest.json candidate/
           bash -n tools/validate-eb-runtime.sh
           cp tools/validate-eb-runtime.sh handoff/A55_EB_INTEGRATION.md candidate/
