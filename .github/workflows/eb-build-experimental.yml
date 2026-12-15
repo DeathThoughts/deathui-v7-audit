@@ -1,0 +1,73 @@
+name: DeathUI 9 E/B experimental offline build
+on:
+  workflow_dispatch:
+  push:
+    branches: [integration/deathui9-a556b]
+    paths:
+      - .github/workflows/eb-build-experimental.yml
+      - tools/build-eb-matrix-experiment.py
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eb-build-experimental
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install filesystem tooling and free runner space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk
+          sudo apt-get update
+          sudo apt-get install -y erofs-utils
+          df -h .
+          mkfs.erofs -V
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49456191934
+          name: DeathUI9-1.0.5-EB-SHARED-SYSTEM-OFFLINE
+          path: source
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49456191934
+          name: DeathUI9-1.0.5-EB-VENDORS-OFFLINE-NOT-FLASHABLE
+          path: vendors
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49580645974
+          name: EB-final-handoff-NOT-FLASHABLE
+          path: handoff
+      - name: Rebuild and validate exact experimental system
+        run: |
+          set -euo pipefail
+          mkdir -p report
+          (cd handoff && sha256sum -c SHA256SUMS)
+          sudo python3 tools/build-eb-matrix-experiment.py --system source/system.img --vendors vendors --handoff handoff --work work --out candidate --report report
+          sudo chmod -R a+rX candidate report
+          cp report/build-manifest.json candidate/
+          cp handoff/validate-eb-runtime.sh handoff/A55_EB_INTEGRATION.md candidate/
+          printf '%s\n' 'OFFLINE EXPERIMENT. NOT FLASH APPROVED. Eight prior snapshot VINTF divergences remain. Functional Bluetooth and SysInput fixes not verified. No boot, ODM or signing changes.' > candidate/STATUS.txt
+          (cd candidate && find . -type f -print0 | sort -z | xargs -0 sha256sum > ../SHA256SUMS)
+          mv SHA256SUMS candidate/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: EB-experimental-build-validation
+          path: report/
+          if-no-files-found: warn
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeathUI9-EB-MATRIX-EXPERIMENT-OFFLINE-NOT-FLASH-APPROVED
+          path: candidate/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
