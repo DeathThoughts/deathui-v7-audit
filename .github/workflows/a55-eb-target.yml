@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [integration/deathui9-a556b]
-    paths: [.github/workflows/a55-eb-target.yml, tools/prepare-a55-target.py, tools/compare-a55-stock-inputs.py]
+    paths: [.github/workflows/a55-eb-target.yml, tools/prepare-a55-target.py, tools/compare-a55-stock-inputs.py, references/byi1-system-reference.json]
 permissions:
   contents: read
 jobs:
@@ -42,4 +42,17 @@ jobs:
               else:
                   raise AssertionError('Unverified component accepted')
           print('Stock component comparison fixtures passed')
+          PY
+      - name: Validate actual BYI1 reference against E/B target rules
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, runpy
+          m=runpy.run_path('tools/prepare-a55-target.py')
+          reference=json.loads(pathlib.Path('references/byi1-system-reference.json').read_text())
+          b=m['target']('SM-A556B',reference)
+          e=m['target']('SM-A556E')
+          assert b['status']==e['status']=='OFFLINE_CANDIDATE_ONLY',b
+          assert not b['blockers']
+          assert b['system_capacity']==7211151360
+          print(json.dumps({'B':b,'E':e,'shared_stock_size_ceiling':min(b['system_capacity'],e['system_capacity'])},indent=2))
           PY
