@@ -7,7 +7,7 @@ from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
 LOCK = Path(__file__).resolve().parents[1] / "references/eb-beta1.json"
-LOCK_SHA256 = "433c11a08acbf6e91e0806fe3ed2f620f15e7187fb14b528b1a4930db50a5d31"
+LOCK_SHA256 = "d8593c6c1689bd68e88074c65da1290f5ae7fd644af5430afd180db70a5245a3"
 MODELS = {"SM-A556E": "A556EXXSABYI4", "SM-A556B": "A556BXXSABYI1"}
 PARTITIONS = {"vendor", "odm", "vendor_boot", "vendor_dlkm", "system_dlkm", "system", "product"}
 STATUS = "EXPERIMENTAL_OFFLINE_NOT_FLASH_APPROVED"
@@ -122,10 +122,21 @@ def check_build(m, report):
 
 def check_images(m, root):
     pins = [m["system"], *(p["vendor"] for p in m["profiles"].values())]
-    files = {p.name for p in root.iterdir()}
-    required = {p["file"] for p in pins} | {"build-manifest.json"}
-    require(required <= files <= required | {"validate-eb-runtime.sh", "STATUS.txt", "SHA256SUMS"},
-            "Missing or unexpected package entries")
+    companions = m["package"]["companion_sha256"]
+    hashes = {pin["file"]: pin["sha256"] for pin in pins}
+    hashes.update(companions)
+    hashes["build-manifest.json"] = m["manifest_sha256"]
+    entries = list(root.iterdir())
+    require({p.name for p in entries} == hashes.keys() | {"SHA256SUMS"} and
+            all(p.is_file() and not p.is_symlink() for p in entries), "Unexpected frozen package layout")
+    records = {}
+    for line in (root / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
+        match = re.fullmatch(r"([a-f0-9]{64})  [.]/([A-Za-z0-9._-]+)", line)
+        require(match and match[2] not in records, "Invalid or duplicate checksum record")
+        records[match[2]] = match[1]
+    require(records == hashes, "Frozen inventory mismatch")
+    for name, expected in companions.items():
+        require(file_hash(root / name) == expected, "Unexpected frozen companion: " + name)
     check_build(m, (root / "build-manifest.json").read_bytes())
     for pin in pins:
         check_file(root / pin["file"], pin, erofs=True)

@@ -13,7 +13,11 @@
     "name": "DeathUI9-EB-CAMERA-CONSOLIDATED-EXPERIMENTAL",
     "bytes": 7644913352,
     "sha256": "a4ff99e2530e0dfabf6bd2ba665ea1efdda14068d155187b0abf1b452de4ccc5",
-    "expires": "2027-03-15T21:10:48Z"
+    "expires": "2027-03-15T21:10:48Z",
+    "companion_sha256": {
+      "STATUS.txt": "75f89929254571393d2f7bf3750da0daa32beadd4570b5706bd447e7a95e5e79",
+      "validate-eb-runtime.sh": "47f5f2b4d3e03931f58f0d6824a1c02fe280b5cc65bf47842afd4b06e95575fe"
+    }
   },
   "evidence": {
     "validation": {

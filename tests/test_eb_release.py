@@ -163,3 +163,34 @@ class EvidenceTests(unittest.TestCase):
         bogus.write_bytes(b"not a library")
         with self.assertRaises(ValueError):
             inspect_elf(bogus, {})
+
+    def test_extracted_frozen_inventory(self):
+        m = self.m
+        image = bytes(1024) + b"\xe2\xe1\xf5\xe0" + bytes(3068)
+        hashes = {}
+        for index, pin in enumerate([m["system"]] + [p["vendor"] for p in m["profiles"].values()]):
+            data = image[:-1] + bytes([index])
+            pin.update(bytes=len(data), sha256=release.digest(data))
+            (self.root / pin["file"]).write_bytes(data)
+            hashes[pin["file"]] = pin["sha256"]
+        for name in m["package"]["companion_sha256"]:
+            (self.root / name).write_text("fixture")
+            hashes[name] = m["package"]["companion_sha256"][name] = release.digest(b"fixture")
+        (self.root / "build-manifest.json").write_bytes(b"{}")
+        hashes["build-manifest.json"] = m["manifest_sha256"] = release.digest(b"{}")
+        sums = self.root / "SHA256SUMS"
+        table = "".join(f"{sha}  ./{key}\n" for key, sha in hashes.items())
+        sums.write_text(table)
+        with patch.object(release, "check_build") as check:
+            release.check_images(m, self.root)
+            check.assert_called_once()
+            sums.write_text(table * 2)
+            with self.assertRaisesRegex(ValueError, "duplicate"):
+                release.check_images(m, self.root)
+            sums.write_text(table)
+            (self.root / "validate-eb-runtime.sh").write_text("changed")
+            with self.assertRaisesRegex(ValueError, "companion"):
+                release.check_images(m, self.root)
+            (self.root / "unexpected.img").touch()
+            with self.assertRaisesRegex(ValueError, "layout"):
+                release.check_images(m, self.root)
