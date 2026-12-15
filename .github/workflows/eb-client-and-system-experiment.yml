@@ -1,0 +1,178 @@
+name: E/B client and shared system offline experiment
+on:
+  workflow_dispatch:
+  push:
+    branches: [integration/deathui9-a556b]
+    paths: [.github/workflows/eb-client-and-system-experiment.yml, tools/audit-eb-functional-clients.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Free runner space and install extraction tooling
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk
+          sudo apt-get update
+          sudo apt-get install -y lz4 erofs-utils android-sdk-libsparse-utils p7zip-full binutils
+      - uses: actions/checkout@v4
+        with:
+          repository: neguinmaisbrabo-design/deathui-a55-integration
+          ref: f45dc90ce48e9a11a92b4503dbf9c6c91841eeb8
+          token: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+          persist-credentials: false
+          path: integration-source
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: project
+      - name: Download and verify all three uploaded super volumes
+        env:
+          GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work report
+          gh release download stock-a556e-byi4-super -R neguinmaisbrabo-design/deathui-a55-integration -p 'particoes.completas.a556e.zip.*' -D work
+          (
+            cd work
+            sha256sum -c <<'EOF'
+          c8597b6db4deca9e9b9cc272b23535cde716e7df2a0565db85206d2ed5737619  particoes.completas.a556e.zip.001
+          9b90f7815e6e2b90e8cb03b6b84684377f18f773b6b0a9647ad98d627326014d  particoes.completas.a556e.zip.002
+          49801a2b3232869769e60ee9700e9a780a38e9653c47fbf1694bb51f169bcb66  particoes.completas.a556e.zip.003
+          EOF
+          )
+          python3 - <<'PY'
+          import pathlib,subprocess,json,re,shutil
+          work=pathlib.Path('work')
+          first=work/'particoes.completas.a556e.zip.001'
+          volumes=[work/f'particoes.completas.a556e.zip.{i:03}' for i in range(1,4)]
+          with first.open('rb') as f:print('First volume magic:',f.read(16).hex(),flush=True)
+          def inventory(p):
+              proc=subprocess.run(['7z','l','-slt','-ba',str(p)],capture_output=True,text=True,errors='replace')
+              print('Archive inventory:',p,'exit',proc.returncode,flush=True)
+              with open('report/E-archive-inventory.txt','a') as out:out.write(str(p)+'\n'+proc.stdout+'\n'+proc.stderr+'\n')
+              if proc.returncode!=0:return []
+              rows=[]
+              for block in re.split(r'\r?\n\s*\r?\n',proc.stdout):
+                  item=dict(line.split(' = ',1) for line in block.splitlines() if ' = ' in line)
+                  if 'Path' in item and item.get('Folder')!='+' and item.get('Size','').isdigit():rows.append(item)
+              return rows
+          source=first
+          rows=inventory(source)
+          def candidates(rows):
+              return [x for x in rows if pathlib.PurePosixPath(x['Path'].replace('\\','/')).name.lower() in ('super.img','super.img.lz4') and 0<int(x['Size'])<=16*1024**3]
+          chosen=candidates(rows)
+          if not chosen:
+              joined=work/'joined-super.archive'
+              with joined.open('xb') as dst:
+                  for p in volumes:
+                      with p.open('rb') as src:shutil.copyfileobj(src,dst,8*1024*1024)
+              source=joined
+              rows=inventory(source)
+              chosen=candidates(rows)
+          if len(chosen)!=1:
+              raise ValueError('Expected one super.img or super.img.lz4; inspect report/E-archive-inventory.txt for actual archive layout')
+          item=chosen[0]
+          name=pathlib.PurePosixPath(item['Path'].replace('\\','/')).name.lower()
+          dest=work/name
+          with dest.open('xb') as out:
+              subprocess.run(['7z','x','-so','-spd',str(source),item['Path']],stdout=out,check=True)
+          if dest.stat().st_size!=int(item['Size']):raise ValueError('Extracted size mismatch')
+          for p in volumes:p.unlink()
+          if source==work/'joined-super.archive':source.unlink()
+          pathlib.Path('report/E-archive-selection.json').write_text(json.dumps({'source':str(source),'entry':item,'extracted_size':dest.stat().st_size},indent=2))
+          PY
+          if [[ -f work/super.img.lz4 ]]; then
+            sha256sum work/super.img.lz4 > report/E-compressed-super-sha256.txt
+            lz4 -d work/super.img.lz4 work/super.img
+            rm work/super.img.lz4
+          fi
+          sha256sum work/super.img > report/uploaded-super-sha256.txt
+          df -h .
+      - name: Extract E stock system, product and cross-check known vendor and ODM
+        run: |
+          set -euo pipefail
+          if [[ "$(od -An -tx1 -N4 work/super.img | tr -d ' \n')" == 3aff26ed ]]; then
+            simg2img work/super.img work/super.raw
+            rm work/super.img
+          else
+            mv work/super.img work/super.raw
+          fi
+          python3 integration-source/scripts/lpunpack.py work/super.raw work/images system product vendor odm
+          echo '77808534a62c6a8cf743569bbc3b1bca697c0124c3264d8f7bee82246c16a96d  work/images/vendor.img' | sha256sum -c -
+          echo '68798146903a0cd6454223b43b17777551831ebe4c1fe9dfad655a19d548738a  work/images/odm.img' | sha256sum -c -
+          sha256sum work/images/{system,product,vendor,odm}.img > report/E-extracted-partitions.sha256
+          stat -c '%n %s' work/images/*.img > report/E-extracted-sizes.txt
+          mkdir -p images
+          mv work/images/product.img images/product-E.img
+          mv work/images/system.img images/system-E-stock.img
+          mv work/images/vendor.img images/vendor-E-stock.img
+          mv work/images/odm.img images/odm-E.img
+          rm work/super.raw
+          df -h .
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49456191934
+          name: DeathUI9-1.0.5-EB-SHARED-SYSTEM-OFFLINE
+          path: images
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49558078172
+          name: EB-HAL-contract-experiment-NOT-FLASHABLE
+          path: matrix-experiment
+      - name: Inspect real SysInput transactions and Bluetooth clients
+        run: |
+          set -euo pipefail
+          echo 'f35c48bde7b20bde8a80dff6a19476aeb87e2639458494fc6d6b3660adec0a64  images/system.img' | sha256sum -c -
+          echo '5b427f94769ee34e8e7b17cf4e8948dc95eb3ddabdddd837e0ffdc972fca2f10  images/system-E-stock.img' | sha256sum -c -
+          echo '4480acd92a0916a87bc9b498ccb21e9e81051aab9fd8a5ac30993e6629f6c0f5  images/product-E.img' | sha256sum -c -
+          mkdir -p mounted/{stock,rom,product}
+          cleanup() {
+            for d in client-scan-work/root mounted/{stock,rom,product}; do
+              if mountpoint -q "$d"; then sudo umount "$d"; fi
+            done
+          }
+          trap cleanup EXIT
+          mount_ro() {
+            local fs opts
+            fs=$(blkid -p -s TYPE -o value "$1")
+            opts=loop,ro,nodev,nosuid,noexec
+            case "$fs" in
+              ext4) opts+=,noload;;
+              erofs) ;;
+              *) return 1;;
+            esac
+            sudo mount -t "$fs" -o "$opts" "$1" "$2"
+          }
+          mount_ro images/system-E-stock.img mounted/stock
+          mount_ro images/system.img mounted/rom
+          mount_ro images/product-E.img mounted/product
+          sudo grep -q A556EXXSABYI4 mounted/stock/system/build.prop
+          sudo python3 project/tools/audit-eb-functional-clients.py --stock mounted/stock/system --rom mounted/rom/system --product mounted/product --out report
+          sudo chown -R "$(id -u):$(id -g)" report
+      - name: Stage exact tested matrix and explicit release gate
+        run: |
+          set -euo pipefail
+          echo '23072a8d74102cc340d1302165a4fc65d5b88cb83cf91814eb58465bcdf8e987  matrix-experiment/compatibility_matrix.device.experimental.xml' | sha256sum -c -
+          echo '2203bae22617bca212e9c715027d47e8d24c4df29d35224a22107ebf4156356d  matrix-experiment/compatibility_matrix.device.original.xml' | sha256sum -c -
+          cp matrix-experiment/compatibility_matrix.device.*.xml report/
+          python3 - <<'PY'
+          import json,pathlib
+          r=pathlib.Path('report')
+          a=json.loads((r/'client-compatibility.json').read_text())
+          b=json.loads(pathlib.Path('matrix-experiment/experiment.json').read_text())
+          result={'status':'STAGED_MATRIX_ONLY_NOT_FLASHABLE','system_sha256':'f35c48bde7b20bde8a80dff6a19476aeb87e2639458494fc6d6b3660adec0a64','matrix_experiment':b,'static_sysinput_common':a['sysinput']['common_count'],'static_sysinput_changed_ids':a['sysinput']['changed_ids'],'static_sysinput_rom_only':a['sysinput']['rom_only'],'bluetooth_scan_errors':{k:len(v['errors']) for k,v in a['bluetooth'].items()},'runtime_validated':False,'full_image_generated':False,'release_gate':'BLOCKED','reason':'No proof of functional client compatibility or safe complete system. Retain tested matrix as offline input only.'}
+          (r/'candidate-status.json').write_text(json.dumps(result,indent=2)+'\n')
+          print(json.dumps(result,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: EB-client-and-system-experiment-NOT-FLASHABLE
+          path: report/
+          if-no-files-found: error
+          retention-days: 90
