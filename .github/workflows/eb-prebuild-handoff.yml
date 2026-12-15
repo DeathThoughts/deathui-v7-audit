@@ -14,10 +14,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
           run-id: 49563815826
@@ -32,7 +32,7 @@ jobs:
           cp prebuild/component-patch/compatibility_matrix.device.xml handoff/component-patch/
           cp prebuild/component-patch/matrix.diff handoff/component-patch/
           cp prebuild/{prebuild-manifest,bluetooth-abi,sysinput-bytecode,remaining-hal}.json handoff/
-          cp tools/validate-eb-runtime.sh A55_EB_INTEGRATION.md handoff/
+          cp tools/validate-eb-runtime.sh tools/eb_runtime.py tools/eb_release.py references/eb-beta1.json A55_EB_INTEGRATION.md handoff/
           python3 - <<'PY'
           import json,pathlib
           p=pathlib.Path('handoff')
@@ -47,7 +47,7 @@ jobs:
           PY
           (cd handoff && find . -type f -print0 | sort -z | xargs -0 sha256sum > ../SHA256SUMS)
           mv SHA256SUMS handoff/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: EB-final-handoff-NOT-FLASHABLE
           path: handoff/
