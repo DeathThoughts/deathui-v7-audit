@@ -1,0 +1,203 @@
+import contextlib
+import csv
+import io
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import eb_release
+import eb_runtime as runtime
+
+LOCK = eb_release.load()
+PRIVATE = "personal-info@example.invalid 12:34:56:78:90:AB"
+
+
+def options(path, model="SM-A556E", mode="auto"):
+    profile = LOCK["profiles"][model]
+    return [str(path), mode, "--model", model, "--region", "XID" if model.endswith("E") else "EUX",
+            "--firmware", profile["firmware"], "--tester", "Synthetic",
+            "--system-sha256", LOCK["system"]["sha256"], "--vendor-sha256", profile["vendor"]["sha256"]]
+
+
+def responses(model="SM-A556E"):
+    values = {
+        "get-state": "device", "getprop ro.product.vendor.model": model,
+        "getprop ro.vendor.build.version.incremental": LOCK["profiles"][model]["firmware"],
+        "getenforce": "Enforcing", "getprop debug.stagefright.c2inputsurface": "-1",
+        "command -v checkvintf": "COMPATIBLE",
+        "sha256sum /system/etc/vintf": LOCK["matrix_sha256"] + "  /system/etc/vintf/compatibility_matrix.device.xml",
+        "sha256sum /vendor": LOCK["sgpu_sha256"] + "  /vendor/lib64/libSGPUOpenCL.so",
+        "sha256sum /system/cameradata": LOCK["camera"]["feature_sha256"] + "  /system/cameradata/camera-feature.xml",
+        "sha256sum /system/etc/hdeath": "\n".join(v["sha256"] + "  /" + n for n, v in LOCK["camera"]["files"].items()),
+        "cat /proc/meminfo": "MemAvailable: 123456 kB", "cat /proc/vmstat": "pswpin 23",
+        "cat /proc/loadavg": "2.31 2.10 1.02", "cat /proc/pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=42",
+        "cat /proc/stat": "cpu  123 212 142 1", "cat /proc/uptime": "310.45",
+        "dumpsys thermal": "mValue=37.0, mType=3, mName=SKIN", "dumpsys battery": "temperature: 374",
+        "dumpsys activity": "reason=1", "dumpsys gfxinfo": "Janky frames: 7",
+        "cmd wifi": "Frequency: 2417", "dumpsys tethering": "AvailableState",
+        "getprop gsm": "LTE", "dumpsys media.camera": "Camera ID: 0",
+        "service list": "ISehGnss", "pm list": "package:com.android.bt",
+        "dumpsys media.audio_policy": "AUDIO_DEVICE_OUT_SPEAKER",
+        "dumpsys media.audio_flinger": "Standby: no", "dumpsys bluetooth": "AAC",
+        "logcat": "CameraService", "getprop ro.bluetooth": "true", "getprop persist.bluetooth": "false",
+    }
+    return {key: (0, (v + "\r\n").encode()) for key, v in values.items()}
+
+
+class RuntimeTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="EB test ")
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.saved_umask = os.umask(0o077)
+        self.addCleanup(os.umask, self.saved_umask)
+        self.commands = []
+
+    def run_session(self, changes=None, model="SM-A556E", mode="auto", answers=(), extra=()):
+        out = self.root / ("evidence with spaces " + str(len(list(self.root.iterdir()))))
+        replies = responses(model)
+        replies.update(changes or {})
+
+        def fake(*args):
+            cmd = args[-1].removeprefix("set -o pipefail; ")
+            self.commands.append(cmd)
+            for key, reply in replies.items():
+                if cmd.startswith(key):
+                    return reply
+            self.fail("Unexpected adb invocation " + cmd)
+
+        with patch.object(runtime, "adb", side_effect=fake), patch("sys.stdin.isatty", return_value=True), \
+                patch("builtins.input", side_effect=answers), contextlib.redirect_stdout(io.StringIO()):
+            code = runtime.main(options(out, model, mode) + list(extra))
+        report = json.loads((out / "summary.json").read_text())
+        self.assertEqual(code, report["exit_code"])
+        self.assertFalse(report["flash_approved"])
+        with (out / "results.tsv").open(newline="") as f:
+            self.assertEqual(list(csv.DictReader(f, delimiter="\t")), report["results"])
+        md = (out / "SUMMARY.md").read_text()
+        for row in report["results"]:
+            self.assertIn("| " + " | ".join(row.values()) + " |", md)
+        for path in out.rglob("*"):
+            if path.is_file():
+                self.assertNotIn(PRIVATE, path.read_text())
+        self.assertEqual(sum(report["counts"].values()), len(report["results"]))
+        self.assertEqual(len({row["test"] for row in report["results"]}), len(report["results"]))
+        self.rows = {row["test"]: row for row in report["results"]}
+        self.out = out
+        return report
+
+    def test_auto_both_profiles_and_read_only_commands(self):
+        for model in eb_release.MODELS:
+            result = self.run_session(model=model)
+            self.assertEqual(result["model"], model)
+            self.assertEqual(result["exit_code"], 0)
+            self.assertEqual(result["counts"]["NOT TESTED"], len(runtime.MANUAL))
+            self.assertEqual(self.rows["camera_assets"]["status"], "PASS")
+            self.assertTrue(all(self.rows[k]["status"] == "NOT TESTED" for k in runtime.MANUAL))
+        for command in self.commands:
+            self.assertNotRegex(command, r"\b(su|setprop|reboot|remount|push|pull|settings|install|disable|rm|dd)\b|logcat -c")
+
+    def test_unavailable_partial_timeout_and_redaction(self):
+        r = self.run_session({"command -v checkvintf": (127, b""), "pm list": (1, b""),
+                              "logcat": (124, ("CameraService\n" + PRIVATE).encode()),
+                              "cmd wifi": (0, ("Frequency: 2417\n" + PRIVATE).encode())})
+        self.assertEqual(r["exit_code"], 3)
+        for key in ("vintf", "apex_list_capture", "events_capture", "wifi_capture"):
+            self.assertEqual(self.rows[key]["status"], "WARNING")
+        self.assertEqual((self.out / "evidence/events.txt").read_text(), "CameraService\n")
+        self.assertIn("events\t124\t1\tTrue", (self.out / "capture-status.tsv").read_text())
+
+    def test_exit_zero_alone_is_not_vintf(self):
+        for rc, text in [(0, b""), (1, b"COMPATIBLE"), (0, b"permission denied")]:
+            self.run_session({"command -v checkvintf": (rc, text)})
+            self.assertEqual(self.rows["vintf"]["status"], "WARNING")
+        for rc in (0, 65):
+            r = self.run_session({"command -v checkvintf": (rc, b"INCOMPATIBLE")})
+            self.assertEqual(r["exit_code"], 1)
+            self.assertEqual(self.rows["vintf"]["status"], "FAIL")
+
+    def test_failures_disconnect_and_wrong_variant(self):
+        for change in ({"get-state": (1, PRIVATE.encode())}, {"get-state": (127, b"")},
+                       {"get-state": (124, b"device")}, {"getenforce": (0, b"Permissive")},
+                       {"getprop ro.product.vendor.model": (0, b"SM-A556B")},
+                       {"getprop ro.vendor.build.version.incremental": (0, b"A556BXXSABYI1")}):
+            r = self.run_session(change)
+            self.assertEqual(r["exit_code"], 2)
+            self.assertEqual(r["counts"]["NOT TESTED"], len(runtime.MANUAL))
+            self.assertNotIn("vintf", self.rows)
+
+    def test_error_markers_and_wrong_hash(self):
+        r = self.run_session({"logcat": (0, b"FATAL EXCEPTION\n2710200\n"),
+                              "sha256sum /vendor": (0, b"0"*64 + b"  /vendor/lib64/libSGPUOpenCL.so")})
+        self.assertEqual(r["exit_code"], 1)
+        self.assertEqual(self.rows["events_capture"]["status"], "WARNING")
+        self.assertEqual(self.rows["sgpu"]["status"], "FAIL")
+        self.assertEqual(self.rows["night"]["status"], "NOT TESTED")
+
+    def test_guided_and_eof(self):
+        answers = ["p", "bad", "s", "f", "y", "w", "n"] + [EOFError] * len(runtime.MANUAL)
+        r = self.run_session(mode="guided", answers=answers)
+        self.assertEqual(r["exit_code"], 1)
+        self.assertEqual(self.rows["boot"]["status"], "PASS")
+        self.assertEqual(self.rows["reboot"]["status"], "NOT TESTED")
+        self.assertEqual(self.rows["a2dp"]["regression"], "yes")
+        self.assertEqual(self.rows["bt_reconnect"]["status"], "WARNING")
+        self.assertEqual(self.rows["night"]["status"], "NOT TESTED")
+        self.assertIn("mixer_playback_capture", self.rows)
+
+    def test_reject_invalid_provenance_and_existing_directory(self):
+        args = options(self.root / "new")
+        with patch.object(runtime, "adb") as call, contextlib.redirect_stderr(io.StringIO()):
+            for key, val in [("--model", "SM-A5560"), ("--firmware", "A556BXXSABYI1"),
+                             ("--region", "x|bad"), ("--tester", PRIVATE),
+                             ("--vendor-sha256", "1"*64), ("--system-sha256", "a77e")]:
+                modified = args.copy()
+                modified[args.index(key)+1] = val
+                with self.assertRaises(SystemExit):
+                    runtime.main(modified)
+            sentinel = self.root / "evidence"
+            sentinel.write_text("keep")
+            self.assertEqual(runtime.main(options(self.root)), 2)
+            self.assertEqual(sentinel.read_text(), "keep")
+            call.assert_not_called()
+
+    def test_os_errors_and_timeout(self):
+        for exc, expected in [(FileNotFoundError(), 127), (PermissionError(), 126),
+                              (subprocess.TimeoutExpired("adb", 20, output=b"partial"), 124)]:
+            with patch("subprocess.run", side_effect=exc):
+                rc, data = runtime.adb("get-state")
+                self.assertEqual(rc, expected)
+                if rc == 124:
+                    self.assertEqual(data, b"partial")
+
+    def test_shell_from_packaged_directory(self):
+        # Use native Python and Git Bash on Windows. Never invoke a real adb.
+        windows = os.name == "nt"
+        bash = str(Path(os.environ["ProgramFiles"]) / "Git/bin/bash.exe") if windows else "bash"
+        for name in ("validate-eb-runtime.sh", "eb_release.py"):
+            shutil.copy(ROOT / "tools" / name, self.root)
+        shutil.copy(eb_release.LOCK, self.root)
+        shutil.copy(ROOT / "tools/eb_runtime.py", self.root / "implementation.py")
+        (self.root / "eb_runtime.py").write_text(
+            "import implementation as r\nr.adb=lambda *args:(127,b'')\nraise SystemExit(r.main())\n")
+        paths = [("relative", "relative with spaces")]
+        if windows:
+            native = self.root / "drive path"
+            paths.extend([("native", str(native)), ("msys", "/" + native.drive[0].lower() +
+                          native.as_posix()[2:] + " msys")])
+        for name, path in paths:
+            with self.subTest(style=name):
+                p = subprocess.run([bash, "validate-eb-runtime.sh", *options(path)],
+                                   cwd=self.root, capture_output=True, text=True, timeout=30)
+                self.assertEqual(p.returncode, 2, p.stderr)
+                actual = self.root / ("drive path msys" if name == "msys" else path)
+                self.assertTrue((actual / "SUMMARY.md").is_file(), p.stderr)
+                self.assertTrue((actual / "results.tsv").is_file())
