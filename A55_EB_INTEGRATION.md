@@ -31,12 +31,28 @@ f35c48bde7b20bde8a80dff6a19476aeb87e2639458494fc6d6b3660adec0a64.
 It is smaller than both stock system size references. Actual logical
 partition allocation and runtime compatibility are not established by size.
 
-Read-only inspection workflow created in the original repository's isolated
-audit/v7-eb-system-layout branch, commit 84919ad8010a6f4142771d389b3ec27893af389a.
-This uses the same-repository artifact, avoiding cross-private-repo token
-access. The inspection does not modify or publish the image. Next gate is
-review of actual framework declarations against each stock vendor and physical
-tests. Do not claim VINTF compatibility until checked. No main merge.
+The original repository's runner failed before any step. The equivalent fork
+inspection succeeded in run 49454859750 (artifact 16839239620). The shared
+system and both model-specific corrected vendors were built and validated
+offline in run 49456191934.
+
+| Image | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Shared system | 6403158016 | f35c48bde7b20bde8a80dff6a19476aeb87e2639458494fc6d6b3660adec0a64 |
+| B vendor | 608006144 | eb898202efde34e749914689ea614fa3f51d7c93277b353552c1385a220d618e |
+| E vendor | 607727616 | e6b45278817f8ed541c729a6860ec87299da75237217bab0b16b2fe4f1708376 |
+
+Fork artifacts 16841455980 and 16840606770 retain these images. Both vendor
+filesystems passed readback and contain the verified SGPU correction. They
+are offline candidates, not approved for flashing.
+
+Official AOSP checkvintf was obtained and invoked in run 49459037822.
+Both invocations lacked mapped product and APEX metadata; that run is
+inconclusive, despite successful CI artifact upload. Follow-up run
+49461119561 uses exact BYI1 product from the existing stock super release
+and AOSP apexd_host for actual vendor APEX metadata. E remains blocked
+on a verified matching product; BYI1 product is not an E substitute.
+Kernel and runtime SKU inputs still require validation. No main merge.
 
 A single physical vendor remains unvalidated; the shared source bundle
 is not a substitute for a model-safe runtime implementation.
