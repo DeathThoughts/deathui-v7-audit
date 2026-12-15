@@ -1,0 +1,83 @@
+name: Inspect pinned DeathUI 9 1.0.5 shared system candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: [integration/deathui9-a556b]
+    paths: [.github/workflows/audit-deathui9-eb-system.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check authorized source access
+        env:
+          SOURCE_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${SOURCE_TOKEN:-}" ]]; then
+            echo "::error::The fork has no copy of the original system artifact. Configure DEATHUI_SOURCE_TOKEN with read access to the original repository Actions."
+            exit 1
+          fi
+          GH_TOKEN="$SOURCE_TOKEN" gh api repos/DeathThoughts/deathui-v7-audit/actions/artifacts/15991655313 --jq '{id,name,expired,size_in_bytes}'
+      - name: Download pinned original 1.0.5 artifact on the fork runner
+        uses: actions/download-artifact@v4
+        with:
+          name: DeathUI9-A556E-BYI4-1.0.5-EXPERIMENTAL
+          repository: DeathThoughts/deathui-v7-audit
+          run-id: 47657134926
+          github-token: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+          path: work
+      - name: Verify exact system image and inspect read-only
+        run: |
+          set -euo pipefail
+          echo 'f35c48bde7b20bde8a80dff6a19476aeb87e2639458494fc6d6b3660adec0a64  work/system.img' | sha256sum -c -
+          test "$(stat -c %s work/system.img)" = 6403158016
+          mkdir -p mounted report
+          sudo mount -t erofs -o loop,ro,nodev,nosuid,noexec work/system.img mounted
+          trap 'sudo umount mounted' EXIT
+          sudo python3 - <<'PY'
+          import hashlib,json,os,pathlib,shutil,xml.etree.ElementTree as ET
+          root=pathlib.Path('mounted').resolve()
+          out=pathlib.Path('report')
+          bases=[root,root/'system',root/'system_ext',root/'system/system_ext',root/'product',root/'system/product']
+          properties={}
+          declarations={}
+          components={}
+          def digest(p):
+              with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+          def inside(p):
+              return p.resolve().is_relative_to(root)
+          for base in bases:
+              if not inside(base) or not base.is_dir():continue
+              p=base/'build.prop'
+              if p.is_file() and inside(p):
+                  properties[str(p.relative_to(root))]={k:v for line in p.read_text(errors='replace').splitlines() if '=' in line for k,v in [line.split('=',1)] if k.startswith(('ro.product.','ro.system.build.','ro.build.version.','ro.vndk.','ro.vendor.api_level'))}
+              vintf=base/'etc/vintf'
+              if inside(vintf) and vintf.is_dir():
+                  for p in vintf.rglob('*.xml'):
+                      if p.is_symlink() or not p.is_file() or not inside(p):continue
+                      key=str(p.relative_to(root))
+                      doc=ET.parse(p).getroot()
+                      declarations[key]={'sha256':digest(p),'type':doc.tag,'attributes':doc.attrib}
+                      dst=out/'vintf'/key
+                      dst.parent.mkdir(parents=True,exist_ok=True)
+                      shutil.copyfile(p,dst)
+              for rel in ('cameradata/camera-feature.xml','lib64/libsrib_CNNInterface.camera.samsung.so','lib64/libsrib_humanaware_engine.camera.samsung.so','lib64/libOpenCv.camera.samsung.so','apex/com.android.vndk.v34.apex'):
+                  p=base/rel
+                  if inside(p) and p.is_file() and not p.is_symlink():
+                      components[str(p.relative_to(root))]={'sha256':digest(p),'bytes':p.stat().st_size}
+          if not declarations or not properties:raise ValueError('System metadata missing')
+          sizes={'SM-A556E':6937096192,'SM-A556B':7211151360}
+          result={'status':'EXACT_SYSTEM_INSPECTION_ONLY','source_run':47657134926,'source_artifact':15991655313,'system_sha256':'f35c48bde7b20bde8a80dff6a19476aeb87e2639458494fc6d6b3660adec0a64','bytes':6403158016,'stock_size_reference':sizes,'headroom_bytes':{k:v-6403158016 for k,v in sizes.items()},'properties':properties,'vintf_documents':declarations,'components':components,'limitations':['Stock size is not verified dynamic partition allocation.','No checkvintf against actual vendor or runtime validation.','No modifications to system or boot chain.']}
+          (out/'system-inspection.json').write_text(json.dumps(result,indent=2)+'\n')
+          print(json.dumps(result,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeathUI9-1.0.5-EB-system-inspection
+          path: report/
+          retention-days: 90
+          if-no-files-found: error
