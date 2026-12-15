@@ -1,0 +1,194 @@
+name: Read-only Bluetooth Audio and SysInput client audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [integration/deathui9-a556b]
+    paths: [.github/workflows/audit-eb-bt-sysinput-clients.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Free runner space and install extraction tooling
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk
+          sudo apt-get update
+          sudo apt-get install -y lz4 erofs-utils android-sdk-libsparse-utils binutils
+      - uses: actions/checkout@v4
+        with:
+          repository: neguinmaisbrabo-design/deathui-a55-integration
+          ref: f45dc90ce48e9a11a92b4503dbf9c6c91841eeb8
+          token: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+          persist-credentials: false
+          path: integration-source
+      - name: Download and verify all three uploaded super volumes
+        env:
+          GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work report
+          gh release download stock-a556b-byi1-super -R neguinmaisbrabo-design/deathui-a55-integration -p 'particao.completa.a556b.*' -D work
+          (
+            cd work
+            sha256sum -c <<'EOF'
+          6cf42b64ac79141e31b1e0551db1effd58962ef460eaf1553fc52fe1737cddd2  particao.completa.a556b.001
+          dfb063b901b61d0ea989a93c8e21447ed4d32eaf229e40b2903f7cdcb78d4b39  particao.completa.a556b.002
+          0da971e9f8397fe459e84448f4625ad609333197715d67e64a8f87b84e2b8a96  particao.completa.a556b.003
+          EOF
+          )
+          cat work/particao.completa.a556b.001 work/particao.completa.a556b.002 work/particao.completa.a556b.003 > work/super.zip
+          rm work/particao.completa.a556b.00{1,2,3}
+          python3 - <<'PY'
+          import pathlib, shutil, zipfile
+          with zipfile.ZipFile('work/super.zip') as z:
+              entries=[i for i in z.infolist() if not i.is_dir() and pathlib.PurePosixPath(i.filename).name in ('super.img','super.img.lz4')]
+              if len(entries)!=1: raise ValueError('Expected exactly one super image')
+              entry=entries[0]
+              if not 0<entry.file_size<=16*1024**3: raise ValueError('Unexpected super size')
+              name=pathlib.PurePosixPath(entry.filename).name
+              with z.open(entry) as src,open('work/'+name,'xb') as dst:
+                  shutil.copyfileobj(src,dst,8*1024*1024)
+          PY
+          rm work/super.zip
+          if [[ -f work/super.img.lz4 ]]; then
+            echo 'b2f44d733f65db659348978a9f78a97419770f4da68f587a37af1a2041b88beb  work/super.img.lz4' | sha256sum -c -
+            lz4 -d work/super.img.lz4 work/super.img
+            rm work/super.img.lz4
+          fi
+          sha256sum work/super.img > report/uploaded-super-sha256.txt
+          df -h .
+      - name: Extract and verify B stock system and product
+        run: |
+          set -euo pipefail
+          if [[ "$(od -An -tx1 -N4 work/super.img | tr -d ' \n')" == 3aff26ed ]]; then
+            simg2img work/super.img work/super.raw
+            rm work/super.img
+          else
+            mv work/super.img work/super.raw
+          fi
+          python3 integration-source/scripts/lpunpack.py work/super.raw work/images system product
+          echo '6ebb65180eebe02e6a1dd118ea8bd3ef233e2913686884ae65e4bc9e463088d9  work/images/system.img' | sha256sum -c -
+          echo '014fac69093b864f02e142de67a6447ddff8939ce7ef8fd6702f9c830a282acc  work/images/product.img' | sha256sum -c -
+          mkdir -p images
+          mv work/images/product.img images/product-B.img
+          mv work/images/system.img images/system-B-stock.img
+          rm work/super.raw
+          df -h .
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49456191934
+          name: DeathUI9-1.0.5-EB-SHARED-SYSTEM-OFFLINE
+          path: images
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49456191934
+          name: DeathUI9-1.0.5-EB-VENDORS-OFFLINE-NOT-FLASHABLE
+          path: images
+      - name: Inspect native dependencies and DEX references without executing device binaries
+        run: |
+          set -euo pipefail
+          echo 'f35c48bde7b20bde8a80dff6a19476aeb87e2639458494fc6d6b3660adec0a64  images/system.img' | sha256sum -c -
+          echo 'eb898202efde34e749914689ea614fa3f51d7c93277b353552c1385a220d618e  images/SM-A556B-vendor-OFFLINE.erofs' | sha256sum -c -
+          echo 'e6b45278817f8ed541c729a6860ec87299da75237217bab0b16b2fe4f1708376  images/SM-A556E-vendor-OFFLINE.erofs' | sha256sum -c -
+          mkdir -p mounted/{stock,rom,product,B-vendor,E-vendor}
+          cleanup() {
+            for d in mounted/{E-vendor,B-vendor,product,rom,stock}; do
+              if mountpoint -q "$d"; then sudo umount "$d"; fi
+            done
+          }
+          trap cleanup EXIT
+          mount_ro() {
+            local image="$1" dest="$2" fs
+            fs=$(blkid -p -s TYPE -o value "$image")
+            case "$fs" in
+              erofs) sudo mount -t erofs -o loop,ro,nodev,nosuid,noexec "$image" "$dest";;
+              ext4) sudo mount -t ext4 -o loop,ro,nodev,nosuid,noexec,noload "$image" "$dest";;
+              *) echo "Unsupported filesystem $fs"; return 1;;
+            esac
+          }
+          mount_ro images/system-B-stock.img mounted/stock
+          mount_ro images/system.img mounted/rom
+          mount_ro images/product-B.img mounted/product
+          mount_ro images/SM-A556B-vendor-OFFLINE.erofs mounted/B-vendor
+          mount_ro images/SM-A556E-vendor-OFFLINE.erofs mounted/E-vendor
+          sudo grep -q A556BXXSABYI1 mounted/stock/system/build.prop
+          sudo python3 - <<'PY'
+          import os, pathlib, json, zipfile, hashlib, mmap, subprocess, re
+          targets={
+              'bluetooth_audio':(b'vendor.samsung.hardware.bluetooth.audio',b'vendor/samsung/hardware/bluetooth/audio',b'ISehBluetoothAudioProviderFactory',b'ISehBluetoothAudioProvider'),
+              'sysinput':(b'vendor.samsung.hardware.sysinput',b'vendor/samsung/hardware/sysinput',b'ISehSysInputDev',b'ISehSysInputCallback'),
+          }
+          roots={'stock':pathlib.Path('mounted/stock/system'),'rom':pathlib.Path('mounted/rom/system'),'stock_product':pathlib.Path('mounted/product'),'B_vendor':pathlib.Path('mounted/B-vendor'),'E_vendor':pathlib.Path('mounted/E-vendor')}
+          out=pathlib.Path('report')
+          results={}
+          def hits(buf):
+              return {group:[s.decode() for s in terms if buf.find(s)>=0] for group,terms in targets.items() if any(buf.find(s)>=0 for s in terms)}
+          def digest(p):
+              with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+          def native_info(p):
+              proc=subprocess.run(['readelf','-W','-d','--dyn-syms',str(p)],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,errors='replace',timeout=30)
+              lines=proc.stdout.splitlines()
+              return {'returncode':proc.returncode,'dynamic':[s.strip() for s in lines if re.search(r'\((NEEDED|SONAME|RUNPATH|RPATH)\)',s)],'matching_symbols':[s.strip() for s in lines if any(x.decode() in s for terms in targets.values() for x in terms) or re.search(r'Seh(SysInput|BluetoothAudio)',s)][:300]}
+          for label,root in roots.items():
+              found=[]; errors=[]; stats={'elf':0,'dex':0,'archives':0,'apex_not_expanded':0,'odex_vdex_oat':0,'skipped_large_dex':0}
+              for directory,dirs,files in os.walk(root,followlinks=False):
+                  dirs[:]=sorted(d for d in dirs if not (pathlib.Path(directory)/d).is_symlink())
+                  for name in sorted(files):
+                      p=pathlib.Path(directory)/name
+                      if p.is_symlink() or not p.is_file():continue
+                      rel=str(p.relative_to(root))
+                      try:
+                          if p.suffix in ('.apex','.capex'):
+                              stats['apex_not_expanded']+=1
+                              continue
+                          if p.suffix in ('.apk','.jar'):
+                              stats['archives']+=1
+                              refs={}
+                              with zipfile.ZipFile(p) as z:
+                                  for i in z.infolist():
+                                      if not re.fullmatch(r'classes[0-9]*\.dex',i.filename):continue
+                                      if i.file_size>128*1024*1024:
+                                          stats['skipped_large_dex']+=1;continue
+                                      stats['dex']+=1
+                                      m=hits(z.read(i))
+                                      if m:refs[i.filename]=m
+                              if refs:found.append({'path':rel,'kind':'dex_archive','sha256':digest(p),'references':refs})
+                              continue
+                          if not (p.suffix in ('.so','.dex','.odex','.vdex','.oat') or '/bin/' in '/'+rel or rel.startswith('bin/')):continue
+                          with p.open('rb') as f:
+                              magic=f.read(4)
+                              if magic==b'\x7fELF':kind='elf'
+                              elif magic==b'dex\n':kind='dex'
+                              elif p.suffix in ('.odex','.vdex','.oat'):kind='odex_vdex_oat'
+                              else:continue
+                              stats[kind]+=1
+                              if p.stat().st_size==0:continue
+                              with mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ) as data:m=hits(data)
+                          if not m:continue
+                          entry={'path':rel,'kind':kind,'sha256':digest(p),'references':m}
+                          if kind=='elf':entry['elf']=native_info(p)
+                          found.append(entry)
+                      except (OSError,ValueError,zipfile.BadZipFile,RuntimeError,subprocess.TimeoutExpired) as e:
+                          errors.append({'path':rel,'error':str(e)})
+              results[label]={'stats':stats,'matches':found,'errors':errors}
+              print(label,json.dumps(stats),'matching files',len(found),'errors',len(errors),flush=True)
+              for f in found:print(' ',f['path'],f['kind'],flush=True)
+          stock={r['path']:r for r in results['stock']['matches']}
+          rom={r['path']:r for r in results['rom']['matches']}
+          common=[{'path':p,'same_sha256':stock[p]['sha256']==rom[p]['sha256']} for p in sorted(stock.keys()&rom.keys())]
+          report={'status':'STATIC_REFERENCES_ONLY_NO_PATCH','results':results,'common_framework_matches':common,'stock_only':sorted(stock.keys()-rom.keys()),'rom_only':sorted(rom.keys()-stock.keys()),'limitations':['String hits and ELF dependencies do not establish Binder transaction or runtime ABI compatibility.','APK native libraries, compressed APEX payloads and obfuscated or dynamically resolved references are not comprehensively examined.','No client replacement, security change, or device executable run.']}
+          (out/'bt-sysinput-clients.json').write_text(json.dumps(report,indent=2)+'\n')
+          (out/'STATUS.txt').write_text('READ_ONLY_NOT_FLASH_APPROVED\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: A55-BT-SysInput-client-audit
+          path: report/
+          if-no-files-found: error
+          retention-days: 90
