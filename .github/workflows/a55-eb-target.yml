@@ -1,0 +1,16 @@
+name: Test A55 E/B target selection
+on:
+  workflow_dispatch:
+  push:
+    branches: [integration/deathui9-a556b]
+    paths: [.github/workflows/a55-eb-target.yml, tools/prepare-a55-target.py]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tools/prepare-a55-target.py --self-test
