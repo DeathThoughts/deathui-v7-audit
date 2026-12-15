@@ -12,28 +12,72 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - name: Obtain AOSP host tools from official Android CI
+      - name: Obtain AOSP host tools through public Android CI dashboard
+        env:
+          AOSP_CI_BUILD: ${{ vars.AOSP_CI_BUILD }}
+          AOSP_CI_TARGET: ${{ vars.AOSP_CI_TARGET }}
         run: |
           set -euo pipefail
           mkdir -p report
-          git clone https://android.googlesource.com/tools/fetch_artifact fetcher
-          git -C fetcher checkout --detach 741d638b8414c0611355ca7fc1db177f51946f01
-          (cd fetcher && go build -o ../fetch_artifact .)
+          python3 -m venv "$RUNNER_TEMP/ci-browser"
+          source "$RUNNER_TEMP/ci-browser/bin/activate"
+          pip install 'playwright==1.56.0'
+          python -m playwright install chromium
+          python - <<'PY'
+          import os,re,json,pathlib,urllib.parse
+          from playwright.sync_api import sync_playwright
+          out=pathlib.Path('report')
+          base='https://ci.android.com'
+          grid=base+'/builds/branches/aosp-android-latest-release/grid'
+          preferred=['aosp_cf_arm64_only_phone-userdebug','aosp_cf_x86_64_phone-userdebug','aosp_arm64-userdebug','aosp_cf_arm64_only_phone-trunk_staging-userdebug','aosp_cf_x86_64_phone-trunk_staging-userdebug']
+          build=os.environ.get('AOSP_CI_BUILD','')
+          target=os.environ.get('AOSP_CI_TARGET','')
+          candidates=[]
+          if build or target:
+              if not re.fullmatch(r'[0-9]+',build) or not re.fullmatch(r'[A-Za-z0-9_-]+',target):
+                  raise ValueError('Set both AOSP_CI_BUILD and AOSP_CI_TARGET to a public successful build')
+              candidates=[(build,target)]
+          else:
+              with sync_playwright() as p:
+                  browser=p.chromium.launch()
+                  page=browser.new_page()
+                  try:
+                      page.goto(grid,wait_until='domcontentloaded',timeout=90000)
+                      try:
+                          page.locator('a[href*="/builds/submitted/"]').first.wait_for(timeout=60000)
+                      except Exception:
+                          pass
+                      links=page.locator('a[href]').evaluate_all('(els) => els.map(e => e.href)')
+                      (out/'dashboard-links.json').write_text(json.dumps(links,indent=2))
+                      (out/'dashboard.txt').write_text(page.locator('body').inner_text(timeout=10000))
+                      for link in links:
+                          u=urllib.parse.urlparse(link)
+                          if u.hostname!='ci.android.com':continue
+                          m=re.search(r'/builds/submitted/([0-9]+)/([A-Za-z0-9_-]+)/',u.path)
+                          if m and m.group(2) in preferred:candidates.append(m.groups())
+                  finally:
+                      browser.close()
+              candidates=sorted(set(candidates),key=lambda x:(-int(x[0]),preferred.index(x[1])))
+          (out/'build-candidates.json').write_text(json.dumps(candidates[:12],indent=2))
+          if not candidates:raise RuntimeError('No public build links resolved. Set repository variables AOSP_CI_BUILD and AOSP_CI_TARGET from a green build in '+grid)
+          (out/'artifact-urls.txt').write_text(''.join(f'{base}/builds/submitted/{b}/{t}/latest/raw/otatools.zip\n' for b,t in candidates[:12]))
+          PY
           found=0
-          for target in aosp_arm64-trunk_staging-userdebug aosp_arm64-userdebug aosp_cf_x86_64_phone-trunk_staging-userdebug; do
+          while IFS= read -r url; do
             rm -f otatools.zip
-            if timeout 600 ./fetch_artifact -target="$target" -branch=aosp-android-latest-release -artifact=otatools.zip -output=otatools.zip 2>&1 | tee -a report/tool-download.log; then
-              if unzip -Z1 otatools.zip | grep -x 'bin/checkvintf' >/dev/null; then
-                printf '%s\n' "$target" > report/tool-target.txt
+            if curl --proto '=https' --proto-redir '=https' --fail --location --retry 1 --connect-timeout 30 --max-time 600 --silent --show-error "$url" -o otatools.zip; then
+              if unzip -Z1 otatools.zip > report/zip-list.txt && grep -Fxq 'bin/checkvintf' report/zip-list.txt; then
+                printf '%s\n' "$url" > report/tool-source-url.txt
                 found=1
                 break
               fi
             fi
-          done
+          done < report/artifact-urls.txt
           test "$found" = 1
           sha256sum otatools.zip > report/otatools.sha256
           unzip -q otatools.zip -d hosttools
           sha256sum hosttools/bin/checkvintf > report/checkvintf.sha256
+          file hosttools/bin/checkvintf | tee report/checkvintf-file.txt
           LD_LIBRARY_PATH="$PWD/hosttools/lib64:$PWD/hosttools/lib" hosttools/bin/checkvintf --dump-file-list > report/required-files.txt
           rm otatools.zip
       - name: Free runner space
