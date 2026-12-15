@@ -1,0 +1,85 @@
+name: DeathUI 9 E/B camera consolidation (experimental)
+on:
+  workflow_dispatch:
+  push:
+    branches: [integration/deathui9-a556b]
+    paths:
+      - .github/workflows/eb-camera-consolidated.yml
+      - tools/build-eb-camera-consolidated.py
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eb-camera-consolidated
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: neguinmaisbrabo-design/deathui-a55-integration
+          ref: 7a4a375d1511491e5e1bd7369d16d9c9f27d3d32
+          token: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+          path: private-payload
+          persist-credentials: false
+      - name: Verify private camera and Gallery input before large download
+        run: |
+          set -euo pipefail
+          mkdir -p report
+          export LC_ALL=C
+          test "$(find private-payload/payload -maxdepth 1 -type f -name 'part-*' | wc -l)" = 28
+          cat private-payload/payload/part-* > camera-payload.zip
+          printf '%s  %s\n' 24d06c39acf1951ccdec7e6947ea55aa9d1b7cc9ea7261180d0c03f5912951ec camera-payload.zip | sha256sum -c -
+          python3 -m py_compile tools/build-eb-camera-consolidated.py
+          python3 tools/build-eb-camera-consolidated.py --payload camera-payload.zip --check-payload-only
+          bash -n tools/validate-eb-runtime.sh
+      - name: Prepare previously verified EROFS 1.8.6 toolchain
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk
+          sudo apt-get update
+          sudo apt-get install -y erofs-utils
+          df -h .
+          curl -fLsS --retry 3 https://deb.debian.org/debian/pool/main/e/erofs-utils/erofs-utils_1.8.6-1_amd64.deb -o "$RUNNER_TEMP/erofs.deb"
+          test "$(dpkg-deb -f "$RUNNER_TEMP/erofs.deb" Version)" = 1.8.6-1
+          dpkg-deb -x "$RUNNER_TEMP/erofs.deb" "$RUNNER_TEMP/erofs"
+          tools_dir="$RUNNER_TEMP/erofs/usr/bin"
+          printf '%s  %s\n' 544e2e502db2302710d7ffdb115eeb26bec374fb4a1ecf12c7aec1156dacc94c "$tools_dir/mkfs.erofs" 09bdee6a2dc7ccdc05547470d2b1f66dc5e1007890b8c3d8f1352e5767eb6b29 "$tools_dir/fsck.erofs" | sha256sum -c -
+          echo "EROFS_TOOLS=$tools_dir" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49595924778
+          name: DeathUI9-EB-MATRIX-EXPERIMENT-OFFLINE-NOT-FLASH-APPROVED
+          path: base
+      - name: Validate and rebuild only the common system
+        run: |
+          set -euo pipefail
+          (cd base && sha256sum -c SHA256SUMS)
+          sudo env PATH="$EROFS_TOOLS:$PATH" python3 tools/build-eb-camera-consolidated.py --payload camera-payload.zip --base base --work work --out candidate --report report
+          sudo chown -R "$(id -u):$(id -g)" candidate report
+          chmod -R a+rX candidate report
+          cp report/build-manifest.json candidate/
+          cp tools/validate-eb-runtime.sh candidate/
+          printf '%s\n' 'EXPERIMENTAL OFFLINE CANDIDATE. NOT FLASH APPROVED. Prior base boot confirmed on A556E; combined candidate and A556B remain untested. Vendors unchanged. Camera/Gallery payload verified; functional results pending. No security-policy or boot changes.' > candidate/STATUS.txt
+          (cd candidate && find . -type f -print0 | sort -z | xargs -0 sha256sum > ../SHA256SUMS)
+          mv SHA256SUMS candidate/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: EB-camera-consolidation-validation
+          path: report/
+          if-no-files-found: warn
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeathUI9-EB-CAMERA-CONSOLIDATED-EXPERIMENTAL
+          path: candidate/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
