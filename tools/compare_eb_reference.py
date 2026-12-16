@@ -158,4 +158,4 @@ if __name__ == "__main__":
     print("Verified EZJ1 control evidence. All nine recorded snapshots returned INCOMPATIBLE.")
     for name, case in sorted(ref["cases"].items()):
         print(name, len(case["unmatched"]), "unmatched")
-    print("Reference only. Hardware pending on both models. No flash approval.")
+    print("Reference only. Hardware sign-off pending on both models. No flash approval.")

@@ -4,7 +4,7 @@ Use this only on already authorized equipment with an existing ADB connection. T
 
 ## Short low-light test
 
-Run this first on the existing candidate when the full matrix would delay camera feedback. Use a PC with Python 3.11+ and one already authorized ADB device. If the diagnostic ZIP is available, skip the packaging command. Maintainers can generate it offline from this branch.
+Use this optional test if the issue recurs or if a controlled comparison is needed. A successful observation can be recorded without logs. Use a PC with Python 3.11+ and one already authorized ADB device. If the diagnostic ZIP is available, skip the packaging command. Maintainers can generate it offline from this branch.
 
 ```sh
 python tools/pack_eb_night.py DeathUI9-Night.zip
@@ -50,15 +50,22 @@ The checker row requires its own explicit result. Even if the inventory matches,
 
 ## Per-model observations
 
-The frozen pair is **NOT TESTED** in every cell. In guided mode record each check separately as PASS, FAIL, WARNING or NOT TESTED. Indicate a regression only if there is a matched comparison. Each session records model, firmware, region, image hashes, UTC time, alias and phase. Retain mode, frame rate, failure stage and sanitized evidence references alongside each specific observation. Use a fresh session for a different image pair, frame rate or codec.
+**Report received 16 December 2026.** Hima used the latest system on a physical SM-A556E. The maintainer relayed that general use and the camera at night worked. There are no logs for this report. The latest repository system is `ec0d526e` from [run 49648289587](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/49648289587). That association comes from the version description. No independent tester-side hashes, region, change list or precise test time are available. No matched regression comparison was supplied.
+
+PASS (reported) records a specific tester observation. NOT TESTED means a separate result for that row has not been documented. The general success report does not establish every individual check. The exact-pair hardware gate remains open for each model.
+
+In guided mode record each check separately as PASS, FAIL, WARNING or NOT TESTED. Indicate a regression only if there is a matched comparison. Each session records model, firmware, region, image hashes, UTC time, alias and phase. Retain mode, frame rate, failure stage and sanitized evidence references alongside each specific observation. Use a fresh session for a different image pair, frame rate or codec.
 
 | Observation and evidence | A556E | A556B |
 |---|---|---|
-| Boot to usable UI, reboot, touch, multi-touch and display | NOT TESTED | NOT TESTED |
+| Usable system during ordinary use | PASS (reported) | NOT TESTED |
+| Cold boot, reboot, touch, multi-touch and display | NOT TESTED | NOT TESTED |
 | Local media, audible A2DP, resume, reconnect, second supported codec, headset calls | NOT TESTED | NOT TESTED |
 | Speaker, recorded microphone playback and ordinary calls both ways | NOT TESTED | NOT TESTED |
 | Daylight rear and front, ultrawide, macro focus, portrait and HDR save | NOT TESTED | NOT TESTED |
-| Dim Auto, Night and Super Night independently, repeat launches and saved result | NOT TESTED | NOT TESTED |
+| Night camera use without the earlier crash | PASS (reported) | NOT TESTED |
+| Dim Auto and Super Night tested independently | NOT TESTED | NOT TESTED |
+| Repeated Night after reopening Camera, save and image quality | NOT TESTED | NOT TESTED |
 | Front/rear 1080p and supported 4K separately, actual FPS, audio sync and playback | NOT TESTED | NOT TESTED |
 | Gallery edit, save a copy, reopen and pet detector on test media | NOT TESTED | NOT TESTED |
 | WhatsApp, Telegram and screen recording playback without sending | NOT TESTED | NOT TESTED |

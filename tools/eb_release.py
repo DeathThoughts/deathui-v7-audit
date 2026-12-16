@@ -320,7 +320,8 @@ def main():
         checked.append(kind)
     print("Verified", ", ".join(checked))
     print("Not supplied:", ", ".join(sorted(set(args) - set(checked))) or "none")
-    print("Offline integrity only. Eight VINTF blockers. Hardware NOT TESTED. No flash approval.")
+    print(f"Offline integrity only. {len(m['vintf_unresolved'])} VINTF findings per model. "
+          "Device observations tracked separately. No flash approval.")
 
 
 if __name__ == "__main__":

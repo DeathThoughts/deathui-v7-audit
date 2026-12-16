@@ -1,6 +1,6 @@
 # Camera and Gallery evidence
 
-**SM-A556E and SM-A556B · hardware results pending.** The frozen system at `ec0d526` contains all 25 proposed files, 27,159,070 bytes total. Each appears as an addition with an empty prior hash in the [validation artifact](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/49648289587/artifacts/16932821383). No existing library was replaced. The only other file change is `system/build.prop`. Its recording setting is `debug.stagefright.c2inputsurface=-1`. The previous and resulting hashes are in [the reference](../references/eb-beta1.json) under `camera.build_prop`.
+**SM-A556E · Night PASS by tester report. SM-A556B · untested.** The frozen system at `ec0d526` contains all 25 proposed files, 27,159,070 bytes total. Each appears as an addition with an empty prior hash in the [validation artifact](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/49648289587/artifacts/16932821383). No existing library was replaced. The only other file change is `system/build.prop`. Its recording setting is `debug.stagefright.c2inputsurface=-1`. The previous and resulting hashes are in [the reference](../references/eb-beta1.json) under `camera.build_prop`.
 
 ## How the files were traced
 
@@ -42,7 +42,7 @@ A same-name search outside the eight libraries found an empty timestamp under `s
 
 [The frozen provider audit](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/49701519441) found both `CreateSnapSession` and `DestroySnapSession` in the system SNAP client exports. The MultiFrame wrapper and SwIsp core each import both. The client needs the v3 NDK library. The system v3 and vendor v2 SNAP NDK files match the corresponding EZJ1 hashes across the frozen images. GNSS v3, SysInput v2 and Bluetooth Audio v2 vendor interface libraries also match. This rules out those two missing static export names in the checked client. Actual namespace binding and Binder calls on Hima's device remain unknown. The HDR library shares six imported symbol names with each of the two distinct system and vendor libmpbase providers.
 
-The next controlled comparison should keep the same model, regional vendor, lens, lighting, mode and scene. First reproduce with the frozen pair and capture the failing node, selected provider, unresolved symbols or transaction errors, and save result. If Hima already tried a variant, identify exactly which AIQ and tuning files changed, with full digests, before attributing any improvement. Do not replace the seven equal binaries on speculation.
+The next controlled comparison should keep the same model, regional vendor, lens, lighting, mode and scene. If the failure returns, record the failing stage and save result. Where available, compare the failing node, selected provider, unresolved symbols or transaction errors. If Hima already tried a variant, identify exactly which AIQ and tuning files changed, with full digests, before attributing any improvement. Do not replace the seven equal binaries on speculation.
 
 ## Tracing Night processing
 
@@ -68,9 +68,11 @@ python3 tools/audit_eb_camera.py "$REPORT/missing-fixes" --feature "$PORT_XML"
 python3 tools/build-eb-camera-consolidated.py --payload "$PAYLOAD_ZIP" --check-payload-only
 ```
 
-## Evidence still needed
+## Field result and remaining coverage
 
-Hima's SM-A556E older system recorded a fatal PostProcessThread exception in SuperNightNodeChainComposer, node 2710200. Separate tester captures show missing AIQ, then a missing vendor-side multi-frame engine with donor AIQ alone, then engine initialization and saved photos in a hybrid trial. Two versions reportedly still crash in low light. Those observations lack a full frozen system/vendor pair and a controlled before/after run. Leave the processing chain unchanged.
+On 16 December 2026 the maintainer relayed a successful Night result from Hima on the SM-A556E with the latest system. No logs accompanied the report. Keep the current camera chain. A successful shot alone cannot identify a particular engine, prove why the earlier crash stopped or establish image quality. The [device matrix](RUNTIME-TEST-MATRIX.md#per-model-observations) records the limits of this result.
+
+Hima's SM-A556E older system recorded a fatal PostProcessThread exception in SuperNightNodeChainComposer, node 2710200. Separate tester captures show missing AIQ, then a missing vendor-side multi-frame engine with donor AIQ alone, then engine initialization and saved photos in a hybrid trial. Earlier reports described a low-light crash on two versions. Those observations predate the latest successful trial and lack a matched before/after comparison. Leave the processing chain unchanged.
 
 The earlier Gallery test opened the model. WhatsApp initially logged EGL surface failure and recorder stop -1007. Hima's earlier property trial recorded WhatsApp video tracks of 60 and 64 frames, and Telegram encoder startup. Playback, audio sync, reboot persistence and normal Samsung Camera behavior need separate checks.
 

@@ -10,13 +10,13 @@
 
 | Device | Required baseline | Current scope |
 |---|---|---|
-| SM-A556E | A556EXXSABYI4 | First hardware target. A prior developer image booted on Hima's E. Exact combined image pending. |
+| SM-A556E | A556EXXSABYI4 | Hima reports the latest system works, including Night capture. Exact image pair and broader hardware coverage pending. |
 | SM-A556B | A556BXXSABYI1 | Experimental. Separate hardware validation required. |
 | SM-A5560 and all other variants | None | Unsupported. |
 
 ## Known issues and release blockers
 
-Both offline E/B snapshots return INCOMPATIBLE with [eight unresolved contracts](EB-COMPATIBILITY-MATRIX.md). Previous builds showed low-light crashes, an early ch_zygote abort, paired but silent Bluetooth audio, intermittent data loss and unreliable 5 GHz hotspot operation. Severity and reproducibility on these exact images are unknown. Camera mode availability and quality, Gallery edits, messaging video, AOD, thermals and idle pressure require the [device checklist](RUNTIME-TEST-MATRIX.md). No UHD60, 8K, Horizon Lock, payment or security-service support claim.
+Both offline E/B snapshots return INCOMPATIBLE with [eight unresolved contracts](EB-COMPATIBILITY-MATRIX.md). Hima's [A556E report](RUNTIME-TEST-MATRIX.md#per-model-observations) supersedes the earlier low-light crash for that trial. Repeated Night, dim Auto and Super Night remain separate checks. Prior builds also showed an early ch_zygote abort, paired but silent Bluetooth audio, intermittent data loss and unreliable 5 GHz hotspot operation. Their status on the exact image pair remains open. Camera mode availability and quality, Gallery edits, messaging video, AOD, thermals and idle pressure require the [device checklist](RUNTIME-TEST-MATRIX.md). No UHD60, 8K, Horizon Lock, payment or security-service support claim.
 
 ## Internal checksums
 
@@ -29,7 +29,11 @@ Both offline E/B snapshots return INCOMPATIBLE with [eight unresolved contracts]
 | SM-A556E-vendor-OFFLINE.erofs | 607,727,616 | `e6b45278817f8ed541c729a6860ec87299da75237217bab0b16b2fe4f1708376` |
 | SM-A556B-vendor-OFFLINE.erofs | 608,006,144 | `eb898202efde34e749914689ea614fa3f51d7c93277b353552c1385a220d618e` |
 
-The ZIP hash comes from GitHub metadata. The image hashes come from the verified build report. Check actual downloaded bytes before distribution. Withhold installation instructions until the maintainer approves a model-specific rollback plan, verified backup and restoration, exact logical partition capacity, trusted compatible recovery and a known-good signed restoration source. Stop on any identity or integrity discrepancy. Keep the last authorized working system available. Respect device rollback protections.
+The ZIP hash comes from GitHub metadata. The image hashes come from the verified build report. The [full GitHub package inspection](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/49704031236) verified the archive and the three image files. Check actual downloaded bytes before distribution.
+
+On 16 December 2026 the Nightly URL for this run and artifact returned a redirect followed by HTTP 206 on range GET requests. A header-only request had returned 404. The remote ZIP length, seven entries, six checksum records, companion file contents, manifest and all three EROFS headers matched the frozen reference. The separate validation ZIP downloaded through the same route matched its SHA-256. This was a partial check of the large download. A complete download from each intended distribution endpoint still needs independent verification.
+
+Withhold installation instructions until the maintainer approves a model-specific rollback plan, verified backup and restoration, exact logical partition capacity, trusted compatible recovery and a known-good signed restoration source. Stop on any identity or integrity discrepancy. Keep the last authorized working system available. Respect device rollback protections.
 
 ## Distribution plan
 
