@@ -151,6 +151,12 @@ def check_images(m, root):
 # Read-only file references from the BYI4/BYI1 vendor inventories before the SGPU-only edit.
 LAYOUT_SHA256 = "14421b8b47e9407b7d19851544f3aa8999bb2b2c7d314aab096ad79ae8596c36"
 PROVIDER_REPORT_SHA256 = "94cf6e7e69265baecb953c2350e50c8565e182fd181da755826942c23fa1427d"
+TUNING_REPORT_SHA256 = "b741c36e118a738eaabee87eb3d8763fee9eb6a7fe731fb074b2fcee7ea2d1a5"
+LOCALTM_FILES = {
+    "system/saiv/localtm/pcc_tunefile_map.txt": {
+        "bytes": 1133, "sha256": "f7962d15b5335cc23102392dd7687c7d713010fb27355756bc94447620fa61ec"
+    }
+}
 SYSTEM_PROVIDERS = {
     "system/lib64/libmpbase.so": {
         "sha256": "8c45036a7845252890fa4c405527fa763a434464802a6cc359186089e56c7643"

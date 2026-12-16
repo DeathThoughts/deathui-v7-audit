@@ -3,7 +3,8 @@ import argparse
 from pathlib import Path
 from zipfile import ZipFile
 
-from eb_release import PROVIDER_REPORT_SHA256, SYSTEM_PROVIDERS, decode, digest, file_hash, load, require
+from eb_release import (LOCALTM_FILES, PROVIDER_REPORT_SHA256, SYSTEM_PROVIDERS, TUNING_REPORT_SHA256,
+                        decode, digest, file_hash, load, require)
 
 REF = Path(__file__).resolve().parents[1] / "references/eb-stock9-control.json"
 BUILD = "A556EXXUIEZJ1"
@@ -90,6 +91,19 @@ def check_providers(report, inventory, frozen):
                     "Interface library differs for " + model + " " + suffix)
 
 
+def check_tuning(report, inventory):
+    for path, expected in LOCALTM_FILES.items():
+        observed = report["tuning"]["localtm"][path.removeprefix("system/")]
+        require(observed == inventory["files"][path] == expected, "LocalTM map differs")
+    require(report["tuning"]["localtm"]["saiv/localtm/pcctune.dat"] is None,
+            "Changed LocalTM fallback inventory")
+    overlay = report["tuning"]["overlay"]
+    require(overlay["keys"] == 64 and len(set(overlay["mapped"])) == 5 and
+            overlay["runtime_selection_verified"] is False, "Unexpected tuning coverage")
+    for model in ("SM-A556E", "SM-A556B"):
+        require(report["models"][model]["verified_swisp_models"] == 3, "Incomplete SwIsp evidence")
+
+
 def check_archives(reference, stock, comparison, providers=None):
     """Optional private audit. No network access, extraction or device operations."""
     for name, path in (("stock", stock), ("comparison", comparison)):
@@ -112,9 +126,14 @@ def check_archives(reference, stock, comparison, providers=None):
             require(item["readelf_rc"] == 0 and {k: item[k] for k in ("bytes", "sha256")} == expected,
                     "Stock ELF mismatch")
     if providers is not None:
-        require(file_hash(providers) == PROVIDER_REPORT_SHA256, "Wrong provider report")
+        report_sha = file_hash(providers)
+        require(report_sha in (PROVIDER_REPORT_SHA256, TUNING_REPORT_SHA256), "Wrong provider report")
         with ZipFile(providers) as z:
-            check_providers(decode(z.read("providers.json")), inv, load())
+            report = decode(z.read("providers.json"))
+            check_providers(report, inv, load())
+            if report_sha == TUNING_REPORT_SHA256:
+                check_tuning(report, inv)
+                print("Verified shared LocalTM map and three SwIsp model hashes per vendor.")
     with ZipFile(comparison) as z:
         experiment = decode(z.read("comparison.json"))
         require(experiment["checker"] == CHECKER and experiment["reference"] == BUILD and

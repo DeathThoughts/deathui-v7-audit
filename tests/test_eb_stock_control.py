@@ -47,3 +47,18 @@ class StockControlTests(unittest.TestCase):
                 control.check_archives(control.read(), bad, bad)
             with self.assertRaisesRegex(ValueError, 'Control digest'):
                 control.read(bad)
+
+    def test_tuning_requires_each_scope_and_both_vendors(self):
+        path, = control.LOCALTM_FILES
+        inventory = {"files": control.LOCALTM_FILES}
+        tuning = {"localtm": {"saiv/localtm/pcctune.dat": None,
+                              path.removeprefix("system/"): inventory["files"][path]},
+                  "overlay": {"keys": 64, "mapped": list("abcde"), "runtime_selection_verified": False}}
+        report = {"tuning": tuning, "models": {model: {"verified_swisp_models": 3}
+                                               for model in ("SM-A556E", "SM-A556B")}}
+        control.check_tuning(report, inventory)
+        with self.assertRaisesRegex(ValueError, "LocalTM map differs"):
+            control.check_tuning(report, {"files": {path: {}}})
+        report["models"]["SM-A556B"]["verified_swisp_models"] = 2
+        with self.assertRaisesRegex(ValueError, "Incomplete SwIsp"):
+            control.check_tuning(report, inventory)

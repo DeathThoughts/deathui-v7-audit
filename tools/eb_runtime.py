@@ -159,6 +159,8 @@ def parse(argv):
 
 
 class Session:
+    manual = MANUAL
+
     def __init__(self, args, manifest):
         self.args, self.m = args, manifest
         self.results, self.captures = [], []
@@ -284,7 +286,7 @@ class Session:
                     "Tester observation: " + prompt, "manual", regression)
         return status
 
-    def collect(self):
+    def preflight(self):
         a = self.args
         if not self.exact("device", None, "device", "device", fatal=True):
             return False
@@ -312,6 +314,12 @@ class Session:
             prefix = "system/etc/hdeath/vendor_overlay/"
             overlay = {"vendor/" + k[len(prefix):]: v for k, v in files.items() if k.startswith(prefix)}
             self.check_assets("overlay_visible", overlay)
+        return True
+
+    def collect(self):
+        a = self.args
+        if not self.preflight():
+            return False
         self.vintf_inputs()
         self.vintf()
         for key, spec in SAMPLES.items():
@@ -344,7 +352,7 @@ class Session:
     def finish(self, complete):
         if not complete:
             recorded = {r["test"] for r in self.results}
-            for key in MANUAL:
+            for key in self.manual:
                 if key not in recorded:
                     self.result(key, "NOT TESTED", "Preflight stopped", "manual")
         counts = collections.Counter(r["status"] for r in self.results)

@@ -44,6 +44,18 @@ A same-name search outside the eight libraries found an empty timestamp under `s
 
 The next controlled comparison should keep the same model, regional vendor, lens, lighting, mode and scene. First reproduce with the frozen pair and capture the failing node, selected provider, unresolved symbols or transaction errors, and save result. If Hima already tried a variant, identify exactly which AIQ and tuning files changed, with full digests, before attributing any improvement. Do not replace the seven equal binaries on speculation.
 
+## Tracing Night processing
+
+The AIQ binary names `/vendor/etc/aip/config/`. The **64 unique keys** in the supplied map resolve to five JSON names. Each is present in the exact overlay directory. The AIQ binary contains ten distinct PCC JSON names. The five names absent from the additions concern front 3LU, front IMX874 or tele2. No rear 1× observation links any of them to the reported crash. This check establishes file coverage only. Sensor selection and live namespace visibility still matter.
+
+LocalTM also names `/system/saiv/localtm/pcc_tunefile_map.txt` and `/system/saiv/localtm/pcctune.dat`. Treat this as a separate lookup. A LocalTM fallback message could precede a successful save. Compare it with a good-light control and the actual capture stage. SwIsp names three denoising models under `/vendor/etc/saiv/swisp_1.0/db/`. Their SHA-256 values agree across the two archived layouts. The [short test](RUNTIME-TEST-MATRIX.md#short-low-light-test) checks those paths through the live filesystem with the overlay active.
+
+The [frozen image inspection](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/49704031236) verified all three SwIsp files on both vendors. The 1,133-byte LocalTM map in the frozen system matches the EZJ1 map exactly (SHA-256 `f7962d15b5335cc23102392dd7687c7d713010fb27355756bc94447620fa61ec`). The different 2,416-byte overlay map coexists with it. Replacing one with the other would conflate two distinct lookups. The default `pcctune.dat` was not a regular file at the exact system path checked. The stock inventory did not test this fallback path. Its necessity remains unknown.
+
+The same run found libion, libutils, libutilscallstack, libjpeg and libcutils directly under `system/lib64`. It found neither `libudc_pcc.camera.samsung.so` nor `libObjectDetector_v1.camera.samsung.so` as regular files directly under the inspected system, system_ext and regional vendor lib64 roots. Names from an engine do not establish that these optional paths ran. Check for matching markers in repeated failures before expanding the lookup to other locations.
+
+The diagnostic reports loader, configuration, node 2710200, SNAP and post-processing markers separately for each trial. An absent marker cannot rule out a fault. Preserve the same pair for repeated observations, distinguish changes from missing permissions, and confirm the relevant component before testing a change.
+
 ## Reproducing the configuration
 
 The original [1.0.5 source](https://github.com/DeathThoughts/deathui-v7-audit/tree/5397e0f96f72a70f682f25441e42935a47e338a1) applies `patch_image_config` from its own `tools/patch-byi4-camera.py` to the stock XML and its `inputs/a55-camera-uhd60.xml`. Replaying this pure transform produced 18,657 bytes, SHA-256 `3b442ad4e04be0383b0132879124ef633a4e27f5102e3d4608dd81fc7e08d488`. This matches inspection run 49454859750. The two later change lists leave the XML untouched. Both stock and reproduced XML have one rear macro ID, **60**. Front/rear UHD60 rows, HDR flags and processing switches differ from stock. These settings cannot establish actual capture capability.
@@ -51,6 +63,7 @@ The original [1.0.5 source](https://github.com/DeathThoughts/deathui-v7-audit/tr
 With the private extracted report and the exact XML available, run the following read-only checks on Linux with Python 3.11+ and GNU readelf.
 
 ```sh
+python3 tools/audit_eb_camera.py --tuning-zip "$PAYLOAD_ZIP"
 python3 tools/audit_eb_camera.py "$REPORT/missing-fixes" --feature "$PORT_XML"
 python3 tools/build-eb-camera-consolidated.py --payload "$PAYLOAD_ZIP" --check-payload-only
 ```

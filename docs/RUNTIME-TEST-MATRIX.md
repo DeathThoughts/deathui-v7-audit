@@ -2,6 +2,28 @@
 
 Use this only on already authorized equipment with an existing ADB connection. This document grants no installation approval. Confirm the physical model and region independently. The donor system model property may identify the donor. Check the supplied system and vendor image files against the [frozen reference](../references/eb-beta1.json) and record the provenance of the actual installed pair. The tool checks selected live files and properties. It never reads whole device partitions.
 
+## Short low-light test
+
+Run this first on the existing candidate when the full matrix would delay camera feedback. Use a PC with Python 3.11+ and one already authorized ADB device. If the diagnostic ZIP is available, skip the packaging command. Maintainers can generate it offline from this branch.
+
+```sh
+python tools/pack_eb_night.py DeathUI9-Night.zip
+```
+
+Keep the ZIP intact. Run the following command in the folder containing the original extracted `system-OFFLINE.img` and `SM-A556E-vendor-OFFLINE.erofs`. This example is for Hima's physical SM-A556E. Enter the actual region or CSC when prompted. Other testers must use their own alias and physical model.
+
+```sh
+python DeathUI9-Night.zip --model SM-A556E --tester Hima
+```
+
+Use `--images DIR` for a different image directory. Only use `--records` for full SHA-256 values independently recorded from those files. The summary distinguishes both routes. Wrong records stop before ADB. An unexpected live vendor profile or SELinux state stops before photos. A missing or changed file makes the run unsuitable for confirming the frozen pair until explained.
+
+Wait for each prompt. Use the same subject with rear 1× Auto in good light, Auto in dim light with flash off, Night, then Night after reopening Camera. Check the saved image opens every time. The choices distinguish opening, capture, processing and save failures. Choose unknown when the stage is unclear. Skipped trials remain NOT TESTED. If the system becomes unstable, stop testing.
+
+Each attempted shot has a separate log window beginning at a device timestamp. A fixed filter on the phone emits only diagnostic labels. The host rejects unexpected lines. Empty, partial or unavailable samples give warnings. A matching label can come from another process within that window. An engine name on a loader error may be the caller or a missing dependency. The result of the photo comes from the tester. Signal capture alone cannot establish root cause or success.
+
+Review the new `Night-*` directory, including `summary.json` and `evidence/`, before privately returning it to the maintainer. Keep photos, full logs and private identifiers off the report. Record independently applied changes with paths and hashes separately. The kit never uploads anything. It does not run the full VINTF, connectivity, Gallery or Super Night protocol.
+
 ## Host setup
 
 Use Python 3.11 or later, Bash or Git Bash, and an authorized ADB tool. Keep the review checkout together or use the review wrapper, `eb_runtime.py`, `eb_release.py` and `eb-beta1.json` in one directory. The frozen ZIP has the older script. Use a **new** output directory per session. Set the following shell variables to the verified model, exact firmware, region code, tester alias and independently computed lowercase SHA-256 values. Use no serial, account or other personal identifier.
