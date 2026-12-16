@@ -1,0 +1,46 @@
+Xposed • Teste de memória para Galaxy S23, One UI 9 / Android 17
+
+São cinco APKs independentes. Instale só os módulos que já usa. Não é um ZIP para recovery nem um módulo do KernelSU. Testes de compilação, assinatura e lógica passaram no computador. Falta testar o comportamento no aparelho.
+
+ANTES DE TROCAR QUALQUER APK
+
+1. Guarde os instaladores atuais e exporte as configurações que o módulo permitir. Anote os escopos e interruptores no LSPosed. Desinstalar um aplicativo pode apagar os dados dele. Não desinstale o One UI Home nem o SystemUI.
+
+2. As bases vieram do arquivo de 05/12/2026. Se extrair os arquivos diretamente em Download, pode conferir as versões pelo Termux com o comando abaixo. A verificação lê o hash do APK instalado, sem alterar nada.
+
+su -c 'sh /sdcard/Download/conferir.sh'
+
+MESMA BASE indica o original usado nesta correção. DIFERENTE pode ser uma versão mais nova, outra assinatura ou outra modificação. Preserve essa versão até comparar os recursos. INDISPONÍVEL indica que o app está ausente ou que o arquivo não pôde ser lido. O iOS Notifications aqui é o 0.14-header2 e pode ser anterior à sua versão.
+
+3. A assinatura de teste é diferente das originais. O Android normalmente vai recusar a atualização por cima. Para testar, desative no LSPosed apenas o módulo escolhido, guarde seus dados, remova só esse módulo e instale a cópia de teste. Reative nos mesmos escopos e reinicie. Não desative a verificação de assinaturas. Uma nova compilação com outra chave de teste também exige reinstalação.
+
+ORDEM SUGERIDA
+
+• Comece pelo i Launcher (com.glass.ios27tilt). Verifique Recentes → Início, cancelamento do gesto, ícones, pastas e Genie. Os cartões vizinhos têm resolução menor. Veja se há perda de nitidez ou se alguma imagem pisca no fim do gesto.
+• Se usa também Fluid Motion, evite duas cópias ativas durante o primeiro teste. Para usar os dois juntos, use as duas versões corrigidas. A primeira que registrar a animação compartilhada controla aquele efeito. O efeito exclusivo do painel do Fluid Motion continua separado.
+• No One UI Liquid Glass, teste o painel, a tela de bloqueio e a abertura rápida. O fundo pode demorar um quadro para aparecer e ficar menos nítido. A frequência de captura do fundo é independente da animação da interface.
+• OneGlass e iOS Notifications são opcionais. O primeiro guarda até cinco fundos preparados. O segundo reaproveita o efeito de desfoque de menus no launcher. Se as versões atuais tiverem recursos novos, mantenha-as.
+
+MEDIÇÃO OPCIONAL
+
+Use as mesmas opções, papel de parede, aplicativos recentes, módulos ativos e tempo de espera após reiniciar nas duas rodadas. Para isolar o i Launcher, deixe o Fluid Motion separado desligado nas duas. Mantenha a tela acesa durante a rodada. Deixe o Termux em segundo plano durante o teste. Use um cronômetro. Os tempos são aproximados e o coletor também imprime cada etapa.
+
+Antes da troca, execute no Termux e volte ao Início.
+
+su -c 'sh /sdcard/Download/medir.sh' > /sdcard/Download/antes.csv
+
+0–10 s       Deixe o aparelho na tela inicial.
+10–70 s      Faça 20 gestos Recentes → Início e termine no Início.
+70–100 s     Abra e feche uma pasta 10 vezes.
+100–130 s    Abra e feche o painel 10 vezes e termine com o painel aberto.
+130–160 s    Feche o painel e deixe o aparelho em repouso na tela inicial.
+
+Após trocar o módulo, reiniciar e aguardar o mesmo tempo, repita a sequência com o segundo comando.
+
+su -c 'sh /sdcard/Download/medir.sh' > /sdcard/Download/depois.csv
+
+Cada CSV completo tem 10 linhas de dados e um cabeçalho. O coletor interrompe a rodada se o PID de um processo mudar. Compare a variação de início até repouso e o valor após Recentes. Observe PSS, Views e bitmap_nonmalloced_kib. Os contadores de gráficos, EGL e bitmaps se sobrepõem. Não some os três. Uma queda logo após reiniciar não comprova economia duradoura.
+
+PARA VOLTAR
+
+Se aparecerem travamentos ou falhas visuais, desative o último módulo no LSPosed e reinicie. Para restaurar a versão anterior, remova a cópia de teste e reinstale o APK original guardado. Restaure os escopos e configurações. Teste um módulo por vez.
