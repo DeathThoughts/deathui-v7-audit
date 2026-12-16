@@ -6,7 +6,7 @@ import re
 import subprocess
 
 import eb_release as eb
-from audit_eb_camera import inspect_elf
+from audit_eb_camera import AIQ, MAP, inspect_elf, inspect_tuning
 
 SNAP = "libsnap_aidl.snap.samsung.so"
 MP = "libmpbase.so"
@@ -52,11 +52,39 @@ def system_files(root, ref):
     return system, callers
 
 
+def camera_paths(base, names):
+    """Limit host reporting to fixed paths. A missing flat path can have other providers."""
+    result = {}
+    for name in sorted(names):
+        if regular(base, name):
+            result[name] = dict(sha256=eb.file_hash(base / name), bytes=(base / name).stat().st_size)
+        else:
+            result[name] = None
+    return result
+
+
+def tuning_inventory(system, files):
+    engine = (system / AIQ.removeprefix("system/")).read_bytes()
+    mapping = (system / MAP.removeprefix("system/")).read_bytes()
+    local = (system / "lib64/libLocalTM_pcc.camera.samsung.so").read_bytes()
+    swisp = (system / "lib64/libSwIsp_core.camera.samsung.so").read_bytes()
+    eb.require(b"/vendor/etc/aip/config/" in engine, "Unexpected AIQ config path")
+    eb.require(all(("/" + key).encode() in swisp for key in eb.SWISP_MODELS), "Unexpected model paths")
+    names = {"saiv/localtm/pcc_tunefile_map.txt", "saiv/localtm/pcctune.dat"}
+    eb.require(all(("/system/" + key).encode() in local for key in names), "Unexpected LocalTM paths")
+    return {"overlay": inspect_tuning(engine, mapping, files), "localtm": camera_paths(system, names)}
+
+
 def inventory(root, ref):
     system, callers = system_files(root, ref)
     result = {"status": "OFFLINE_FILE_CHECKS_ONLY", "tested_on_device": False,
               "namespace_verified": False, "candidate": ref["commit"], "camera_count": len(ref["camera"]["files"]),
               "consumers": {}, "providers": {}, "models": {}}
+    result["tuning"] = tuning_inventory(system, ref["camera"]["files"])
+    # These are direct lookup candidates only. Include neither binaries nor raw strings.
+    extra = {"libudc_pcc.camera.samsung.so", "libObjectDetector_v1.camera.samsung.so",
+             "libion.so", "libutils.so", "libutilscallstack.so", "libjpeg.so", "libcutils.so"}
+    result["camera_lookups"] = {}
     for name, (needed, imports) in callers.items():
         result["consumers"][name] = {"session_imports": sorted(imports & SESSION), "needs": sorted(needed & {SNAP, MP})}
     roots = {"system": system, "system_ext": system / "system_ext"}
@@ -68,11 +96,17 @@ def inventory(root, ref):
             name = rel.removeprefix("vendor/")
             eb.require(regular(vendor, name) and eb.file_hash(vendor / name) == pin["sha256"],
                        "Vendor file drift in " + model + " at " + name)
+        for key, pin in eb.SWISP_MODELS.items():
+            name = key.removeprefix("vendor/")
+            eb.require(regular(vendor, name) and eb.file_hash(vendor / name) == pin["sha256"],
+                       "Unexpected SwIsp model in " + model)
         roots[model] = vendor
-        result["models"][model] = {"verified_provider_files_including_sgpu": len(pins)}
+        result["models"][model] = {"verified_provider_files_including_sgpu": len(pins),
+                                   "verified_swisp_models": len(eb.SWISP_MODELS)}
     for part, base in roots.items():
         if base.is_symlink() or not base.is_dir():
             continue
+        result["camera_lookups"][part] = camera_paths(base, {"lib64/" + key for key in extra})
         names = {SNAP, MP, "libScalable_Encoder.so"}
         for pattern in ("vendor.samsung.hardware.snap*-ndk.so", "vendor.samsung.hardware.gnss*-ndk.so",
                         "vendor.samsung.hardware.bluetooth.audio*-ndk.so", "vendor.samsung.hardware.sysinput*-ndk.so"):

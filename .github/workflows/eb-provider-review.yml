@@ -1,5 +1,8 @@
 name: Verify frozen E and B files and camera dependencies
 on:
+  push:
+    branches: [integration/deathui9-beta1-hardening]
+    paths: [.github/workflows/eb-provider-review.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -54,7 +57,9 @@ jobs:
             mount_ro "images/$model-vendor-OFFLINE.erofs" "mounted/$model"
           done
           sudo python3 -B tools/inspect_eb_providers.py mounted > report/providers.json
-          jq -e '.camera_count == 25 and (.models | length) == 2 and .tested_on_device == false' report/providers.json
+          jq -e '.camera_count == 25 and (.models | length) == 2 and .tested_on_device == false
+            and (.models | all(.verified_swisp_models == 3)) and .tuning.overlay.keys == 64
+            and (.tuning.overlay.mapped | length) == 5' report/providers.json
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

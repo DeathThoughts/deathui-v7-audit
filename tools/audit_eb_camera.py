@@ -1,5 +1,6 @@
 """Inspect a verified drop-in without loading or executing any supplied code."""
 import argparse
+from zipfile import ZipFile
 from pathlib import Path
 import json
 import re
@@ -42,6 +43,38 @@ def inspect_elf(path, pin):
     return imports, exports
 
 
+AIQ = "system/lib64/libAIQSolution_MPI.camera.samsung.so"
+CONFIG = "system/etc/hdeath/vendor_overlay/etc/aip/config/"
+MAP = CONFIG + "pcc_tunefile_map.txt"
+
+
+def inspect_tuning(aiq, mapping, files):
+    """Names embedded in the engine alone cannot establish sensor selection."""
+    rows = {}
+    for line in mapping.decode("ascii").splitlines():
+        if not line.strip():
+            continue
+        match = re.fullmatch(r"([A-Za-z0-9_]+)\s+(pcc_[A-Za-z0-9_]+[.]json)", line.strip())
+        require(match and match[1] not in rows, "Malformed or duplicate tuning key")
+        rows[match[1]] = match[2]
+    targets = set(rows.values())
+    require(targets and all(CONFIG + t in files for t in targets), "Empty or unresolved tuning map")
+    literals = {s.decode() for s in re.findall(rb"pcc_[A-Za-z0-9_]+[.]json", aiq)}
+    return dict(keys=len(rows), mapped=sorted(targets), aiq_literal_count=len(literals),
+                literals_outside_payload=sorted(t for t in literals if CONFIG + t not in files),
+                runtime_selection_verified=False)
+
+
+def inspect_tuning_zip(path):
+    camera = load()["camera"]
+    require(file_hash(path) == camera["payload_sha256"], "Unexpected camera archive")
+    with ZipFile(path) as payload:
+        files = camera["files"]
+        for key, info in files.items():
+            require(digest(payload.read(key)) == info["sha256"], "Tuning input hash mismatch")
+        return inspect_tuning(payload.read(AIQ), payload.read(MAP), files)
+
+
 def inspect(root, feature=None):
     m = load()
     check_dropin(m, root)
@@ -52,7 +85,8 @@ def inspect(root, feature=None):
     directory = root / "drop-in/system/lib64"
     # Compare an in-memory reconstruction to the tester's donor-input digest.
     # Never write a modified library or execute the tester's patch script.
-    data = (directory / "libAIQSolution_MPI.camera.samsung.so").read_bytes()
+    data = (root / "drop-in" / AIQ).read_bytes()
+    tuning = inspect_tuning(data, (root / "drop-in" / MAP).read_bytes(), files)
     for engine in ENGINES:
         name = engine + ".camera.samsung.so"
         target = ("/system/lib64/" + name).encode()
@@ -68,14 +102,19 @@ def inspect(root, feature=None):
                 k: len(tables[name][0] & tables[k][1]) for k in sorted(needs & libs.keys())},
             "external_providers_to_check": sorted(needs - libs.keys()),
         }
-    return dict(files=len(files), bytes=sum(p["bytes"] for p in files.values()),
+    return dict(files=len(files), tuning=tuning, bytes=sum(p["bytes"] for p in files.values()),
                 verified_macro_id=60 if feature else None, dependencies=dependencies,
                 runtime_validated=False, namespace_verified=False)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("dropin", type=Path, help="Private missing-fixes directory")
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--tuning-zip", type=Path, help="Read only the pinned camera payload for tuning analysis")
+    source.add_argument("dropin", nargs="?", type=Path, help="Private missing-fixes directory")
     parser.add_argument("--feature", type=Path, help="Optional exact port camera-feature.xml")
     args = parser.parse_args()
-    print(json.dumps(inspect(args.dropin, args.feature), indent=2))
+    if args.tuning_zip and args.feature:
+        parser.error("--feature requires a drop-in directory")
+    report = inspect_tuning_zip(args.tuning_zip) if args.tuning_zip else inspect(args.dropin, args.feature)
+    print(json.dumps(report, indent=2))

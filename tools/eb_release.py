@@ -194,12 +194,22 @@ def provider_files(model):
     return {name: {"sha256": checksum} for name, checksum in files.items()}
 
 
+SWISP_MODELS = {
+    "vendor/etc/saiv/swisp_1.0/db/denoise_model_e3000_832X1088X4_v10.0.nnc":
+        {"sha256": "8e1e162eda16d21109cbd062738f74cf868829f13a26d3eb5590d462ca2fa7f3"},
+    "vendor/etc/saiv/swisp_1.0/db/denoise_model_e3000_832X1088X4_v9.4.nnc":
+        {"sha256": "adbac5256364b2a298d44b9b3e13d2023f457c7f79898ebd4d3c545d9cdd0834"},
+    "vendor/etc/saiv/swisp_1.0/db/denoise_model_e3100_832X1088X4_v9.5.nnc":
+        {"sha256": "64cdbf9761833a9f9eeb2acc327411f4c5ace443180609d5de066793a72a1340"},
+}
+
+
 def check_vendor_layout(path):
     require(file_hash(path) == LAYOUT_SHA256, "Unexpected stock layout report")
     with ZipFile(path) as z:
         for model in MODELS:
             layout = decode(z.read(model[-1] + "-build-layout.json"))
-            for name, pin in provider_files(model).items():
+            for name, pin in (provider_files(model) | SWISP_MODELS).items():
                 require(layout[name]["sha256"] == pin["sha256"], "Vendor source differs for " + name)
 
 

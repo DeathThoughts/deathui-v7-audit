@@ -29,3 +29,11 @@ class ProviderTests(unittest.TestCase):
             self.assertFalse(p.regular(root, "missing"))
             with self.assertRaises(ValueError):
                 p.inventory(root, p.eb.load())
+
+    def test_lookup_reports_only_requested_regular_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tuning").write_bytes(b"tuning")
+            (root / "another").write_bytes(b"unused")
+            self.assertEqual(p.camera_paths(root, {"tuning", "unknown"}), {
+                "tuning": {"bytes": 6, "sha256": p.eb.digest(b"tuning")}, "unknown": None})
