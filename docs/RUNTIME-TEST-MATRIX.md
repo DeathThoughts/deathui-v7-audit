@@ -44,6 +44,8 @@ The archived device snapshot covers 54 XML files for BYI4 and 55 for BYI1 in the
 
 The `system_providers` row checks the frozen SNAP client, its v3 NDK dependency and the system HDR support library. The `vendor_providers` row independently checks ten files against their archived vendor hashes. These cover the model-specific camera HAL, signed camera APEX, SNAP service and v2 interface library, GNSS v3 interface library, Bluetooth Audio implementation and v2 interface library, HIDL audio implementation, and two audio policies. A partial read is a warning and a known digest mismatch fails. A matching digest alone does not prove which provider loaded or that a client can call it.
 
+The `regional_vendor` check verifies the Wi-Fi firmware, regulatory database, radio configuration service, RIL library and NFC library against the declared physical variant. It complements the camera HAL and VINTF checks. `audio_route_files` checks the base policy plus the Bluetooth audio module, proxy and session library. Both checks run only in the full collector on the frozen pair. A partial read yields WARNING. A known mismatch yields FAIL. Keep the actual regional combination intact while investigating a mismatch.
+
 The two first API levels are compared with the replay value 34. Board and vendor API levels, the numeric kernel version, the SNAP service marker and active camera/GNSS APEX names are sampled separately. SKU evidence retains only whether the default selection was used. An explicit SKU can change manifest selection and needs further review. No kernel configuration, service transaction, firmware origin or complete active APEX list can be inferred from these samples.
 
 The checker row requires its own explicit result. Even if the inventory matches, an absent checker still gives a warning and an incompatible verdict fails. When a live verdict differs from offline evidence, compare the recorded inputs before drawing conclusions.
@@ -77,6 +79,17 @@ In guided mode record each check separately as PASS, FAIL, WARNING or NOT TESTED
 | GPU rendering, app switching, thermal behavior, service and SystemUI stability | NOT TESTED | NOT TESTED |
 
 Use only features already supported and permitted locally. Skip anything unavailable. Use consenting contacts only. Never call emergency services for a test or attempt payments. Stop and escalate boot loops, data loss, unusable calling, abnormal heat or a security regression.
+
+## Bluetooth audio
+
+`output_devices_before`, `output_devices_playback` and `output_devices_reconnect` retain only fixed labels. Each uses a single policy dump. The policy source is `vendor_base`, `vendor_main` or an unrecognized or missing source. The `a2dp_declared` marker describes a mix port mentioned in the dump. Only devices between the available output and input headings count as available. Unknown policy sources, incomplete sections and missing A2DP outputs during a playback check warrant review.
+
+| Observation during the trial | What to investigate |
+|---|---|
+| Port declared, no available A2DP output | Connection state, policy registration and timing relative to the sample |
+| A2DP available, sound absent | Actual media output, standby, codec and HAL stream start during that trial |
+| Audio heard, policy sample incomplete or unexpected | Preserve the tester result and investigate the independent capture warning |
+| No active playback observation | Leave audibility NOT TESTED |
 
 Keep audio playing when answering the A2DP and reconnect prompts so the policy and mixer samples cover both attempts. Start each action only when prompted. The guided collector uses the phone clock immediately before each dim Auto, Night, Super Night, third-party recording, A2DP and reconnect prompt. Each completed action gets a separate filtered window of up to 600 recent lines. A skipped observation gets no action sample. A missing clock produces a warning. The final general event sample can include older records. Log rotation and unrelated activity still limit attribution. Keep the client associated through the hotspot prompts. Record codec actually selected and audible output independently. For low light use [the camera protocol](CAMERA-PROVENANCE.md). Check selected file hashes in system and effective vendor overlay paths independently from functional results.
 

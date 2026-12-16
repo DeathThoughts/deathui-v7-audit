@@ -78,9 +78,36 @@ SEVERE = {
     "dlopen failed", "FATAL EXCEPTION", "SIGABRT", "avc: denied", "route not ready",
     "stream not started", "NOT_SUPPORTED",
 }
+OUTPUT_TYPE = r"AUDIO_DEVICE_OUT_(BLUETOOTH_A2DP(_HEADPHONES|_SPEAKER)?|SPEAKER|EARPIECE|TELEPHONY_TX)"
+# Keep the configured file, declared ports and *currently available* devices separate.
+# A truncated dump must never make a later list of supported ports look available.
+POLICY_FILTER = (
+    "sed -n -E "
+    r"-e 's#^ *Config source: +/vendor/etc/audio_policy_configuration_base[.]xml *$#vendor_base#p' "
+    r"-e 's#^ *Config source: +/vendor/etc/audio_policy_configuration[.]xml *$#vendor_main#p' "
+    r"-e 's#^ *Config source:.*#unrecognized_source#p' "
+    r"""-e 's/.*"a2dp output".*/a2dp_declared/p' """
+    r"-e '/^ *Available output devices( [(][0-9]+[)])?: *$/,/^ *Available input devices( [(][0-9]+[)])?: *$/{ "
+    r"s/^ *Available output devices.*/outputs_begin/p; "
+    r"s/^ *Available input devices.*/outputs_end/p; "
+    r"s/.*(" + OUTPUT_TYPE + r")([^A-Z0-9_].*|$)/\1/p; }'"
+)
+POLICY_LABELS = "vendor_base|vendor_main|unrecognized_source|a2dp_declared|outputs_begin|outputs_end|" + OUTPUT_TYPE
+
+
+def policy_state(labels):
+    sources = [s for s in labels if s in ("vendor_base", "vendor_main", "unrecognized_source")]
+    source = sources[0] if len(sources) == 1 else "unknown"
+    valid = labels.count("outputs_begin") == labels.count("outputs_end") == 1
+    if valid:
+        start, end = labels.index("outputs_begin"), labels.index("outputs_end")
+        valid = start < end and all(start < i < end for i, s in enumerate(labels)
+                                    if s.startswith("AUDIO_DEVICE_OUT_"))
+    available = any(s.startswith("AUDIO_DEVICE_OUT_BLUETOOTH_A2DP") for s in labels) if valid else None
+    return source, available
+
+
 AUDIO = {
-    "output_devices": ("dumpsys media.audio_policy | sed -n '/Available output devices/,/Available input devices/p'",
-                       "AUDIO_DEVICE_OUT_(BLUETOOTH_A2DP(_HEADPHONES|_SPEAKER)?|SPEAKER|EARPIECE|TELEPHONY_TX)"),
     "mixer": ("dumpsys media.audio_flinger", "Standby: (yes|no)|AUDIO_DEVICE_OUT_(SPEAKER|BLUETOOTH_A2DP)"),
     "bluetooth": ("dumpsys bluetooth_manager", "STATE_(DIS)?CONNECTED|A2dpOffloadEnabled: (true|false)|is_started:(true|false)|codecName:(SBC|AAC|SSC|LDAC|aptX)|A2DP"),
 }
@@ -210,6 +237,23 @@ class Session:
         self.result(name + "_capture", "WARNING" if warning else "PASS",
                     f"{reason} (exit {rc}, {len(kept)} lines, evidence/{name}.txt)")
 
+    def audio(self, phase):
+        name = "output_devices_" + phase
+        cmd = "set -o pipefail; dumpsys media.audio_policy | " + POLICY_FILTER
+        rc, labels, incomplete = self.capture(name, cmd, POLICY_LABELS)
+        source, available = policy_state(labels)
+        if incomplete:
+            available = None
+        active_test = phase in ("playback", "reconnect")
+        warning = source not in ("vendor_base", "vendor_main") or available is None or (
+            active_test and not available)
+        observed = {True: "listed", False: "not listed", None: "unknown"}[available]
+        declared = "seen" if "a2dp_declared" in labels else "unconfirmed"
+        self.result(name + "_capture", "WARNING" if warning else "PASS",
+                    f"Policy {source}, A2DP mix port {declared}, available A2DP {observed} (exit {rc})")
+        for key, spec in AUDIO.items():
+            self.sample(key + "_" + phase, spec)
+
     def vintf_inputs(self):
         # Hash only the defined vendor XML scope. No filenames or XML leave the phone.
         if not self.args.baseline:
@@ -320,22 +364,22 @@ class Session:
         a = self.args
         if not self.preflight():
             return False
+        if not a.baseline:
+            self.check_assets("regional_vendor", eb_release.regional_files(a.model))
+            self.check_assets("audio_route_files", eb_release.AUDIO_FILES)
         self.vintf_inputs()
         self.vintf()
         for key, spec in SAMPLES.items():
             if key != "events":
                 self.sample(key, spec)
-        for key, spec in AUDIO.items():
-            self.sample(key + "_before", spec)
+        self.audio("before")
         for key, prompt in MANUAL.items():
             start = adb("shell", "date +%s.%N") if a.mode == "guided" and key in EVENT_TESTS else None
             outcome = self.observe(key, prompt)
             if outcome == "NOT TESTED":
                 continue
             if key in ("a2dp", "bt_reconnect"):
-                phase = "_playback" if key == "a2dp" else "_reconnect"
-                for name, spec in AUDIO.items():
-                    self.sample(name + phase, spec)
+                self.audio("playback" if key == "a2dp" else "reconnect")
             if start is not None:
                 self.scoped_events(key, start)
             if a.mode == "guided":

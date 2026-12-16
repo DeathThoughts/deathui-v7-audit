@@ -43,11 +43,15 @@ def responses(model="SM-A556E"):
         "sha256sum /system/etc/vintf": LOCK["matrix_sha256"] + "  /system/etc/vintf/compatibility_matrix.device.xml",
         "sha256sum /system/lib64/": "\n".join(v["sha256"] + "  /" + n
                                              for n, v in eb_release.SYSTEM_PROVIDERS.items()),
+        "sha256sum /vendor/firmware/wifi/": "\n".join(v["sha256"] + "  /" + n
+                                                   for n, v in eb_release.regional_files(model).items()),
         "sha256sum /vendor/apex/": "\n".join(v["sha256"] + "  /" + n
                                             for n, v in eb_release.provider_files(model).items()),
         "sha256sum /vendor/lib64": LOCK["sgpu_sha256"] + "  /vendor/lib64/libSGPUOpenCL.so",
         "sha256sum /system/cameradata": LOCK["camera"]["feature_sha256"] + "  /system/cameradata/camera-feature.xml",
         "sha256sum /system/etc/hdeath": "\n".join(v["sha256"] + "  /" + n for n, v in LOCK["camera"]["files"].items()),
+        "sha256sum /vendor/etc/audio_policy_configuration_base.xml":
+            "\n".join(v["sha256"] + "  /" + n for n, v in eb_release.AUDIO_FILES.items()),
         "sha256sum /vendor/etc/": "\n".join(v["sha256"] + "  /vendor/" + n.split("/vendor_overlay/")[1]
                                         for n, v in LOCK["camera"]["files"].items() if "/vendor_overlay/" in n),
         "cat /proc/meminfo": "MemAvailable: 123456 kB", "cat /proc/vmstat": "pswpin 23",
@@ -58,7 +62,7 @@ def responses(model="SM-A556E"):
         "cmd wifi": "Frequency: 2417", "dumpsys tethering": "AvailableState",
         "getprop gsm": "LTE", "dumpsys media.camera": "Camera ID: 0",
         "service list": "ISehGnss", "pm list": "package:com.android.bt",
-        "dumpsys media.audio_policy": "AUDIO_DEVICE_OUT_SPEAKER",
+        "dumpsys media.audio_policy": "vendor_base\noutputs_begin\nAUDIO_DEVICE_OUT_SPEAKER\noutputs_end",
         "dumpsys media.audio_flinger": "Standby: no", "dumpsys bluetooth": "codecName:AAC",
         "logcat": "CameraService", "getprop ro.bluetooth": "true", "getprop persist.bluetooth": "false",
     }
@@ -186,6 +190,83 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(self.rows["vendor_vintf_inventory"]["status"], "PASS")
         self.run_session({key: (1, b"")})
         self.assertEqual(self.rows["vendor_providers"]["status"], "WARNING")
+
+    def test_each_crossed_regional_file_fails_despite_correct_model_and_vintf(self):
+        key = "sha256sum /vendor/firmware/wifi/"
+        for model, other in (("SM-A556E", "SM-A556B"), ("SM-A556B", "SM-A556E")):
+            correct = responses(model)[key][1]
+            for name, hashes in eb_release.REGIONAL_FILES.items():
+                with self.subTest(model=model, file=name):
+                    self.assertNotEqual(hashes[model], hashes[other])
+                    mixed = correct.replace(hashes[model].encode(), hashes[other].encode())
+                    result = self.run_session({key: (0, mixed)}, model=model)
+                    self.assertEqual(result["exit_code"], 1)
+                    self.assertEqual(self.rows["vendor_model_property"]["status"], "PASS")
+                    self.assertEqual(self.rows["vendor_vintf_inventory"]["status"], "PASS")
+                    self.assertEqual(self.rows["regional_vendor"]["status"], "FAIL")
+                    self.assertEqual(self.rows["hotspot_5"]["status"], "NOT TESTED")
+
+    def test_regional_check_handles_missing_and_skips_independent_baselines(self):
+        key = "sha256sum /vendor/firmware/wifi/"
+        self.run_session({key: (1, b"")})
+        self.assertEqual(self.rows["regional_vendor"]["status"], "WARNING")
+        self.run_session(extra=("--baseline",))
+        self.assertNotIn("regional_vendor", self.rows)
+
+    def test_audio_declared_is_not_available_and_availability_is_not_audibility(self):
+        key = "dumpsys media.audio_policy"
+        before = "vendor_base\noutputs_begin\nAUDIO_DEVICE_OUT_SPEAKER\noutputs_end\na2dp_declared\n"
+        answers = ["p" if k in ("a2dp", "bt_reconnect") else "" for k in runtime.MANUAL]
+        result = self.run_session({key: (0, before.encode())}, mode="guided", answers=answers)
+        self.assertEqual(result["exit_code"], 3)
+        self.assertEqual(self.rows["output_devices_before_capture"]["status"], "PASS")
+        for phase in ("playback", "reconnect"):
+            row = self.rows["output_devices_" + phase + "_capture"]
+            self.assertEqual(row["status"], "WARNING")
+            self.assertIn("A2DP mix port seen, available A2DP not listed", row["evidence"])
+        self.assertEqual(self.rows["a2dp"]["status"], "PASS")
+        connected = before.replace("SPEAKER", "BLUETOOTH_A2DP_HEADPHONES")
+        self.run_session({key: (0, connected.encode())}, mode="guided", answers=["", "", "f", "n"] + [""] * len(runtime.MANUAL))
+        self.assertEqual(self.rows["output_devices_playback_capture"]["status"], "PASS")
+        self.assertEqual(self.rows["a2dp"]["status"], "FAIL")
+        self.assertNotIn("output_devices_reconnect_capture", self.rows)
+
+    def test_incomplete_route_never_counts_as_available(self):
+        for lines, rc in [(["vendor_base", "outputs_begin", "AUDIO_DEVICE_OUT_BLUETOOTH_A2DP"], 0),
+                          (["vendor_main", "outputs_begin", "outputs_end", "AUDIO_DEVICE_OUT_BLUETOOTH_A2DP"], 0),
+                          (["vendor_base", "outputs_begin", "AUDIO_DEVICE_OUT_BLUETOOTH_A2DP", "outputs_end"], 124)]:
+            self.run_session({"dumpsys media.audio_policy": (rc, "\n".join(lines).encode())})
+            row = self.rows["output_devices_before_capture"]
+            self.assertEqual(row["status"], "WARNING")
+            self.assertIn("available A2DP unknown", row["evidence"])
+
+    def test_policy_filter_only_retains_scoped_markers(self):
+        bash = str(Path(os.environ["ProgramFiles"]) / "Git/bin/bash.exe") if os.name == "nt" else "bash"
+        sample = (" Config source: /vendor/etc/audio_policy_configuration_base.xml\n"
+                  " Available output devices (1):\n     AUDIO_DEVICE_OUT_SPEAKER\n"
+                  " Available input devices (1):\n     AUDIO_DEVICE_IN_BLUETOOTH_A2DP\n"
+                  '  Sources: "a2dp output"\n     AUDIO_DEVICE_OUT_BLUETOOTH_A2DP_HEADPHONES\n'
+                  + PRIVATE + "\n")
+        for config, label in [("audio_policy_configuration_base.xml", "vendor_base"),
+                              ("audio_policy_configuration.xml", "vendor_main"), ("custom.xml", "unrecognized_source")]:
+            text = sample.replace("audio_policy_configuration_base.xml", config)
+            for paired in (False, True):
+                data = text.replace("OUT_SPEAKER", "OUT_BLUETOOTH_A2DP_SPEAKER") if paired else text
+                proc = subprocess.run([bash, "-c", runtime.POLICY_FILTER], input=data.encode(),
+                                      capture_output=True, check=True, timeout=15)
+                expected = "AUDIO_DEVICE_OUT_" + ("BLUETOOTH_A2DP_SPEAKER" if paired else "SPEAKER")
+                rows = proc.stdout.decode().splitlines()
+                self.assertEqual(rows, [label, "outputs_begin", expected, "outputs_end", "a2dp_declared"])
+                self.assertEqual(runtime.policy_state(rows), (label, paired))
+
+    def test_active_audio_base_file_is_checked_separately(self):
+        key = "sha256sum /vendor/etc/audio_policy_configuration_base.xml"
+        baseline = responses()[key][1]
+        wrong = b"0" * 64 + baseline[64:]
+        self.run_session({key: (0, wrong)})
+        self.assertEqual(self.rows["audio_route_files"]["status"], "FAIL")
+        self.assertEqual(self.rows["vendor_providers"]["status"], "PASS")
+        self.assertEqual(self.rows["a2dp"]["status"], "NOT TESTED")
 
     def test_overlay_visibility_does_not_imply_gallery_works(self):
         self.run_session({"sha256sum /vendor/etc/": (1, b"")})
