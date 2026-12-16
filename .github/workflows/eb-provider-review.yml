@@ -1,0 +1,67 @@
+name: Verify frozen E and B files and camera dependencies
+on:
+  push:
+    branches: [integration/deathui9-beta1-hardening]
+    paths: [.github/workflows/eb-provider-review.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            references
+      - name: Verify the original compressed archive once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir report
+          echo 'No hardware approval. The frozen inventory has not passed yet.' > report/status.txt
+          if [[ "${{ runner.environment }}" == github-hosted && $(df --output=avail -BG . | tail -1 | tr -cd 0-9) -lt 17 ]]; then
+            sudo rm -rf /usr/local/lib/android/sdk
+          fi
+          df -h .
+          id=$(jq -er '.package.artifact' references/eb-beta1.json)
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > frozen.zip
+          python3 tools/eb_release.py --package frozen.zip
+      - name: Check the package contents and all image hashes
+        run: |
+          set -euo pipefail
+          unzip -q frozen.zip -d images
+          rm frozen.zip
+          python3 tools/eb_release.py --images images
+          echo 'Verified original package, shared system, both vendor images and companions. No hardware approval.' > report/status.txt
+      - name: Inspect mounted files without running code from the phone
+        run: |
+          set -euo pipefail
+          mkdir -p mounted/{system,SM-A556E,SM-A556B}
+          cleanup() {
+            for part in mounted/{system,SM-A556E,SM-A556B}; do
+              if mountpoint -q "$part"; then sudo umount "$part"; fi
+            done
+          }
+          trap cleanup EXIT
+          mount_ro() {
+            sudo mount -t erofs -o loop,ro,noexec,nodev,nosuid "$1" "$2"
+          }
+          mount_ro images/system-OFFLINE.img mounted/system
+          for model in SM-A556E SM-A556B; do
+            mount_ro "images/$model-vendor-OFFLINE.erofs" "mounted/$model"
+          done
+          sudo python3 -B tools/inspect_eb_providers.py mounted > report/providers.json
+          jq -e '.camera_count == 25 and (.models | length) == 2 and .tested_on_device == false' report/providers.json
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: frozen-provider-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: report/
+          if-no-files-found: warn
+          retention-days: 14
