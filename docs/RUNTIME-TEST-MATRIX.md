@@ -16,6 +16,14 @@ Omitting `guided` defaults to `auto`. For an earlier control, use its actual has
 
 The collector reads narrow properties, approved file hashes, service indicators, device counters and filtered event markers. It never clears logs, invokes root, sends media, enrolls credentials or changes device settings. The most recent 600 log lines are filtered on device to known markers. Markers may precede the test and the buffer can roll over. A match alone cannot establish causality. No raw logcat, addresses, SSIDs or contact data belong in the reports. Keep original private evidence local. Review the generated summary before sharing.
 
+## Match the live VINTF inputs
+
+The archived device snapshot covers 54 XML files for BYI4 and 55 for BYI1 in the two vendor VINTF directories. The host verifier recalculates the inventory from each original evidence ZIP. On the frozen pair, the device hashes the same relative paths and returns one digest. A wrong digest fails the inventory check. Inaccessible files or failed commands get a warning. Baseline sessions skip the frozen inventory. This checks what is visible through the mounted filesystem, including overlays.
+
+The two first API levels are compared with the replay value 34. Board and vendor API levels, the numeric kernel version, the SNAP service marker and active camera/GNSS APEX names are sampled separately. SKU evidence retains only whether the default selection was used. An explicit SKU can change manifest selection and needs further review. No kernel configuration, service transaction, firmware origin or complete active APEX list can be inferred from these samples.
+
+The checker row requires its own explicit result. Even if the inventory matches, an absent checker still gives a warning and an incompatible verdict fails. When a live verdict differs from offline evidence, compare the recorded inputs before drawing conclusions.
+
 ## Per-model observations
 
 The frozen pair is **NOT TESTED** in every cell. In guided mode record each check separately as PASS, FAIL, WARNING or NOT TESTED. Indicate a regression only if there is a matched comparison. Each session records model, firmware, region, image hashes, UTC time, alias and phase. Retain mode, frame rate, failure stage and sanitized evidence references alongside each specific observation. Use a fresh session for a different image pair, frame rate or codec.

@@ -33,6 +33,12 @@ def responses(model="SM-A556E"):
         "getprop ro.vendor.build.version.incremental": LOCK["profiles"][model]["firmware"],
         "getenforce": "Enforcing", "getprop debug.stagefright.c2inputsurface": "-1",
         "command -v checkvintf": "COMPATIBLE",
+        "cd /vendor/etc/vintf": eb_release.VENDOR_VINTF[model][1],
+        "getprop ro.product.first_api_level": "34", "getprop ro.board.first_api_level": "34",
+        "getprop ro.board.api_level": "202404", "getprop ro.vendor.api_level": "34",
+        "v=$(getprop ro.boot.product.hardware.sku)": "default",
+        "v=$(getprop ro.boot.product.vendor.sku)": "default",
+        "uname -r": "6.1.177", "grep 'isActive=": 'moduleName="com.samsung.android.camera.unihal"',
         "sha256sum /system/etc/vintf": LOCK["matrix_sha256"] + "  /system/etc/vintf/compatibility_matrix.device.xml",
         "sha256sum /vendor/lib64": LOCK["sgpu_sha256"] + "  /vendor/lib64/libSGPUOpenCL.so",
         "sha256sum /system/cameradata": LOCK["camera"]["feature_sha256"] + "  /system/cameradata/camera-feature.xml",
@@ -117,6 +123,27 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual((self.out / "evidence/events.txt").read_text(), "CameraService\n")
         self.assertIn("events\t124\t1\tTrue", (self.out / "capture-status.tsv").read_text())
 
+    def test_live_vintf_inputs_are_independent_of_checker(self):
+        for model, other in (("SM-A556E", "SM-A556B"), ("SM-A556B", "SM-A556E")):
+            self.run_session({"cd /vendor/etc/vintf": (0, eb_release.VENDOR_VINTF[other][1].encode()),
+                              "v=$(getprop ro.boot.product.hardware.sku)": (0, b"selected"),
+                              "getprop ro.board.first_api_level": (0, b"35")}, model=model)
+            self.assertEqual(self.rows["vintf"]["status"], "PASS")
+            self.assertEqual(self.rows["vendor_vintf_inventory"]["status"], "FAIL")
+            self.assertEqual(self.rows["board_first_api"]["status"], "FAIL")
+            self.assertEqual(self.rows["hardware_sku"]["status"], "WARNING")
+            self.assertEqual(self.rows["night"]["status"], "NOT TESTED")
+
+    def test_incomplete_vintf_inputs_do_not_pass(self):
+        self.run_session({"cd /vendor/etc/vintf": (1, eb_release.VENDOR_VINTF["SM-A556E"][1].encode()),
+                          "v=$(getprop ro.boot.product.vendor.sku)": (0, PRIVATE.encode()),
+                          "grep 'isActive=": (1, PRIVATE.encode()),
+                          "uname -r": (0, ("6.1.177-" + PRIVATE).encode()),
+                          "getprop ro.vendor.api_level": (0, b"")})
+        for key in ("vendor_vintf_inventory", "vendor_sku", "vendor_apex_capture",
+                    "kernel_series_capture", "vendor_api_capture"):
+            self.assertEqual(self.rows[key]["status"], "WARNING")
+
     def test_exit_zero_alone_is_not_vintf(self):
         for rc, text in [(0, b""), (1, b"COMPATIBLE"), (0, b"permission denied")]:
             self.run_session({"command -v checkvintf": (rc, text)})
@@ -159,6 +186,7 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(result["phase"], "idle15")
         self.assertTrue(result["baseline"])
         self.assertNotIn("camera_assets", self.rows)
+        self.assertNotIn("vendor_vintf_inventory", self.rows)
 
     def test_guided_and_eof(self):
         answers = ["p", "bad", "s", "f", "y", "w", "n"] + [EOFError] * len(runtime.MANUAL)

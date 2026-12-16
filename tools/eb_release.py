@@ -9,6 +9,12 @@ from zipfile import BadZipFile, ZipFile
 LOCK = Path(__file__).resolve().parents[1] / "references/eb-beta1.json"
 LOCK_SHA256 = "d8593c6c1689bd68e88074c65da1290f5ae7fd644af5430afd180db70a5245a3"
 MODELS = {"SM-A556E": "A556EXXSABYI4", "SM-A556B": "A556BXXSABYI1"}
+# Hash of sorted "digest  ./name" lines from the two pinned vendor snapshots.
+# Keep this independent of immutable v1 build identity and live checker verdict.
+VENDOR_VINTF = {
+    "SM-A556E": (54, "49b1d4e787be5ca6dbf4f0f4d76ca99d452eecb31ee06f1edb7e054f749e8740"),
+    "SM-A556B": (55, "a65af8c2ab13a7620a3818b00134e3f8527099806716491086f7ca5c7510e7d3"),
+}
 PARTITIONS = {"vendor", "odm", "vendor_boot", "vendor_dlkm", "system_dlkm", "system", "product"}
 STATUS = "EXPERIMENTAL_OFFLINE_NOT_FLASH_APPROVED"
 
@@ -142,6 +148,18 @@ def check_images(m, root):
         check_file(root / pin["file"], pin, erofs=True)
 
 
+def verify_vendor_xml(z, model):
+    prefix = "xml/vendor/vendor/etc/vintf/"
+    rows = []
+    for name in z.namelist():
+        if name.startswith(prefix) and name.endswith(".xml"):
+            rel = name[len(prefix):]
+            require(re.fullmatch(r"(?:manifest/)?[a-zA-Z0-9_@.-]+[.]xml", rel), "Untracked VINTF path")
+            rows.append(f"{digest(z.read(name))}  ./{rel}\n")
+    inventory = len(rows), digest("".join(sorted(rows)).encode("ascii"))
+    require(inventory == VENDOR_VINTF[model], "Vendor VINTF snapshot changed for " + model)
+
+
 def check_report(m, kind, path):
     check_file(path, m["evidence"][kind])
     with ZipFile(path) as z:
@@ -179,6 +197,7 @@ def check_report(m, kind, path):
                         result["remaining"] == m["vintf_unresolved"], "Reclassify HALs")
         if kind in ("stock_E", "stock_B"):
             variant = kind[-1]
+            verify_vendor_xml(z, "SM-A556" + variant)
             for suffix in ("-stock-control", ""):
                 require(z.read(variant + suffix + "-exit-code.txt").strip() == b"65",
                         "Stock/ROM control changed")

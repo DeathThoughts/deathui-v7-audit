@@ -100,7 +100,12 @@ SAMPLES = {
     "hotspot": ("dumpsys tethering", "InitialState|TetheredState|LocalOnlyState|AvailableState|lastError = [0-9]+|mCurrentConnectionCount=[0-9]+"),
     "radio": ("getprop gsm.network.type", "LTE|NR|HSPA|UMTS|EDGE|GPRS|Unknown"),
     "camera": ("dumpsys media.camera", "Number of (normal )?camera devices: [0-9]+|Camera ID: [0-9]+|Device [0-9]+|PRESENT|NOT_AVAILABLE"),
-    "hal_list": ("service list", "ISehBluetoothAudioProviderFactory|ISehSysInputDev|ISehGnss|ISecAudioHal"),
+    "hal_list": ("service list", "ISehBluetoothAudioProviderFactory|ISehSysInputDev|ISehGnss|ISecAudioHal|ISehSnap"),
+    "vendor_apex": ("grep 'isActive=\"true\"' /apex/apex-info-list.xml",
+                    "moduleName=[\"]com[.]samsung[.]android[.](camera[.]unihal|gnss[.]lsi[.]rose)[\"]"),
+    "kernel_series": ("uname -r", "^[0-9]+[.][0-9]+[.][0-9]+"),
+    "board_api": ("getprop ro.board.api_level", "^[0-9]{2,6}$"),
+    "vendor_api": ("getprop ro.vendor.api_level", "^[0-9]{2,6}$"),
     "apex_list": ("pm list packages --apex-only", "^package:com[.]android[.]bt(services)?$"),
     "events": ("logcat -b main -b system -b crash -d -t 600", "|".join(MARKERS)),
 }
@@ -202,6 +207,27 @@ class Session:
         self.result(name + "_capture", "WARNING" if warning else "PASS",
                     f"{reason} (exit {rc}, {len(kept)} lines, evidence/{name}.txt)")
 
+    def vintf_inputs(self):
+        # Hash only the defined vendor XML scope. No filenames or XML leave the phone.
+        if not self.args.baseline:
+            _, expected = eb_release.VENDOR_VINTF[self.args.model]
+            command = ("set -o pipefail; cd /vendor/etc/vintf && "
+                       "sha256sum ./*.xml ./manifest/*.xml | sed -E 's/[[:space:]]+/  /' | "
+                       "LC_ALL=C sort | sha256sum | cut -c1-64")
+            self.exact("vendor_vintf_inventory", command, "[0-9a-f]{64}", expected)
+        for source in ("product", "board"):
+            self.exact(source + "_first_api", "getprop ro." + source + ".first_api_level",
+                       "[0-9]{2,6}", "34")
+        # The saved controls use default SKU resolution. Never capture a literal SKU.
+        for key in ("hardware", "vendor"):
+            cmd = ('v=$(getprop ro.boot.product.' + key + '.sku) || exit 1; '
+                   'if [ -n "$v" ]; then echo selected; else echo default; fi')
+            rc, lines, incomplete = self.capture(key + "_sku", cmd, "default|selected")
+            default = not incomplete and lines == ["default"]
+            self.result(key + "_sku", "PASS" if default else "WARNING",
+                        f"Default selection seen (exit {rc})" if default else
+                        f"SKU selection unavailable or differs from snapshot (exit {rc})")
+
     def vintf(self):
         cmd = ("command -v checkvintf >/dev/null || exit 127; set -o pipefail; "
                "checkvintf --check-compat 2>&1 | grep -E '^(IN)?COMPATIBLE$'")
@@ -270,6 +296,7 @@ class Session:
             prefix = "system/etc/hdeath/vendor_overlay/"
             overlay = {"vendor/" + k[len(prefix):]: v for k, v in files.items() if k.startswith(prefix)}
             self.check_assets("overlay_visible", overlay)
+        self.vintf_inputs()
         self.vintf()
         for key, spec in SAMPLES.items():
             if key != "events":

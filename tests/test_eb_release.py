@@ -43,6 +43,26 @@ class EvidenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             release.decode('{"model":"E","model":"B"}')
 
+    def test_vintf_inventory_binds_model_content_and_path(self):
+        rel = "manifest/service.xml"
+        content = b"<manifest/>"
+        pin = (1, release.digest(f"{release.digest(content)}  ./{rel}\n".encode()))
+        for filename, data in ((rel, content), ("manifest/another.xml", content),
+                               ("unexpected/fragment.xml", content), (rel, b"changed")):
+            with self.subTest(filename=filename, data=data), patch.dict(
+                    release.VENDOR_VINTF, {"SM-A556E": pin}):
+                file = self.root / "snapshot.zip"
+                with zipfile.ZipFile(file, "w") as z:
+                    z.writestr("xml/vendor/vendor/etc/vintf/" + filename, data)
+                with zipfile.ZipFile(file) as z:
+                    with self.assertRaises(ValueError):
+                        release.verify_vendor_xml(z, "SM-A556B")
+                    if filename == rel and data == content:
+                        release.verify_vendor_xml(z, "SM-A556E")
+                    else:
+                        with self.assertRaises(ValueError):
+                            release.verify_vendor_xml(z, "SM-A556E")
+
     def test_semantic_schema(self):
         for mutate in (
             lambda m: m.update(schema=True),
