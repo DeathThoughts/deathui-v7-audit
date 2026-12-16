@@ -37,6 +37,7 @@ jobs:
             echo "OFFLINE ONLY. Hardware NOT TESTED. No flash approval."
             bash -n tools/validate-eb-runtime.sh
             python tools/eb_release.py
+            python tools/compare_eb_reference.py
             python -m unittest discover -s tests -v
           } 2>&1 | tee review.txt
       - if: always()

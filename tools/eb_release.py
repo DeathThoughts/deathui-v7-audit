@@ -150,6 +150,18 @@ def check_images(m, root):
 
 # Read-only file references from the BYI4/BYI1 vendor inventories before the SGPU-only edit.
 LAYOUT_SHA256 = "14421b8b47e9407b7d19851544f3aa8999bb2b2c7d314aab096ad79ae8596c36"
+PROVIDER_REPORT_SHA256 = "94cf6e7e69265baecb953c2350e50c8565e182fd181da755826942c23fa1427d"
+SYSTEM_PROVIDERS = {
+    "system/lib64/libmpbase.so": {
+        "sha256": "8c45036a7845252890fa4c405527fa763a434464802a6cc359186089e56c7643"
+    },
+    "system/lib64/libsnap_aidl.snap.samsung.so": {
+        "sha256": "1e07f5be373b7e85e0313e8b4e49adccd3f3e56f95344d7e8c05fadc961401ad"
+    },
+    "system/lib64/vendor.samsung.hardware.snap-V3-ndk.so": {
+        "sha256": "909dac25069fb2a2895990382db370c093f25fa676124ee8c63ddaa6a3ce02f4"
+    }
+}
 CAMERA_HAL = {
     "SM-A556E": "1769a295b0a766c6720c5d89038d5e79158432a16755fd63796c265fae327dd3",
     "SM-A556B": "0e3a73420b668961869fbdf8a73b4089a33c7daa9eac6c59cae8cf4dd5269fec"

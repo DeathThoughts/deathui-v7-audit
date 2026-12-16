@@ -1,8 +1,5 @@
 name: Verify frozen E and B files and camera dependencies
 on:
-  push:
-    branches: [integration/deathui9-beta1-hardening]
-    paths: [.github/workflows/eb-provider-review.yml]
   workflow_dispatch:
 permissions:
   contents: read

@@ -41,6 +41,8 @@ def responses(model="SM-A556E"):
         "v=$(getprop ro.boot.product.vendor.sku)": "default",
         "uname -r": "6.1.177", "grep 'isActive=": 'moduleName="com.samsung.android.camera.unihal"',
         "sha256sum /system/etc/vintf": LOCK["matrix_sha256"] + "  /system/etc/vintf/compatibility_matrix.device.xml",
+        "sha256sum /system/lib64/": "\n".join(v["sha256"] + "  /" + n
+                                             for n, v in eb_release.SYSTEM_PROVIDERS.items()),
         "sha256sum /vendor/apex/": "\n".join(v["sha256"] + "  /" + n
                                             for n, v in eb_release.provider_files(model).items()),
         "sha256sum /vendor/lib64": LOCK["sgpu_sha256"] + "  /vendor/lib64/libSGPUOpenCL.so",
@@ -202,6 +204,7 @@ class RuntimeTests(unittest.TestCase):
         self.assertNotIn("camera_assets", self.rows)
         self.assertNotIn("vendor_vintf_inventory", self.rows)
         self.assertNotIn("vendor_providers", self.rows)
+        self.assertNotIn("system_providers", self.rows)
 
     def test_guided_and_eof(self):
         answers = ["p", "bad", "s", "f", "y", "w", "n"] + [EOFError] * len(runtime.MANUAL)

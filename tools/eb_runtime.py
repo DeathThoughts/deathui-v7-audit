@@ -306,6 +306,7 @@ class Session:
             self.exact("recording_property", "getprop debug.stagefright.c2inputsurface", "-?[0-9]+", "-1")
             # Paths are read from the pinned inventory, never supplied by a tester.
             files = self.m["camera"]["files"]
+            self.check_assets("system_providers", eb_release.SYSTEM_PROVIDERS)
             self.check_assets("vendor_providers", eb_release.provider_files(a.model))
             self.check_assets("camera_assets", files)
             prefix = "system/etc/hdeath/vendor_overlay/"

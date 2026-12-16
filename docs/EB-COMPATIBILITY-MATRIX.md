@@ -26,6 +26,26 @@ The framework column comes from `system/etc/vintf/compatibility_matrix.device.xm
 
 The three stock-control differences need complete matched OEM references before attributing them to the port. The five additional differences require genuine client/provider compatibility. Even optional product features remain in the checker accounting. No fabricated services, relaxed requirements or removed declarations qualify as resolutions.
 
+## One UI 9 stock control
+
+The private A556E reference was reconstructed in volume order and checked against all five SHA-256 digests and the original checksum manifest before extraction. All four inspected partitions identify A556EXXUIEZJ1. The system reports SM-A556E, One UI 90000, Android 17, SDK 37. The vendor reports the same model, SDK 34 and first API 34. These are self-reported properties and operator-provided hashes. They do not establish an independent Samsung signature check or a regional CSC.
+
+The [compact evidence](../references/eb-stock9-control.json) records all nine case results, matrix hashes and exact unmatched instances. Each row below uses the pinned AOSP binary, six partition mappings, product and board first API 34 and the actual vendor APEX listing for the selected device side. The archived E/B inputs are the earlier SGPU-corrected vendor controls. An empty directory represents an inspected partition with no captured VINTF XML. Each case returned 65 and INCOMPATIBLE.
+
+| Framework snapshot | Device side | Product | Count | Unmatched groups |
+|---|---|---|---:|---|
+| BYI4 or BYI1 | Corresponding E or B | Local | 3 each | Audio HIDL, GNSS, SNAP |
+| EZJ1 | Matched EZJ1 E | EZJ1 | 5 | The three above, Bluetooth Audio and SysInput |
+| EZJ1 | BYI4 E | EZJ1 or BYI4 | 7 in either case | The five above, KHDM and ICCC |
+| EZJ1 | BYI1 B | EZJ1 or BYI1 | 8 in either case | The seven above and SEM |
+| Frozen readback | BYI4 E or BYI1 B | Local | 8 each | The eight in the table above |
+
+The B test uses an E framework as a diagnostic control. There is no B One UI 9 stock reference. Equal counts on B conceal different sets. Relative to the frozen candidate, the EZJ1 framework covers the existing Blockchain, KG and Payment declarations, while Bluetooth Audio and SysInput become unmatched again. B additionally reports SEM. The product variation did not change either result. Supporting an instance in XML cannot prove that its client or service is usable.
+
+Fifty-one of the 54 E vendor VINTF files are byte-identical at the same path across BYI4 and EZJ1, including the top-level manifest and SNAP declaration. The KHDM fragment moves from AIDL v1 to v2, ICCC moves from HIDL 1.0 to AIDL v3 under another filename, and the telephony OEM service fragment changes. Both retained legacy bases lack the newer KHDM and ICCC provider contracts. Keep the matched trusted implementations and the original regional radio stacks intact. A real resolution needs supported framework clients for those legacy providers or a supported OEM combination with independent device evidence. Do not merge XML fragments to change the count.
+
+The current workflow compares the exact frozen failure set. The nine-case evidence checker separately binds the archived control results. A changed case, property set, checker digest or matrix requires review. Runtime SKU choice, active APEX state and kernel configuration still limit every offline result. An incompatibility count is neither a list of crashes nor a boot test.
+
 ## Stock and module evidence
 
 The [reference](../references/eb-beta1.json) contains exact stock archive, system, product, vendor, ODM, vendor_boot and both DLKM hashes and byte counts by model. Integration audit 49396464245, artifact 16811511466, and SGPU inventory 49439348809, artifact 16831354616, agree on the regional vendor and ODM pins. E matches the BYI4 OTA target for boot, DTBO, vendor_boot and vendor. E system and product are from the matching uploaded super extraction. B system/product use extraction 49451896420 and the [BYI1 reference](../references/byi1-system-reference.json). These are operator-supplied baseline hashes. Independent OEM authentication of every partition remains open.

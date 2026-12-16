@@ -1,0 +1,212 @@
+{
+  "schema": 1,
+  "build": "A556EXXUIEZJ1",
+  "sdk": 37,
+  "model": "SM-A556E",
+  "reference_only": true,
+  "hardware_verified": false,
+  "flash_approved": false,
+  "checker": "d20cce8bb1e640bc365be8054ac13019f4305dbf73a76803738434ad0d2953ce",
+  "source_digests": {
+    "stock": "bee5385cb4f51d24993182786749304e0e3b460ceaab5ff22fd4be040de9f4e5",
+    "comparison": "cadaeec792aee3772bce6bb3719d6e5de0dde76817d6f760720b982ef50d72cb"
+  },
+  "matrices": {
+    "control-7-E": "243afb4fd5d8f23b86aa4ff168cc793e104ddbb8491bf3464b89dcb07b8a54af",
+    "control-7-B": "8b1a6682023ab426bc52c1761018b3180adddde591bbbdfabf4b93175353f108",
+    "EZJ1": "1fd203aeee1e339c63b4e19fb0761bc940ce530aaa72741054408fe3b1f2d9b0"
+  },
+  "cases": {
+    "matched-9-E": {
+      "rc": 65,
+      "verdict": "INCOMPATIBLE",
+      "unmatched": [
+        "vendor.samsung.hardware.audio@1.0::ISehDevicesFactory/default",
+        "vendor.samsung.hardware.bluetooth.audio.ISehBluetoothAudioProviderFactory/default (@2)",
+        "vendor.samsung.hardware.gnss.ISehGnss/default (@3)",
+        "vendor.samsung.hardware.snap.ISehSnap/default (@2)",
+        "vendor.samsung.hardware.sysinput.ISehSysInputDev/default (@2)"
+      ],
+      "matrix_sha256": "1fd203aeee1e339c63b4e19fb0761bc940ce530aaa72741054408fe3b1f2d9b0",
+      "properties": [
+        "ro.product.first_api_level=34",
+        "ro.board.first_api_level=34"
+      ]
+    },
+    "control-7-E": {
+      "rc": 65,
+      "verdict": "INCOMPATIBLE",
+      "unmatched": [
+        "vendor.samsung.hardware.audio@1.0::ISehDevicesFactory/default",
+        "vendor.samsung.hardware.gnss.ISehGnss/default (@3)",
+        "vendor.samsung.hardware.snap.ISehSnap/default (@2)"
+      ],
+      "matrix_sha256": "243afb4fd5d8f23b86aa4ff168cc793e104ddbb8491bf3464b89dcb07b8a54af",
+      "properties": [
+        "ro.product.first_api_level=34",
+        "ro.board.first_api_level=34"
+      ]
+    },
+    "candidate-E": {
+      "rc": 65,
+      "verdict": "INCOMPATIBLE",
+      "unmatched": [
+        "vendor.samsung.hardware.audio@1.0::ISehDevicesFactory/default",
+        "vendor.samsung.hardware.gnss.ISehGnss/default (@3)",
+        "vendor.samsung.hardware.khdm.ISehKhdm/default (@1)",
+        "vendor.samsung.hardware.snap.ISehSnap/default (@2)",
+        "vendor.samsung.hardware.tlc.blockchain@1.0::ISehBlockchain/default",
+        "vendor.samsung.hardware.tlc.iccc@1.0::ISehIccc/default",
+        "vendor.samsung.hardware.tlc.kg.ISehKg/default (@2)",
+        "vendor.samsung.hardware.tlc.payment@1.0::ISehTlcPayment/default"
+      ],
+      "matrix_sha256": "23072a8d74102cc340d1302165a4fc65d5b88cb83cf91814eb58465bcdf8e987",
+      "properties": [
+        "ro.product.first_api_level=34",
+        "ro.board.first_api_level=34"
+      ]
+    },
+    "framework-9-E": {
+      "rc": 65,
+      "verdict": "INCOMPATIBLE",
+      "unmatched": [
+        "vendor.samsung.hardware.audio@1.0::ISehDevicesFactory/default",
+        "vendor.samsung.hardware.bluetooth.audio.ISehBluetoothAudioProviderFactory/default (@2)",
+        "vendor.samsung.hardware.gnss.ISehGnss/default (@3)",
+        "vendor.samsung.hardware.khdm.ISehKhdm/default (@1)",
+        "vendor.samsung.hardware.snap.ISehSnap/default (@2)",
+        "vendor.samsung.hardware.sysinput.ISehSysInputDev/default (@2)",
+        "vendor.samsung.hardware.tlc.iccc@1.0::ISehIccc/default"
+      ],
+      "matrix_sha256": "1fd203aeee1e339c63b4e19fb0761bc940ce530aaa72741054408fe3b1f2d9b0",
+      "properties": [
+        "ro.product.first_api_level=34",
+        "ro.board.first_api_level=34"
+      ]
+    },
+    "system-9-local-product-E": {
+      "rc": 65,
+      "verdict": "INCOMPATIBLE",
+      "unmatched": [
+        "vendor.samsung.hardware.audio@1.0::ISehDevicesFactory/default",
+        "vendor.samsung.hardware.bluetooth.audio.ISehBluetoothAudioProviderFactory/default (@2)",
+        "vendor.samsung.hardware.gnss.ISehGnss/default (@3)",
+        "vendor.samsung.hardware.khdm.ISehKhdm/default (@1)",
+        "vendor.samsung.hardware.snap.ISehSnap/default (@2)",
+        "vendor.samsung.hardware.sysinput.ISehSysInputDev/default (@2)",
+        "vendor.samsung.hardware.tlc.iccc@1.0::ISehIccc/default"
+      ],
+      "matrix_sha256": "1fd203aeee1e339c63b4e19fb0761bc940ce530aaa72741054408fe3b1f2d9b0",
+      "properties": [
+        "ro.product.first_api_level=34",
+        "ro.board.first_api_level=34"
+      ]
+    },
+    "control-7-B": {
+      "rc": 65,
+      "verdict": "INCOMPATIBLE",
+      "unmatched": [
+        "vendor.samsung.hardware.audio@1.0::ISehDevicesFactory/default",
+        "vendor.samsung.hardware.gnss.ISehGnss/default (@3)",
+        "vendor.samsung.hardware.snap.ISehSnap/default (@2)"
+      ],
+      "matrix_sha256": "8b1a6682023ab426bc52c1761018b3180adddde591bbbdfabf4b93175353f108",
+      "properties": [
+        "ro.product.first_api_level=34",
+        "ro.board.first_api_level=34"
+      ]
+    },
+    "candidate-B": {
+      "rc": 65,
+      "verdict": "INCOMPATIBLE",
+      "unmatched": [
+        "vendor.samsung.hardware.audio@1.0::ISehDevicesFactory/default",
+        "vendor.samsung.hardware.gnss.ISehGnss/default (@3)",
+        "vendor.samsung.hardware.khdm.ISehKhdm/default (@1)",
+        "vendor.samsung.hardware.snap.ISehSnap/default (@2)",
+        "vendor.samsung.hardware.tlc.blockchain@1.0::ISehBlockchain/default",
+        "vendor.samsung.hardware.tlc.iccc@1.0::ISehIccc/default",
+        "vendor.samsung.hardware.tlc.kg.ISehKg/default (@2)",
+        "vendor.samsung.hardware.tlc.payment@1.0::ISehTlcPayment/default"
+      ],
+      "matrix_sha256": "23072a8d74102cc340d1302165a4fc65d5b88cb83cf91814eb58465bcdf8e987",
+      "properties": [
+        "ro.product.first_api_level=34",
+        "ro.board.first_api_level=34"
+      ]
+    },
+    "framework-9-B": {
+      "rc": 65,
+      "verdict": "INCOMPATIBLE",
+      "unmatched": [
+        "vendor.samsung.hardware.audio@1.0::ISehDevicesFactory/default",
+        "vendor.samsung.hardware.bluetooth.audio.ISehBluetoothAudioProviderFactory/default (@2)",
+        "vendor.samsung.hardware.gnss.ISehGnss/default (@3)",
+        "vendor.samsung.hardware.khdm.ISehKhdm/default (@1)",
+        "vendor.samsung.hardware.security.sem.ISehSem/default (@1)",
+        "vendor.samsung.hardware.snap.ISehSnap/default (@2)",
+        "vendor.samsung.hardware.sysinput.ISehSysInputDev/default (@2)",
+        "vendor.samsung.hardware.tlc.iccc@1.0::ISehIccc/default"
+      ],
+      "matrix_sha256": "1fd203aeee1e339c63b4e19fb0761bc940ce530aaa72741054408fe3b1f2d9b0",
+      "properties": [
+        "ro.product.first_api_level=34",
+        "ro.board.first_api_level=34"
+      ]
+    },
+    "system-9-local-product-B": {
+      "rc": 65,
+      "verdict": "INCOMPATIBLE",
+      "unmatched": [
+        "vendor.samsung.hardware.audio@1.0::ISehDevicesFactory/default",
+        "vendor.samsung.hardware.bluetooth.audio.ISehBluetoothAudioProviderFactory/default (@2)",
+        "vendor.samsung.hardware.gnss.ISehGnss/default (@3)",
+        "vendor.samsung.hardware.khdm.ISehKhdm/default (@1)",
+        "vendor.samsung.hardware.security.sem.ISehSem/default (@1)",
+        "vendor.samsung.hardware.snap.ISehSnap/default (@2)",
+        "vendor.samsung.hardware.sysinput.ISehSysInputDev/default (@2)",
+        "vendor.samsung.hardware.tlc.iccc@1.0::ISehIccc/default"
+      ],
+      "matrix_sha256": "1fd203aeee1e339c63b4e19fb0761bc940ce530aaa72741054408fe3b1f2d9b0",
+      "properties": [
+        "ro.product.first_api_level=34",
+        "ro.board.first_api_level=34"
+      ]
+    }
+  },
+  "macro_60": true,
+  "camera_libraries": {
+    "system/lib64/libAIQSolution_MPI.camera.samsung.so": {
+      "sha256": "3986cabd31c32b7a51108ae32c108bc784e2db431f1a69aa83f26cb9c732190a",
+      "bytes": 862272
+    },
+    "system/lib64/libLocalTM_pcc.camera.samsung.so": {
+      "sha256": "293569dc0ae0885d855b3ee69b17b5eae606c29d0a9abe8b838e4e32b4b62c54",
+      "bytes": 282536
+    },
+    "system/lib64/libMultiFrameProcessing30.camera.samsung.so": {
+      "sha256": "096ec0dcb076b75f89a2037281733707cad5cd5967181b6b0e2fab871577e61c",
+      "bytes": 10054120
+    },
+    "system/lib64/libMultiFrameProcessing30.snapwrapper.camera.samsung.so": {
+      "sha256": "014285be31724fc25b73cc54ce1486e9d24ff512a5396317e3f8f1a931815e7e",
+      "bytes": 27280
+    },
+    "system/lib64/libMultiFrameProcessing30Tuning.camera.samsung.so": {
+      "sha256": "addfd2874f2427af13f38ee87337cdc6c850b32de386135199a14a2c0ce7e5dc",
+      "bytes": 4105120
+    },
+    "system/lib64/libSwIsp_core.camera.samsung.so": {
+      "sha256": "528756f5b10f7f71faeab5ba863aa379fcaa338d8cc540b8a1dc6130477fafc0",
+      "bytes": 854080
+    },
+    "system/lib64/libSwIsp_wrapper_v1.camera.samsung.so": {
+      "sha256": "2ff70f48a74ddd9ec085ac5276c17c0bf5f6853583e5ebedd1f55a64da4a7638",
+      "bytes": 34640
+    },
+    "system/lib64/libhigh_dynamic_range.arcsoft.so": {
+      "sha256": "1633f03383dcc7c66961eb1da563258fb41a0a2fd819dc8a7fb08c84469786c0",
+      "bytes": 4043296
+    }
+  }
+}
