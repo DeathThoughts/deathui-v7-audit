@@ -148,6 +148,49 @@ def check_images(m, root):
         check_file(root / pin["file"], pin, erofs=True)
 
 
+# Read-only file references from the BYI4/BYI1 vendor inventories before the SGPU-only edit.
+LAYOUT_SHA256 = "14421b8b47e9407b7d19851544f3aa8999bb2b2c7d314aab096ad79ae8596c36"
+CAMERA_HAL = {
+    "SM-A556E": "1769a295b0a766c6720c5d89038d5e79158432a16755fd63796c265fae327dd3",
+    "SM-A556B": "0e3a73420b668961869fbdf8a73b4089a33c7daa9eac6c59cae8cf4dd5269fec"
+}
+COMMON_PROVIDERS = {
+    "vendor/apex/com.samsung.android.camera.unihal.signed.apex":
+        "e9723af66a84596db6e86c1dd1ddff10d2514bed31aac4837b7bc63fa2b85233",
+    "vendor/bin/hw/vendor.samsung.hardware.snap-service":
+        "cc53c8dcb6decba41674f024e21978ab706630d7a79e781f400f343948a831f6",
+    "vendor/lib64/vendor.samsung.hardware.snap-V2-ndk.so":
+        "1c8b521c96c271b72942ee45a12525d0973461c7d323b693707e9256f4c3e0ff",
+    "vendor/lib64/vendor.samsung.hardware.gnss-V3-ndk.so":
+        "de3e2abe7adc1aa4399fc195f4ee2e218c120d1de20a8dbd848f0676628de31d",
+    "vendor/lib64/vendor.samsung.hardware.bluetooth.audio-impl.so":
+        "5d7b1eb6a9afed49d9fa80217815c472d90a479113558af85488ce6060570272",
+    "vendor/lib64/vendor.samsung.hardware.bluetooth.audio-V2-ndk.so":
+        "e347103d4acb76a62ef341cc545a57dec1baaa5ddf975f1e7cb846a4d14797c1",
+    "vendor/lib64/hw/vendor.samsung.hardware.audio@1.0-impl.so":
+        "f8744eb7c217960e9a90d1fd0fdaca32a3b1a1e4a51cbc0a26bad14b52ff30ba",
+    "vendor/etc/audio_policy_configuration.xml":
+        "0212df2d13155d2204e20f11e671e92d7de5f580f5642c2d44cd2d8f376c039f",
+    "vendor/etc/bluetooth_audio_policy_configuration.xml":
+        "36323790ae83b242af581d7d87fcb3f81e34acab5692df8fe9949727573f4b03",
+}
+
+
+def provider_files(model):
+    files = dict(COMMON_PROVIDERS)
+    files["vendor/lib64/hw/camera.s5e8845.so"] = CAMERA_HAL[model]
+    return {name: {"sha256": checksum} for name, checksum in files.items()}
+
+
+def check_vendor_layout(path):
+    require(file_hash(path) == LAYOUT_SHA256, "Unexpected stock layout report")
+    with ZipFile(path) as z:
+        for model in MODELS:
+            layout = decode(z.read(model[-1] + "-build-layout.json"))
+            for name, pin in provider_files(model).items():
+                require(layout[name]["sha256"] == pin["sha256"], "Vendor source differs for " + name)
+
+
 def verify_vendor_xml(z, model):
     prefix = "xml/vendor/vendor/etc/vintf/"
     rows = []
@@ -229,7 +272,7 @@ def check_dropin(m, root):
 def main():
     m = load()
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("images", "package", "dropin", *m["evidence"]):
+    for name in ("images", "package", "dropin", "layout", *m["evidence"]):
         parser.add_argument("--" + name.replace("_", "-"), type=Path)
     args = vars(parser.parse_args())
     checked = ["reference"]
@@ -238,6 +281,8 @@ def main():
             continue
         if kind == "images":
             check_images(m, path)
+        elif kind == "layout":
+            check_vendor_layout(path)
         elif kind == "package":
             check_file(path, m["package"])
         elif kind == "dropin":

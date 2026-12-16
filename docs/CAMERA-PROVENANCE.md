@@ -28,6 +28,12 @@ All eight objects are little-endian ELF64 AArch64 shared libraries with matching
 - The SNAP wrapper and SwIsp_core both need `libsnap_aidl.snap.samsung.so`. Compare the actual loader namespace, provider version and service transaction during capture. The [SNAP v2/v3 finding](EB-COMPATIBILITY-MATRIX.md) warrants investigation. Its role in the crash remains unproven. Check the remaining external providers from the inventory, including libion, libutils, libutilscallstack and libjpeg. The snapshots do not establish the linked process's effective namespace.
 - The six BYI1 reference components in [the stock report](../references/byi1-system-reference.json) match the E references. The inspected port retained the three SRIB/OpenCV libraries and VNDK 34. This does not authenticate the separate Night engines. The regional camera HALs differ.
 
+## Regional binaries and service evidence
+
+The E and B build inventories in integration run 49439340672 record the same size for both `vendor/lib64/hw/camera.s5e8845.so` files (6,230,920 bytes). Their SHA-256 prefixes are `1769a295b0a7` for E and `0e3a73420b66` for B. The signed UniHAL APEX and the SNAP service match between regions. A signature or size check of one component cannot identify the other. The updated diagnostic checks the complete file digests from the appropriate profile.
+
+Both device manifests declare ISehSnap v2. In both archived ELF reports, the actual SNAP service directly needs `vendor.samsung.hardware.snap-V2-ndk.so`. That supports the provider version independently of XML. The direct dependency of two Night components is a different library, `libsnap_aidl.snap.samsung.so`. Its visibility in the loading process and its negotiated transactions remain unverified. Both old vendor trees list `libmpbase.so`. A vendor path alone does not establish that the system HDR library can load it.
+
 ## Reproducing the configuration
 
 The original [1.0.5 source](https://github.com/DeathThoughts/deathui-v7-audit/tree/5397e0f96f72a70f682f25441e42935a47e338a1) applies `patch_image_config` from its own `tools/patch-byi4-camera.py` to the stock XML and its `inputs/a55-camera-uhd60.xml`. Replaying this pure transform produced 18,657 bytes, SHA-256 `3b442ad4e04be0383b0132879124ef633a4e27f5102e3d4608dd81fc7e08d488`. This matches inspection run 49454859750. The two later change lists leave the XML untouched. Both stock and reproduced XML have one rear macro ID, **60**. Front/rear UHD60 rows, HDR flags and processing switches differ from stock. These settings cannot establish actual capture capability.

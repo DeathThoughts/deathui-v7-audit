@@ -41,6 +41,8 @@ def responses(model="SM-A556E"):
         "v=$(getprop ro.boot.product.vendor.sku)": "default",
         "uname -r": "6.1.177", "grep 'isActive=": 'moduleName="com.samsung.android.camera.unihal"',
         "sha256sum /system/etc/vintf": LOCK["matrix_sha256"] + "  /system/etc/vintf/compatibility_matrix.device.xml",
+        "sha256sum /vendor/apex/": "\n".join(v["sha256"] + "  /" + n
+                                            for n, v in eb_release.provider_files(model).items()),
         "sha256sum /vendor/lib64": LOCK["sgpu_sha256"] + "  /vendor/lib64/libSGPUOpenCL.so",
         "sha256sum /system/cameradata": LOCK["camera"]["feature_sha256"] + "  /system/cameradata/camera-feature.xml",
         "sha256sum /system/etc/hdeath": "\n".join(v["sha256"] + "  /" + n for n, v in LOCK["camera"]["files"].items()),
@@ -172,6 +174,17 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(self.rows["sgpu"]["status"], "FAIL")
         self.assertEqual(self.rows["night"]["status"], "NOT TESTED")
 
+    def test_equal_size_regional_hal_cannot_be_substituted(self):
+        key = "sha256sum /vendor/apex/"
+        e = responses("SM-A556E")[key]
+        b = responses("SM-A556B")[key]
+        self.assertNotEqual(e, b)
+        self.run_session({key: b}, model="SM-A556E")
+        self.assertEqual(self.rows["vendor_providers"]["status"], "FAIL")
+        self.assertEqual(self.rows["vendor_vintf_inventory"]["status"], "PASS")
+        self.run_session({key: (1, b"")})
+        self.assertEqual(self.rows["vendor_providers"]["status"], "WARNING")
+
     def test_overlay_visibility_does_not_imply_gallery_works(self):
         self.run_session({"sha256sum /vendor/etc/": (1, b"")})
         self.assertEqual(self.rows["overlay_visible"]["status"], "WARNING")
@@ -188,6 +201,7 @@ class RuntimeTests(unittest.TestCase):
         self.assertTrue(result["baseline"])
         self.assertNotIn("camera_assets", self.rows)
         self.assertNotIn("vendor_vintf_inventory", self.rows)
+        self.assertNotIn("vendor_providers", self.rows)
 
     def test_guided_and_eof(self):
         answers = ["p", "bad", "s", "f", "y", "w", "n"] + [EOFError] * len(runtime.MANUAL)
