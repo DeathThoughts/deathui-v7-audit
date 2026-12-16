@@ -47,7 +47,7 @@ The frozen pair is **NOT TESTED** in every cell. In guided mode record each chec
 
 Use only features already supported and permitted locally. Skip anything unavailable. Use consenting contacts only. Never call emergency services for a test or attempt payments. Stop and escalate boot loops, data loss, unusable calling, abnormal heat or a security regression.
 
-Keep audio playing when answering the A2DP prompt so the policy and mixer sample covers playback. Keep the client associated through the hotspot prompts. Record codec actually selected and audible output independently. For low light use [the camera protocol](CAMERA-PROVENANCE.md). Check selected file hashes in system and effective vendor overlay paths independently from functional results.
+Keep audio playing when answering the A2DP and reconnect prompts so the policy and mixer samples cover both attempts. Start each action only when prompted. The guided collector uses the phone clock immediately before each dim Auto, Night, Super Night, third-party recording, A2DP and reconnect prompt. Each completed action gets a separate filtered window of up to 600 recent lines. A skipped observation gets no action sample. A missing clock produces a warning. The final general event sample can include older records. Log rotation and unrelated activity still limit attribution. Keep the client associated through the hotspot prompts. Record codec actually selected and audible output independently. For low light use [the camera protocol](CAMERA-PROVENANCE.md). Check selected file hashes in system and effective vendor overlay paths independently from functional results.
 
 ## Boot and steady-state sampling
 

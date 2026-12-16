@@ -72,6 +72,7 @@ MARKERS = (
     "libAIQSolution_MPI", "libMultiFrameProcessing30", "libSwIsp", "libLocalTM",
     "ISehSnap", "ISehSem", "ISehSysInputDev", "libScalable_Encoder", "NOT_SUPPORTED",
 )
+EVENT_TESTS = {"low_light", "night", "super_night", "whatsapp", "telegram", "a2dp", "bt_reconnect"}
 SEVERE = {
     "2710200", "UNKNOWN_TRANSACTION", "BadParcelableException", "cannot locate symbol",
     "dlopen failed", "FATAL EXCEPTION", "SIGABRT", "avc: denied", "route not ready",
@@ -250,6 +251,18 @@ class Session:
             status = "FAIL"
         self.result(key, status, f"{len(lines)}/{len(paths)} file hashes read (exit {rc}, evidence/{key}.txt)")
 
+    def scoped_events(self, key, started):
+        name = key + "_events"
+        rc, stamp = started
+        # Only the numeric device clock may enter this query. Never use tester input.
+        if rc or not re.fullmatch(rb"[0-9]{10}\.[0-9]{1,9}", stamp.strip()):
+            self.result(name + "_capture", "WARNING",
+                        f"Clock unavailable (exit {rc}). No per-test log window.")
+            return
+        start = stamp.strip().decode("ascii")
+        cmd = f"logcat -b main -b system -b crash -d -T {start} | tail -n 600"
+        self.sample(name, (cmd, SAMPLES["events"][1]))
+
     def observe(self, key, prompt):
         answers = {"p": "PASS", "f": "FAIL", "w": "WARNING", "s": "NOT TESTED", "": "NOT TESTED"}
         answer, regression = "", "unknown"
@@ -269,6 +282,7 @@ class Session:
         status = answers[answer]
         self.result(key, status, "Observation required" if status == "NOT TESTED" else
                     "Tester observation: " + prompt, "manual", regression)
+        return status
 
     def collect(self):
         a = self.args
@@ -304,13 +318,17 @@ class Session:
         for key, spec in AUDIO.items():
             self.sample(key + "_before", spec)
         for key, prompt in MANUAL.items():
-            self.observe(key, prompt)
-            if key == "a2dp" and a.mode == "guided":
+            start = adb("shell", "date +%s.%N") if a.mode == "guided" and key in EVENT_TESTS else None
+            outcome = self.observe(key, prompt)
+            if outcome == "NOT TESTED":
+                continue
+            if key in ("a2dp", "bt_reconnect"):
+                phase = "_playback" if key == "a2dp" else "_reconnect"
                 for name, spec in AUDIO.items():
-                    self.sample(name + "_playback", spec)
+                    self.sample(name + phase, spec)
+            if start is not None:
+                self.scoped_events(key, start)
             if a.mode == "guided":
-                if key in ("low_light", "night", "super_night", "whatsapp", "telegram"):
-                    self.sample(key + "_events", SAMPLES["events"])
                 if key in ("hotspot_24", "hotspot_5", "wifi_sharing"):
                     self.sample(key + "_client", SAMPLES["hotspot"])
                 if key in ("wifi_24", "wifi_5"):

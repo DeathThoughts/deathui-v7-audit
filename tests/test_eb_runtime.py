@@ -29,6 +29,7 @@ def options(path, model="SM-A556E", mode="auto"):
 
 def responses(model="SM-A556E"):
     values = {
+        "date +%s.%N": "1797379012.123456789",
         "get-state": "device", "getprop ro.product.vendor.model": model,
         "getprop ro.vendor.build.version.incremental": LOCK["profiles"][model]["firmware"],
         "getenforce": "Enforcing", "getprop debug.stagefright.c2inputsurface": "-1",
@@ -198,6 +199,26 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(self.rows["bt_reconnect"]["status"], "WARNING")
         self.assertEqual(self.rows["night"]["status"], "NOT TESTED")
         self.assertIn("mixer_playback_capture", self.rows)
+
+    def test_guided_event_windows_exclude_skips_and_old_buffer(self):
+        answers = ["p" if k in {"night", "bt_reconnect"} else "s" for k in runtime.MANUAL]
+        self.run_session({"logcat": (0, b"2710200\n")}, mode="guided", answers=answers)
+        windows = [c for c in self.commands if " -T " in c]
+        self.assertEqual(len(windows), 2)
+        self.assertTrue(all(" -T 1797379012.123456789 | tail -n 600" in c for c in windows))
+        self.assertNotIn("low_light_events_capture", self.rows)
+        self.assertNotIn("mixer_playback_capture", self.rows)
+        self.assertIn("mixer_reconnect_capture", self.rows)
+        self.assertEqual(self.rows["night_events_capture"]["status"], "WARNING")
+        self.assertEqual(self.rows["night"]["status"], "PASS")
+
+    def test_bad_device_clock_never_reaches_shell_or_falls_back(self):
+        answers = ["p" if k == "super_night" else "s" for k in runtime.MANUAL]
+        for reply in ((124, b"1797379012.0"), (0, b"1797379012.123; other"), (0, PRIVATE.encode())):
+            self.run_session({"date +%s.%N": reply}, mode="guided", answers=answers)
+            self.assertEqual(self.rows["super_night_events_capture"]["status"], "WARNING")
+        self.assertFalse(any(" -T " in c or "other" in c or PRIVATE in c for c in self.commands))
+        self.assertEqual(sum(c.startswith("logcat") for c in self.commands), 3)
 
     def test_reject_invalid_provenance_and_existing_directory(self):
         args = options(self.root / "new")
