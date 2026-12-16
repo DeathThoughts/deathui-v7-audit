@@ -34,7 +34,7 @@ jobs:
         run: |
           set -euo pipefail
           {
-            echo "OFFLINE ONLY. Hardware NOT TESTED. No flash approval."
+            echo "Offline checks only. Device observations are recorded separately. No flash approval."
             bash -n tools/validate-eb-runtime.sh
             python tools/eb_release.py
             python tools/compare_eb_reference.py
@@ -85,6 +85,7 @@ jobs:
           echo '94a1d7e36851598f730ddba6521d1631928ba3190fa1a089336113ddfbb82ecd  otatools.zip' | sha256sum -c -
           unzip -q otatools.zip -d hosttools
           echo 'd20cce8bb1e640bc365be8054ac13019f4305dbf73a76803738434ad0d2953ce  hosttools/bin/checkvintf' | sha256sum -c -
+          LD_LIBRARY_PATH="$PWD/hosttools/lib64:$PWD/hosttools/lib" python3 tools/replay_eb_controls.py > report/stock-comparison.json
           LD_LIBRARY_PATH="$PWD/hosttools/lib64:$PWD/hosttools/lib" python3 tools/test-eb-hal-contract-candidate.py
           python3 - <<'PY'
           import json, pathlib, sys
@@ -97,8 +98,11 @@ jobs:
               result = report["results"][variant]
               require(result["experimental_rc"] == 65 and result["remaining"] == m["vintf_unresolved"], "Reclassify " + variant)
           PY
-          echo 'Release BLOCKED. E/B snapshot checkvintf each exited 65 with eight discrepancies.' > report/status.txt
-          echo "::warning::$(cat report/status.txt)"
+          echo 'Release BLOCKED. E/B candidate and stock checks each exited 65.' > report/status.txt
+          jq -r '.models | to_entries[] |
+            "\(.key) (\(.value.firmware)) has \(.value.common | length) findings shared with stock, \(.value.candidate_only | length) unique to the candidate and \(.value.stock_only | length) unique to stock."' \
+            report/stock-comparison.json >> report/status.txt
+          echo "::warning::$(head -n 1 report/status.txt)"
       - if: always()
         run: cat report/status.txt >> "$GITHUB_STEP_SUMMARY"
       - if: always()
@@ -108,5 +112,6 @@ jobs:
           path: |
             report/status.txt
             report/experiment.json
+            report/stock-comparison.json
           if-no-files-found: error
           retention-days: 7

@@ -44,7 +44,9 @@ The B test uses an E framework as a diagnostic control. There is no B One UI 9 s
 
 Fifty-one of the 54 E vendor VINTF files are byte-identical at the same path across BYI4 and EZJ1, including the top-level manifest and SNAP declaration. The KHDM fragment moves from AIDL v1 to v2, ICCC moves from HIDL 1.0 to AIDL v3 under another filename, and the telephony OEM service fragment changes. Both retained legacy bases lack the newer KHDM and ICCC provider contracts. Keep the matched trusted implementations and the original regional radio stacks intact. A real resolution needs supported framework clients for those legacy providers or a supported OEM combination with independent device evidence. Do not merge XML fragments to change the count.
 
-The current workflow compares the exact frozen failure set. The nine-case evidence checker separately binds the archived control results. A changed case, property set, checker digest or matrix requires review. Runtime SKU choice, active APEX state and kernel configuration still limit every offline result. An incompatibility count is neither a list of crashes nor a boot test.
+The [review workflow](../.github/workflows/eb-beta1-review.yml) reruns the One UI 7 control and frozen framework on the same vendor snapshot for each model. It stages the matrix read back from the base image, checks it against the camera build manifest and preserves the original stock matrix. The separate two-declaration experiment still runs as a cross-check. The nine-case evidence checker independently binds the archived control results.
+
+The [control replay](../tools/replay_eb_controls.py) emits `stock-comparison.json` with full instance names and exit codes. The three common findings on each model are audio, GNSS and SNAP. The five additional findings for this port are KHDM, Blockchain, ICCC, KG and Payment. No instance is exclusive to stock. The comparison describes these XML inputs only. A working Night capture on E cannot certify a SNAP transaction, and a shared stock finding still needs review. A changed case, property set, checker digest or matrix requires review. Runtime SKU choice, active APEX state and kernel configuration still limit every offline result. An incompatibility count is neither a list of crashes nor a boot test.
 
 ## Stock and module evidence
 
@@ -52,7 +54,7 @@ The [reference](../references/eb-beta1.json) contains exact stock archive, syste
 
 | Model | Firmware | Stock vendor → corrected vendor bytes | Hardware |
 |---|---|---:|---|
-| SM-A556E | A556EXXSABYI4 | 1,480,421,376 → 607,727,616 | Hima's older E report only |
+| SM-A556E | A556EXXSABYI4 | 1,480,421,376 → 607,727,616 | Hima reports Night works on the latest system. Vendor digest unconfirmed. |
 | SM-A556B | A556BXXSABYI1 | 1,481,334,784 → 608,006,144 | Experimental, independent test outstanding |
 
 The [original vendor build log](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/49456191934/job/152241689723) records both exact corrected image hashes, filesystem readback and SGPU verification. The eight-byte change to `vendor/lib64/libSGPUOpenCL.so` preserved metadata. Both vendors retained those hashes through the base and frozen builds. The earlier round-trip experiment produced different image hashes, so its bytes are excluded. SGPU behavior on the frozen system remains open.

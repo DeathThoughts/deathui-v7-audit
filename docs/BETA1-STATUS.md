@@ -1,17 +1,23 @@
 # DeathUI 9 · Beta 1 engineering status
 
-**Hold for compatibility and hardware review · 15 December 2026**
+**Hold for compatibility and hardware review · 16 December 2026**
 
 [Review branch](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/tree/integration/deathui9-beta1-hardening) · [Offline review runs](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/workflows/eb-beta1-review.yml?query=branch%3Aintegration%2Fdeathui9-beta1-hardening) · [Immutable reference](../references/eb-beta1.json)
 
 | Gate | Result | Next evidence |
 |---|---|---|
 | A · engineering | BLOCKED | Resolve the eight [VINTF findings](EB-COMPATIBILITY-MATRIX.md) per model with supported interfaces. Complete runtime SKU, APEX, kernel and allocation evidence. |
-| B · SM-A556E | NOT TESTED on exact pair | Hima uses an A556E. Match the full system and E vendor hashes to the [hardware matrix](RUNTIME-TEST-MATRIX.md), including repeated low-light capture. |
+| B · SM-A556E | Night PASS by tester report, gate open | Hima used the latest system. Confirm the regional image pair and remaining [device checks](RUNTIME-TEST-MATRIX.md#per-model-observations) before sign-off. |
 | B · SM-A556B | NOT TESTED, experimental | Independent B device and matched B vendor. No E result transfers to B. |
 | C · publication | HOLD | Maintainer approval, confirmed redistribution rights, trusted recovery, immutable downloads and independently verified checksums. A5560 remains unsupported. |
 
 The review changes diagnostics, validation, tests, build safeguards and documentation. It leaves the frozen binaries, main, boot chain, firmware, security settings and live OTA untouched. No ROM has been rebuilt from this branch.
+
+## A556E field report
+
+On 16 December 2026 the maintainer relayed Hima's successful use of the latest system on an SM-A556E, specifically including the camera at night. The latest shared system in the repository is the camera consolidation at `ec0d526e`. Keep its camera files unchanged. The earlier low-light crash was absent in the reported use. Reopen that investigation if the problem returns.
+
+The report came without logs. It establishes a user-visible result. The test time, CSC, tester-side system and vendor digests, and any local file changes were not recorded. The frozen reference identifies the original build and retains its original hardware fields. Track later [observations](RUNTIME-TEST-MATRIX.md#per-model-observations) separately. The next priority for E is field coverage of calls and data, audible Bluetooth after reconnect, hotspot traffic and saved video playback. B needs its own device.
 
 ## New evidence from the A55 reference
 
@@ -19,7 +25,7 @@ The SM-A556E stock package identifies itself as A556EXXUIEZJ1 across system, pro
 
 [Read-only verification of the frozen ZIP and images](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/49701519441) verified the package, all three image hashes, 25 added files and 11 vendor providers or GPU files on each model. Seven of the eight camera libraries equal the A55 reference at identical paths. The adapted AIQ is different. Use the [controlled camera protocol](CAMERA-PROVENANCE.md) before changing that input.
 
-The [second read-only inspection](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/49704031236) verified the three SwIsp models on each vendor and an exact EZJ1 match for the separate system LocalTM map. Use the [short Night protocol](RUNTIME-TEST-MATRIX.md#short-low-light-test) on the current candidate. An untested fallback path and loader messages still need live evidence.
+The [second read-only inspection](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/49704031236) verified the three SwIsp models on each vendor and an exact EZJ1 match for the separate system LocalTM map. Reserve the [short Night protocol](RUNTIME-TEST-MATRIX.md#short-low-light-test) for a recurrence or a controlled comparison. The successful observation cannot identify the active processing path.
 
 ## Which build is which
 
@@ -38,6 +44,8 @@ bash -n tools/validate-eb-runtime.sh
 python3 -m unittest discover -s tests -v
 python3 tools/eb_release.py
 python3 tools/compare_eb_reference.py
+# Run with the pinned AOSP tool directory and stock_E.zip, stock_B.zip, base.zip and validation.zip.
+LD_LIBRARY_PATH="$PWD/hosttools/lib64:$PWD/hosttools/lib" python3 tools/replay_eb_controls.py --inputs "$EVIDENCE"
 python3 tools/compare_eb_reference.py --archives "$STOCK9_REPORT" "$COMPARISON_REPORT" --providers "$PROVIDER_REPORT"
 python3 tools/eb_release.py --validation "$VALIDATION" --base "$BASE_REPORT" --stock "$PARTITIONS" --layout "$VENDOR_LAYOUT" --stock-E "$E_CONTROL" --stock-B "$B_CONTROL" --vintf "$HAL_REPORT" --dropin "$REPORT/missing-fixes"
 python3 tools/build-eb-camera-consolidated.py --payload "$PAYLOAD_ZIP" --check-payload-only
@@ -55,4 +63,4 @@ The one-time provider job independently verified the 7.64 GB package and extract
 
 - The review workflow runs only synthetic tests and hash-pinned diagnostic replays on push. It caches the official tool archive, compares exact findings and retains small reports. Its compatibility job must fail if a required checker or input is missing. The stand-alone runtime collector instead records unavailable tools in its report.
 - The matrix and camera image workflows on this branch require manual dispatch. The camera job checks the exact private payload, original base and vendor inputs and pinned EROFS 1.8.6-1 binaries before building only the common system. It compares full filesystem metadata on readback. Image output names include run and attempt. Reusing pinned tools alone does not establish byte-for-byte reproducibility of a new build. These build steps were inspected and fixture-tested only.
-- Keep Hima's current test independent. Review the exact low-light failure stage, SM-A556E regional evidence, Gallery and third-party playback alongside the two matched stock controls. For a new build, obtain separate approval for **one** consolidated offline run with reviewed changes and a fresh identity. No publishing, flashing or live OTA follows from that approval. See [internal release draft](BETA1-RELEASE-DRAFT.md).
+- Keep Hima's result attached to the latest reported E system. Prioritize the outstanding regional, connectivity and recording checks. For a new build, obtain separate approval for **one** consolidated offline run with reviewed changes and a fresh identity. No publishing, flashing or live OTA follows from that approval. See [internal release draft](BETA1-RELEASE-DRAFT.md).
