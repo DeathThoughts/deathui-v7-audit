@@ -1,0 +1,127 @@
+{
+  "candidate": "ec0d526ee1892f099b53f2ec78ca54207ed04642",
+  "flash_approved": false,
+  "fsck_sha256": "09bdee6a2dc7ccdc05547470d2b1f66dc5e1007890b8c3d8f1352e5767eb6b29",
+  "hardware_verified": false,
+  "layout_sha256": "14421b8b47e9407b7d19851544f3aa8999bb2b2c7d314aab096ad79ae8596c36",
+  "models": {
+    "SM-A556B": {
+      "audio_policy": {
+        "audio_policy_configuration.xml": {
+          "direct_a2dp_sinks": [],
+          "includes_bluetooth": false
+        },
+        "audio_policy_configuration_base.xml": {
+          "direct_a2dp_sinks": [
+            "BT A2DP Headphones",
+            "BT A2DP Out",
+            "BT A2DP Speaker"
+          ],
+          "includes_bluetooth": true
+        },
+        "bluetooth_audio_policy_configuration.xml": {
+          "direct_a2dp_sinks": [
+            "BT A2DP Headphones",
+            "BT A2DP Out",
+            "BT A2DP Speaker"
+          ],
+          "includes_bluetooth": false
+        }
+      },
+      "contracts": {
+        "vendor.samsung.hardware.khdm.ISehKhdm/default (@1)": {
+          "interface_library": "vendor.samsung.hardware.khdm-V1-ndk.so",
+          "manifest": "manifest/khdm-default-sec.xml",
+          "service": "vendor.samsung.hardware.khdm-service"
+        },
+        "vendor.samsung.hardware.tlc.blockchain@1.0::ISehBlockchain/default": {
+          "interface_library": "vendor.samsung.hardware.tlc.blockchain@1.0.so",
+          "manifest": "manifest.xml",
+          "service": "vendor.samsung.hardware.tlc.blockchain@1.0-service"
+        },
+        "vendor.samsung.hardware.tlc.iccc@1.0::ISehIccc/default": {
+          "interface_library": "vendor.samsung.hardware.tlc.iccc@1.0.so",
+          "manifest": "manifest/vendor.samsung.hardware.tlc.iccc@1.0-manifest.xml",
+          "service": "vendor.samsung.hardware.tlc.iccc@1.0-service"
+        },
+        "vendor.samsung.hardware.tlc.kg.ISehKg/default (@2)": {
+          "interface_library": "vendor.samsung.hardware.tlc.kg-V2-ndk.so",
+          "manifest": "manifest/vendor.samsung.hardware.tlc.kg-manifest.xml",
+          "service": "vendor.samsung.hardware.tlc.kg-service"
+        },
+        "vendor.samsung.hardware.tlc.payment@1.0::ISehTlcPayment/default": {
+          "interface_library": "vendor.samsung.hardware.tlc.payment@1.0.so",
+          "manifest": "manifest.xml",
+          "service": "vendor.samsung.hardware.tlc.payment@1.0-service"
+        }
+      },
+      "entries": {
+        "directory": 187,
+        "file": 1370,
+        "symlink": 189
+      },
+      "firmware": "A556BXXSABYI1",
+      "sole_content_difference": "vendor/lib64/libSGPUOpenCL.so",
+      "vendor_sha256": "eb898202efde34e749914689ea614fa3f51d7c93277b353552c1385a220d618e"
+    },
+    "SM-A556E": {
+      "audio_policy": {
+        "audio_policy_configuration.xml": {
+          "direct_a2dp_sinks": [],
+          "includes_bluetooth": false
+        },
+        "audio_policy_configuration_base.xml": {
+          "direct_a2dp_sinks": [
+            "BT A2DP Headphones",
+            "BT A2DP Out",
+            "BT A2DP Speaker"
+          ],
+          "includes_bluetooth": true
+        },
+        "bluetooth_audio_policy_configuration.xml": {
+          "direct_a2dp_sinks": [
+            "BT A2DP Headphones",
+            "BT A2DP Out",
+            "BT A2DP Speaker"
+          ],
+          "includes_bluetooth": false
+        }
+      },
+      "contracts": {
+        "vendor.samsung.hardware.khdm.ISehKhdm/default (@1)": {
+          "interface_library": "vendor.samsung.hardware.khdm-V1-ndk.so",
+          "manifest": "manifest/khdm-default-sec.xml",
+          "service": "vendor.samsung.hardware.khdm-service"
+        },
+        "vendor.samsung.hardware.tlc.blockchain@1.0::ISehBlockchain/default": {
+          "interface_library": "vendor.samsung.hardware.tlc.blockchain@1.0.so",
+          "manifest": "manifest.xml",
+          "service": "vendor.samsung.hardware.tlc.blockchain@1.0-service"
+        },
+        "vendor.samsung.hardware.tlc.iccc@1.0::ISehIccc/default": {
+          "interface_library": "vendor.samsung.hardware.tlc.iccc@1.0.so",
+          "manifest": "manifest/vendor.samsung.hardware.tlc.iccc@1.0-manifest.xml",
+          "service": "vendor.samsung.hardware.tlc.iccc@1.0-service"
+        },
+        "vendor.samsung.hardware.tlc.kg.ISehKg/default (@2)": {
+          "interface_library": "vendor.samsung.hardware.tlc.kg-V2-ndk.so",
+          "manifest": "manifest/vendor.samsung.hardware.tlc.kg-manifest.xml",
+          "service": "vendor.samsung.hardware.tlc.kg-service"
+        },
+        "vendor.samsung.hardware.tlc.payment@1.0::ISehTlcPayment/default": {
+          "interface_library": "vendor.samsung.hardware.tlc.payment@1.0.so",
+          "manifest": "manifest.xml",
+          "service": "vendor.samsung.hardware.tlc.payment@1.0-service"
+        }
+      },
+      "entries": {
+        "directory": 187,
+        "file": 1359,
+        "symlink": 189
+      },
+      "firmware": "A556EXXSABYI4",
+      "sole_content_difference": "vendor/lib64/libSGPUOpenCL.so",
+      "vendor_sha256": "e6b45278817f8ed541c729a6860ec87299da75237217bab0b16b2fe4f1708376"
+    }
+  }
+}

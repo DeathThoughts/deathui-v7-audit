@@ -210,12 +210,53 @@ SWISP_MODELS = {
 }
 
 
+AUDIO_FILES = {
+    "vendor/etc/audio_policy_configuration_base.xml":
+        {"sha256": "77f3fe5aff5a40e29f358492c4ddf3107c79ce94653cebefa01e300d35bbd30f"},
+    "vendor/lib64/hw/audio.bluetooth.default.so":
+        {"sha256": "921de6d03a32d731e49bb647a01af3fdc93180098a8966fe6888074bb0842e59"},
+    "vendor/lib64/libaudioproxy2.so":
+        {"sha256": "5f6c623688524b2f0099d87a3b295f5fe0d7884a8bff8d3ea51a60e70341906b"},
+    "vendor/lib64/libsehbluetooth_audio_session_aidl.so":
+        {"sha256": "172c8546d208c045effda8497bc36b1c2daf682a141b3d1ef7f8b340f1cf52d6"},
+}
+
+
+# These are stock and frozen per-model identities, verified against the vendor layout report.
+REGIONAL_FILES = {
+    "vendor/firmware/wifi/mx140.bin": {
+        "SM-A556E": "74833ec763d761f0fb68a0268aa9cde526a6170fa7c08b24e0cf8ab566286d5f",
+        "SM-A556B": "78de3a5feef39408f465648c66065405cc76aa42e24951f230bccb5faa545dec",
+    },
+    "vendor/firmware/wifi/slsi_reg_database.bin": {
+        "SM-A556E": "612874224cd68d966bec0bc84a908b73fc66b2a6dfa6b596f946b2f8dc501e3e",
+        "SM-A556B": "515af848b5c38a3858d5ac790600a5277cf82a083e3241643afef06fada918c8",
+    },
+    "vendor/bin/secril_config_svc": {
+        "SM-A556E": "d19061ae653692d9d48629c058be35003f0463dfea70bef00e5795425f7e66e8",
+        "SM-A556B": "6b471dbdde96e2e9dd67550fbbe19a9690a8f76c078cb7ad0ac683c6a50007d6",
+    },
+    "vendor/lib64/libsec-ril.so": {
+        "SM-A556E": "22085e8e4b45dfcb2b1d9550697cb64a10d4a9fdbc4e5c4c85ee65349385eba8",
+        "SM-A556B": "3da79d4dbc9428095863d5c39bc61d2414edf426887423780128c94e2a696a71",
+    },
+    "vendor/lib64/nfc_nci_sec.so": {
+        "SM-A556E": "0f583350275578a3cb622fa995cb474130d81ed823bf7892af43b28c01c31e72",
+        "SM-A556B": "6701b893f0d4a993cc51b72ef9184c93fc7dde2d22b9421a206ea247e9d2ecf6",
+    },
+}
+
+
+def regional_files(model):
+    return {name: {"sha256": variants[model]} for name, variants in REGIONAL_FILES.items()}
+
+
 def check_vendor_layout(path):
     require(file_hash(path) == LAYOUT_SHA256, "Unexpected stock layout report")
     with ZipFile(path) as z:
         for model in MODELS:
             layout = decode(z.read(model[-1] + "-build-layout.json"))
-            for name, pin in (provider_files(model) | SWISP_MODELS).items():
+            for name, pin in (provider_files(model) | SWISP_MODELS | regional_files(model) | AUDIO_FILES).items():
                 require(layout[name]["sha256"] == pin["sha256"], "Vendor source differs for " + name)
 
 
