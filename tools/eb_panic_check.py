@@ -4,6 +4,7 @@ from collections import defaultdict
 import json
 from pathlib import Path
 import re
+import shlex
 from tempfile import NamedTemporaryFile
 
 import eb_android_evidence
@@ -62,8 +63,14 @@ RESET_SIGNALS = {
     "bootchecker_reboot": "sec_reboot .*rescueparty_by_bootchecker r2",
     "bootchecker_history": "(save_prev_offreason|persist[.]sys[.]boot[.]).*rescueparty_by_bootchecker r2",
 }
+IDENTITY_SIGNALS = {
+    # Do not classify an old fingerprint, bootloader line or standalone SDK as an override.
+    "donor_to_dzi3": "s741bxxs3azk1' with new value 'a556bxxsidzi3'",
+    "sdk_37_to_36": "sdk.{0,6}'37'.{0,12}new value '36'",
+}
 EVENTS = {
     **RESET_SIGNALS,
+    **IDENTITY_SIGNALS,
     "boot_boundary": r"booting linux on physical cpu|linux version [0-9]+[.]",
     "recovery": "first stage mount skipped .recovery mode.|starting orangefox recovery",
     "android": "init: starting service .zygote|boot_progress_start:",
@@ -131,6 +138,10 @@ def summarize(events, times, partial=False):
         label: [{"line": n, "uptime_ms": times.get(n)} for n in keys if label in events[n]][-8:]
         for label in RESET_SIGNALS if any(label in events[n] for n in keys)
     }
+    report["identity_evidence"] = {
+        label: [n for n in keys if label in events[n]][-8:]
+        for label in IDENTITY_SIGNALS if any(label in events[n] for n in keys)
+    }
     if not heads and ends:
         report["footer_only"] = {"line": ends[-1], "reason_matches": reasons(ends[-1])}
     for n in heads[-3:]:
@@ -188,7 +199,7 @@ def filter_command(keys):
     # Numbered, fixed tokens only. Keep separate evidence for an end banner in a truncated log.
     rules = ["-e '/end " + PANIC + "/{=;h;s/.*/panic_end/p;g;}'"]
     for label in keys:
-        rules.append("-e '/" + PATTERNS[label] + "/{=;h;s/.*/" + label + "/p;g;}'")
+        rules.append("-e " + shlex.quote("/" + PATTERNS[label] + "/{=;h;s/.*/" + label + "/p;g;}"))
     return (boot.GUARD + 'test -r /proc/last_kmsg || exit 42; set -o pipefail; '
             "LC_ALL=C tr 'A-Z' 'a-z' < /proc/last_kmsg | LC_ALL=C sed -n -E " + " ".join(rules))
 
@@ -253,6 +264,62 @@ def product(pin):
     return report
 
 
+# ro.product.build.* is scoped. Only the distinct ro.build.* entries could
+# directly replace the system-wide values seen in the retained init records.
+PROP_LABELS = {
+    f"{scope}_{label}": f"^ro[.]{part}build[.]version[.]{prop}={value}$"
+    for scope, part in (("global", ""), ("product", "product[.]"))
+    for prop, label, value in (
+        ("incremental", "dzi3", "A556BXXSIDZI3"), ("incremental", "byi1", "A556BXXSABYI1"),
+        ("incremental", "donor", "S741BXXS3AZK1"), ("sdk", "sdk35", "35"),
+        ("sdk", "sdk36", "36"), ("sdk", "sdk37", "37"))
+}
+
+
+def property_command(size):
+    """Filter on the device. Accept a mounted file only on the selected EROFS device."""
+    if type(size) is not int or size <= 0:
+        raise ValueError("Invalid device size")
+    filters = " ".join(f"-e '/{pattern}/s/.*/{label}/p'" for label, pattern in PROP_LABELS.items())
+    return (boot.mapped_block("product") +
+            f'[ "$size" = {size} ] || exit 48; set -o pipefail; '
+            'number=$(cat "/sys/class/block/dm-$id/dev") || exit 53; '
+            'mounted=0; while read -r mid parent num root point flags tail; do '
+            'if [ "$point" = /product ]; then mounted=0; '
+            'case "$num $root $flags $tail" in "$number / ro,"*" - erofs "*) mounted=1;; esac; fi; '
+            'done < /proc/self/mountinfo; '
+            'f=/product/etc/build.prop; '
+            'if [ "$mounted" = 1 ] && [ -f "$f" ] && [ -r "$f" ] && [ "$(readlink -f "$f")" = "$f" ]; then '
+            'echo mounted_file; cat "$f"; '
+            'elif [ -n "$(command -v dump.erofs)" ]; then echo erofs_file; '
+            'dump.erofs --cat --path=/etc/build.prop "$dev"; '
+            'else echo unlocated_strings; LC_ALL=C strings "$dev"; fi | '
+            "LC_ALL=C sed -n -E -e '1{/^(mounted_file|erofs_file|unlocated_strings)$/p;d;}' "
+            + filters + " || exit 54")
+
+
+def product_identity(pin):
+    report = product(pin)
+    if "erofs_bytes" not in report:
+        report["properties"] = {"status": "unconfirmed_erofs"}
+        return report
+    size = report["mapping_bytes"]
+    rc, raw = adb("shell", property_command(size), timeout=240)
+    tokens = raw.decode("ascii", "replace").splitlines()
+    if rc:
+        fields = {"status": "unavailable", "exit_code": rc}
+    elif (len(tokens) < 2 or tokens[0] != str(size) or
+          tokens[1] not in ("mounted_file", "erofs_file", "unlocated_strings") or
+          any(k not in PROP_LABELS for k in tokens[2:])):
+        fields = {"status": "unexpected_output"}
+    else:
+        fields = {"source": tokens[1], "labels": sorted(set(tokens[2:])),
+                  "status": "no_markers" if len(tokens) == 2 else
+                  "hints_only" if tokens[1] == "unlocated_strings" else "file_markers"}
+    report["properties"] = fields
+    return report
+
+
 def modules():
     command = (boot.GUARD + 'for m in ' + " ".join(MODULES) + '; do '
                'f="/lib/modules/$m.ko"; if [ -f "$f" ] && [ ! -L "$f" ]; then '
@@ -277,19 +344,33 @@ def main(argv=None):
     parser.add_argument("--log", type=Path, help="Existing private last_kmsg file (default last_kmsg.txt)")
     parser.add_argument("--adb", action="store_true", help="Also check one authorized BYI1 phone already in OrangeFox")
     parser.add_argument("--android-evidence", action="store_true",
-                        help="Only check existing system_server reports and rescue history on authorized BYI1 OrangeFox")
+                        help="Filter existing system_server reports and rescue history on authorized BYI1 OrangeFox")
+    parser.add_argument("--product", action="store_true",
+                        help="Check the BYI1 product prefix and selected build markers in authorized OrangeFox")
     args = parser.parse_args(argv)
-    if args.android_evidence and (args.log or args.adb):
-        parser.error("The system evidence check runs separately")
+    if (args.android_evidence or args.product) and (args.log or args.adb):
+        parser.error("Product and Android evidence checks run separately from panic analysis")
     manifest = eb.load()
     result = {"reference": manifest["commit"], "scope": boot.MODEL, "flash_approved": False}
+    incomplete = False
+    if args.product:
+        result["source"] = "product_and_android" if args.android_evidence else "product"
+        rc, state = adb("get-state")
+        if rc or state.strip() not in (b"device", b"recovery"):
+            result["product"] = {"status": "no_single_device"}
+        else:
+            result["product"] = product_identity(manifest["profiles"][boot.MODEL]["stock"]["product"])
+        p = result["product"]
+        print("Product", p["status"], p.get("properties", {}).get("status", "unavailable"))
+        incomplete = p["status"] != "whole_matches" or p["properties"]["status"] != "file_markers"
     if args.android_evidence:
-        result["source"] = "android_evidence"
+        result.setdefault("source", "android_evidence")
         result["android"] = eb_android_evidence.inspect()
         rows = result["android"].get("sources", {})
-        incomplete = (not any(row["status"] == "markers_only" for row in rows.values()) or
+        incomplete |= (not any(row["status"] == "markers_only" for row in rows.values()) or
                       any(row["status"] in ("incomplete", "unexpected_output") for row in rows.values()))
         print("Android evidence", result["android"]["status"])
+    if args.android_evidence or args.product:
         return save_report(result, incomplete)
     path = args.log or Path("last_kmsg.txt")
     try:
