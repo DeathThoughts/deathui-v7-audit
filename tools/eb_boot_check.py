@@ -117,12 +117,9 @@ def previous():
     return {"status": status, "exit_code": rc, "records": records}
 
 
-def block_command(part, pins):
+def mapped_block(part):
     """Resolve a named, active logical device only. Never assume a dm number."""
     eb.require(part in PARTS, "Unknown partition")
-    # Exact length only. A larger allocation can include padding. Never infer
-    # corruption or hash an arbitrary length just because a symlink exists.
-    sizes = "|".join(str(pin["bytes"]) for pin in pins.values())
     return (GUARD + 'slot=$(getprop ro.boot.slot_suffix); '
             'case "$slot" in _a|_b) ;; *) exit 43;; esac; '
             f'dev=$(readlink -f /dev/block/by-name/{part}) || exit 44; '
@@ -131,7 +128,14 @@ def block_command(part, pins):
             '[ -b "$dev" ] || exit 44; '
             'name=$(cat "/sys/class/block/dm-$id/dm/name") || exit 44; '
             f'case "$name" in {part}|{part}"$slot") ;; *) exit 45;; esac; '
-            'size=$(blockdev --getsize64 "$dev") || exit 46; echo "$size"; '
+            'size=$(blockdev --getsize64 "$dev") || exit 46; echo "$size"; ')
+
+
+def block_command(part, pins):
+    # Exact length only. A larger allocation can include padding. Never infer
+    # corruption or hash an arbitrary length just because a symlink exists.
+    sizes = "|".join(str(pin["bytes"]) for pin in pins.values())
+    return (mapped_block(part) +
             f'case "$size" in {sizes}) sha256sum < "$dev" || exit 47;; esac')
 
 

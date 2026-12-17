@@ -6,14 +6,17 @@ import eb_release as eb
 
 
 def write_kit(path, module, readme):
-    eb.require(module in ("eb_night", "eb_boot_check"), "Unknown kit")
+    eb.require(module in ("eb_night", "eb_boot_check", "eb_panic_check"), "Unknown kit")
     eb.load()
     files = {
         "__main__.py": f"from {module} import main\nraise SystemExit(main())\n".encode("ascii"),
         "README.txt": readme.encode(),
         "eb-beta1.json": eb.LOCK.read_bytes(),
     }
-    for name in (module + ".py", "eb_runtime.py", "eb_release.py"):
+    modules = [module + ".py", "eb_runtime.py", "eb_release.py"]
+    if module == "eb_panic_check":
+        modules.append("eb_boot_check.py")
+    for name in modules:
         files[name] = Path(__file__).with_name(name).read_bytes()
     with ZipFile(path, "x") as kit:
         for name, data in sorted(files.items()):
