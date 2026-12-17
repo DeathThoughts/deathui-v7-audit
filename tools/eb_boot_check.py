@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 import re
+from tempfile import NamedTemporaryFile
 
 import eb_release as eb
 from eb_runtime import adb
@@ -234,8 +235,10 @@ def main(argv=None):
         for part, row in result["recovery"].get("logical", {}).items():
             print(part, row["status"], *row.get("matches", ()))
     result["exit_code"] = 2 if incomplete else 0
-    dest = Path(now.strftime("BootCheck-%Y%m%d-%H%M%S-%f.json"))
-    with dest.open("x", encoding="utf-8") as stream:
+    # Multiple launches can share a Windows clock tick. Create each private file exclusively.
+    with NamedTemporaryFile(mode="w", encoding="utf-8", dir=".", delete=False,
+                            prefix=now.strftime("BootCheck-%Y%m%d-%H%M%S-"), suffix=".json") as stream:
+        dest = Path(stream.name).name
         json.dump(result, stream, indent=2)
         stream.write("\n")
     print("Partial or unexpected evidence." if incomplete else "Evidence collected.",

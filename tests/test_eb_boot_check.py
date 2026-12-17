@@ -75,6 +75,17 @@ class IncidentTests(unittest.TestCase):
         self.assertEqual(report["boot"], "NOT TESTED")
         return report
 
+    def test_same_timestamp_preserves_prior_output(self):
+        instant = boot.datetime(2026, 12, 17, tzinfo=boot.timezone.utc)
+        with patch.object(boot, "datetime") as clock:
+            clock.now.return_value = instant
+            self.collect("--logs", ".")
+            first, = self.tmp.glob("BootCheck-*.json")
+            original = first.read_bytes()
+            self.collect("--images", ".")
+        self.assertEqual(len(list(self.tmp.glob("BootCheck-*.json"))), 2)
+        self.assertEqual(first.read_bytes(), original)
+
     def test_recovery_context_and_stage_order(self):
         (self.tmp / "logcat.log").write_text(LOG + PRIVATE)
         (self.tmp / "recovery.log").write_text("Starting OrangeFox Recovery\nUnable to mount '/data'\n"
