@@ -118,7 +118,7 @@ class PanicTests(unittest.TestCase):
         out, = self.root.glob("PanicCheck-*.json")
         self.assertNotIn(PRIVATE, out.read_text())
 
-    @unittest.skipUnless(shutil.which("bash") and shutil.which("sed"), "requires Bash and sed")
+    @unittest.skipUnless(shutil.which("sh") and shutil.which("sed"), "requires a POSIX shell and sed")
     def test_real_shell_filter_and_product_command(self):
         def fake(*args, **kwargs):
             cmd = args[-1]
@@ -129,14 +129,14 @@ class PanicTests(unittest.TestCase):
                 self.assertIn("head -c " + str(PRODUCT["bytes"]), cmd)
                 self.assertNotIn("of=", cmd)
                 self.assertNotIn(">", cmd)
-                subprocess.run(["bash", "-n", "-c", cmd], check=True)
+                subprocess.run(["sh", "-n", "-c", cmd], check=True)
                 return product_reply()
             if "/lib/modules/" in cmd:
-                subprocess.run(["bash", "-n", "-c", cmd], check=True)
+                subprocess.run(["sh", "-n", "-c", cmd], check=True)
                 return 0, "".join(v + "  -\n" for v in check.MODULES.values()).encode()
             self.assertIn("/proc/last_kmsg", cmd)
             script = cmd[cmd.index("set -o pipefail; "):].replace(" < /proc/last_kmsg", "")
-            run = subprocess.run(["bash", "-c", script], input=SAMPLE.encode(), capture_output=True, timeout=15)
+            run = subprocess.run(["sh", "-c", script.removeprefix("set -o pipefail; ")], input=SAMPLE.encode(), capture_output=True, timeout=15)
             self.assertEqual(run.returncode, 0)
             self.assertNotIn(PRIVATE.encode(), run.stdout)
             return 0, run.stdout
@@ -156,7 +156,7 @@ class PanicTests(unittest.TestCase):
         self.assertEqual(pack_eb_panic.pack(dest), pack_eb_panic.pack(self.root / "another.zip"))
         with ZipFile(dest) as archive:
             self.assertEqual(set(archive.namelist()), {"README.txt", "__main__.py", "eb-beta1.json",
-                "eb_release.py", "eb_runtime.py", "eb_boot_check.py", "eb_panic_check.py"})
+                "eb_release.py", "eb_runtime.py", "eb_boot_check.py", "eb_panic_check.py", "eb_android_evidence.py"})
         self.file.write_text(SAMPLE)
         subprocess.run([sys.executable, "-I", str(dest)], cwd=self.root, check=True, timeout=15, capture_output=True)
         out, = self.root.glob("PanicCheck-*.json")

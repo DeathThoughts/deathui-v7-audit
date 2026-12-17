@@ -15,7 +15,7 @@ def write_kit(path, module, readme):
     }
     modules = [module + ".py", "eb_runtime.py", "eb_release.py"]
     if module == "eb_panic_check":
-        modules.append("eb_boot_check.py")
+        modules.extend(("eb_boot_check.py", "eb_android_evidence.py"))
     for name in modules:
         files[name] = Path(__file__).with_name(name).read_bytes()
     with ZipFile(path, "x") as kit:

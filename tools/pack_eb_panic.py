@@ -11,6 +11,16 @@ README = """DeathUI 9 / SM-A556B BYI1 / previous panic evidence
 PC only, Python 3.11+. Keep the ZIP intact. Run in a writable folder.
 Do not boot, reflash, format, mount or change anything to run this check.
 
+For the separate system crash and rescue history check, use only this command
+with one authorized phone already in OrangeFox on BYI1 and ADB on PATH.
+
+python DeathUI9-PanicCheck.zip --android-evidence
+
+It filters already readable system_server records and Android rescue history
+on the phone. Only fixed labels are retained. It never mounts or unlocks data.
+Reports may be missing or belong to older boots. No file names, credentials,
+personal identifiers or log text are returned. Review only PanicCheck-*.json.
+
 If you saved last_kmsg.txt locally, put the ZIP in that folder. This improves
 timing information. Keep the text file private.
 
@@ -24,7 +34,7 @@ the BYI1 reference length on the device. Missing files are allowed.
 
 With only the local file available, use
     python DeathUI9-PanicCheck.zip
-or supply its location with --log FILE. No ADB is used without --adb.
+or supply its location with --log FILE. Both device switches are opt-in.
 
 Review the new PanicCheck-*.json and return only that JSON privately. Exit 2
 means some evidence needs review. A partial report can still be useful.

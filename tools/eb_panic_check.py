@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 from tempfile import NamedTemporaryFile
 
+import eb_android_evidence
 import eb_boot_check as boot
 import eb_release as eb
 from eb_runtime import adb
@@ -24,6 +25,7 @@ OBSERVED_PRODUCT = 2043125760
 # labels and line positions leave the device. No addresses or free text.
 PANIC = "kernel panic - not syncing"
 REASONS = {
+    "hard_reset_hook": "hard reset hook",
     "underrun": "underrun",
     "display": "decon|dpu|exynos.drm|dsim|mipi|panel|vblank",
     "gpu": "sgpu|amdgpu|gpu hang",
@@ -51,7 +53,17 @@ FRAMES = (
     "disp_det_handler", "err_fg_handler", "dbg_snapshot_expire_watchdog", "panic", "die",
     "do_exit", "kernel_restart", "watchdog_timer_fn", "sysrq_handle_crash",
 )
+RESET_SIGNALS = {
+    "hard_reset_tail": "- not syncing: hard reset hook",
+    "reset_callback": "hard_reset.hook_callback[+]0x|sec_hard_reset_hook[]]",
+    "reset_delay": "wait until warm or manual reset is triggered",
+    "bootchecker_loop": "infinite reset happened",
+    "bootchecker_request": "got shutdown_command .*reboot,rescueparty_by_bootchecker r2",
+    "bootchecker_reboot": "sec_reboot .*rescueparty_by_bootchecker r2",
+    "bootchecker_history": "(save_prev_offreason|persist[.]sys[.]boot[.]).*rescueparty_by_bootchecker r2",
+}
 EVENTS = {
+    **RESET_SIGNALS,
     "boot_boundary": r"booting linux on physical cpu|linux version [0-9]+[.]",
     "recovery": "first stage mount skipped .recovery mode.|starting orangefox recovery",
     "android": "init: starting service .zygote|boot_progress_start:",
@@ -88,6 +100,20 @@ def summarize(events, times, partial=False):
     ends = [n for n in keys if "panic_end" in events[n]]
     for n in ends:
         events[n].discard("panic_header")
+    # A retained buffer may contain multiple boots and damaged printk prefixes.
+    # Accept a torn reset headline only alongside the matching callback.
+    recovered = []
+    for n in keys:
+        if "hard_reset_tail" not in events[n] or {"panic_header", "panic_end"} & events[n]:
+            continue
+        for i in range(n + 1, n + 33):
+            future = events.get(i, ())
+            if {"boot_boundary", "panic_header", "panic_end", "hard_reset_tail"} & set(future):
+                break
+            if "reset_callback" in future:
+                events[n].update(("panic_header", "reason_hard_reset_hook"))
+                recovered.append(n)
+                break
     heads = [n for n in keys if "panic_header" in events[n]]
 
     def reasons(n):
@@ -96,13 +122,22 @@ def summarize(events, times, partial=False):
     report = {"status": "partial" if partial else "headlines" if heads else "no_headline",
               "headlines": len(heads), "end_banners": len(ends),
               "incidents": []}
+    report["recovered_prefix_lines"] = recovered[-3:]
+    if recovered:
+        report["status"] = "partial"
+    # Preserve direct requests and prior-reason strings separately. A line in
+    # a ring buffer is a file position, never a global chronology across boots.
+    report["reset_evidence"] = {
+        label: [{"line": n, "uptime_ms": times.get(n)} for n in keys if label in events[n]][-8:]
+        for label in RESET_SIGNALS if any(label in events[n] for n in keys)
+    }
     if not heads and ends:
         report["footer_only"] = {"line": ends[-1], "reason_matches": reasons(ends[-1])}
     for n in heads[-3:]:
         left = max([n - 2000] + [i for i in keys if i < n and
-                   {"boot_boundary", "panic_header", "panic_end"} & events[i]])
+                   {"boot_boundary", "panic_header", "panic_end", "reset_delay", "bootchecker_request"} & events[i]])
         right = min([n + 401] + [i for i in keys if i > n and
-                    {"boot_boundary", "panic_header"} & events[i]])
+                    {"boot_boundary", "panic_header", "reset_delay", "bootchecker_request"} & events[i]])
         before = [i for i in keys if left < i < n]
         after = [i for i in keys if n < i < right]
         def row(i):
@@ -137,8 +172,15 @@ def local_record(path):
             for label, pattern in COMPILED.items():
                 if pattern.search(line):
                     events[n].add(label)
-            if n in events and (match := UPTIME.search(line)):
-                times[n] = int(match[1]) * 1000 + int(match[2][:3])
+            # A damaged newline can join timestamped records. Never attach
+            # a later timestamp to a marker from an earlier record.
+            if n in events:
+                first = min((m.start() for k in events[n] if k in COMPILED
+                             and (m := COMPILED[k].search(line))), default=len(line))
+                stamps = UPTIME.findall(line[:first])
+                if stamps:
+                    seconds, fraction = stamps[-1]
+                    times[n] = int(seconds) * 1000 + int(fraction[:3])
     return summarize(events, times, partial)
 
 
@@ -157,7 +199,7 @@ def phone_record():
     baseline = None
     groups = list(PATTERNS)
     for start in range(0, len(groups), 18):
-        keys = set(groups[start:start+18]) | {"panic_header"}
+        keys = set(groups[start:start+18]) | {"panic_header", "hard_reset_tail", "bootchecker_request"}
         rc, raw = adb("shell", filter_command(sorted(keys)), timeout=45)
         lines = raw.decode("ascii", "replace").splitlines()
         if rc or len(lines) % 2 or len(lines) > 40000:
@@ -166,7 +208,7 @@ def phone_record():
         for number, label in zip(lines[::2], lines[1::2]):
             if not re.fullmatch("[1-9][0-9]{0,7}", number) or label not in keys | {"panic_end"}:
                 return {"status": "unexpected_output"}
-            if label in ("panic_header", "panic_end"):
+            if label in ("panic_header", "panic_end", "hard_reset_tail", "bootchecker_request"):
                 heads.add((number, label))
             events[int(number)].add(label)
         if baseline is not None and baseline != heads:
@@ -234,9 +276,21 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--log", type=Path, help="Existing private last_kmsg file (default last_kmsg.txt)")
     parser.add_argument("--adb", action="store_true", help="Also check one authorized BYI1 phone already in OrangeFox")
+    parser.add_argument("--android-evidence", action="store_true",
+                        help="Only check existing system_server reports and rescue history on authorized BYI1 OrangeFox")
     args = parser.parse_args(argv)
+    if args.android_evidence and (args.log or args.adb):
+        parser.error("The system evidence check runs separately")
     manifest = eb.load()
     result = {"reference": manifest["commit"], "scope": boot.MODEL, "flash_approved": False}
+    if args.android_evidence:
+        result["source"] = "android_evidence"
+        result["android"] = eb_android_evidence.inspect()
+        rows = result["android"].get("sources", {})
+        incomplete = (not any(row["status"] == "markers_only" for row in rows.values()) or
+                      any(row["status"] in ("incomplete", "unexpected_output") for row in rows.values()))
+        print("Android evidence", result["android"]["status"])
+        return save_report(result, incomplete)
     path = args.log or Path("last_kmsg.txt")
     try:
         trace = local_record(path)
@@ -264,12 +318,16 @@ def main(argv=None):
         module_rows = result.get("recovery_modules", {}).get("files", {})
         incomplete |= (len(module_rows) != len(MODULES) or set(module_rows.values()) != {"matches"}
                        or result.get("product", {}).get("status") != "whole_matches")
+    print("Trace", trace["status"], "Headlines", trace.get("headlines", 0))
+    return save_report(result, incomplete)
+
+
+def save_report(result, incomplete):
     result["exit_code"] = 2 if incomplete else 0
     with NamedTemporaryFile(mode="w", dir=".", prefix="PanicCheck-", suffix=".json",
                             encoding="utf-8", delete=False) as dest:
         json.dump(result, dest, indent=2)
         dest.write("\n")
-    print("Trace", trace["status"], "Headlines", trace.get("headlines", 0))
     print("Review privately before sharing", Path(dest.name).name)
     if incomplete:
         print("Some checks remain incomplete. The report is still useful.")
