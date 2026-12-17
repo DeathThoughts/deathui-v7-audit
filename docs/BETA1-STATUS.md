@@ -8,16 +8,16 @@
 |---|---|---|
 | A · engineering | BLOCKED | Resolve the eight [VINTF findings](EB-COMPATIBILITY-MATRIX.md) per model with supported interfaces. Complete runtime SKU, APEX, kernel and allocation evidence. |
 | B · SM-A556E | Daily use and Night PASS (reported), gate open | Hima uses DeathUI 9 as his primary ROM. Confirm the installed image pair and remaining [device checks](RUNTIME-TEST-MATRIX.md#per-model-observations) before sign-off. |
-| B · SM-A556B | FAIL (reported boot), HOLD | The installed pair matches. Inspect the [saved panic and call trace](RUNTIME-TEST-MATRIX.md#previous-kernel-panic) and verify product separately. |
+| B · SM-A556B | FAIL (reported boot), HOLD | The installed pair matches. Check retained Android failures preceding the [bootchecker restart](RUNTIME-TEST-MATRIX.md#a556b-reset-timeline). Product remains unverified. |
 | C · publication | HOLD | Maintainer approval, confirmed redistribution rights, trusted recovery, immutable downloads and independently verified checksums. A5560 remains unsupported. |
 
 The review changes diagnostics, validation, tests, build safeguards and documentation. It leaves the frozen binaries, main, boot chain, firmware, security settings and live OTA untouched. No ROM has been rebuilt from this branch.
 
 ## A556B boot report
 
-On 17 December the maintainer relayed a failed boot on a physical SM-A556B. The tester reported using BYI1 and flashing a vendor image. The Android logo faded and the tester did not reach a usable UI. The subsequent BYI1 recovery readback matches the exact shared system and regional B vendor. A repeating reboot has not been established. **Do not distribute this candidate for B.**
+On 17 December the maintainer relayed a failed boot on a physical SM-A556B. The Android logo faded before the tester reached a usable UI. The subsequent BYI1 recovery readback matches the exact shared system and regional B vendor. **Do not distribute this candidate for B.**
 
-BootCheck also matched the BYI1 reference for ODM and both DLKM partitions. Product has a larger allocation and remains unidentified. A saved last_kmsg record contains a display warning, a kernel panic marker and a restart or power-off marker, in first-observed order. The first report contains no panic reason, timing or stack frames. Its relationship to the reported failed boot still needs confirmation.
+BootCheck also matched the BYI1 reference for ODM and both DLKM partitions. Product has a larger allocation and remains unidentified. The saved kernel buffer covers multiple boots. In one, bootchecker reported repeated resets and requested an R2 restart before panel shutdown. A later boot entered the hard reset callback six seconds after key events. The [timeline](RUNTIME-TEST-MATRIX.md#a556b-reset-timeline) separates the two restarts. Neither identifies the first failure or establishes which boot the tester saw.
 
 The three earlier private logs cover OrangeFox R12.0_8. Recovery selected the BYI1 TEE set, initialized KeyMint, mounted data and installed the device-encrypted key. Its later user unlock failed. That sequence cannot establish the Android boot failure. The [investigation](RUNTIME-TEST-MATRIX.md#a556b-boot-investigation) records separate stages, evidence gaps and a read-only check. Preserve the current state. No TEE, encryption or firmware change is justified by these logs.
 

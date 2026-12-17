@@ -52,6 +52,27 @@ The [follow-up reader](../tools/eb_panic_check.py) separates panic headlines fro
 - If the phone is still in the authorized OrangeFox session, use `python DeathUI9-PanicCheck.zip --adb`. Without a usable default file, it can filter the existing last_kmsg on the phone. The live filter preserves line positions only. The saved file takes priority. Check whether it belongs to this attempt. This mode separately compares available recovery module files, EROFS geometry and a BYI1-length product prefix for the two known mapping lengths. A prefix match cannot authenticate extra bytes. An EROFS extent larger than the reference would exclude simple trailing padding as the only difference.
 - Review the new `PanicCheck-*.json` privately. Exit 2 is expected for the larger product mapping. Keep the original kernel log private. If only a footer or an unknown category survives, review that numbered line locally and redact sensitive details before describing the reason. No reboot, partition write or additional flash is required.
 
+## A556B reset timeline
+
+The private retained buffer contains damaged records from multiple boots. File positions below count LF separators. Uptime starts over at each boot. The later boot reads a saved R2 reason, which helps establish ordering. Reading that history does not count as a new request.
+
+| Attempt | Uptime | Evidence and interpretation |
+|---|---|---|
+| Earlier | 40.77–42.88 s | Init starts zygote and then bootchecker. A damaged message reports repeated resets. Init receives a power request from bootchecker and accepts `reboot,rescueparty_by_bootchecker R2` (line 10613). The initial cause and exact reset count are unknown. |
+| Earlier | 43.31–49.40 s | Zygote receives SIGTERM. The panel powers off and the kernel records the R2 reboot (line 12426). Shutdown was already underway. |
+| Later | 7.75–7.76 s | Power and volume-down input records coincide with a partially legible timer start. This cannot establish intent or the exact time the screen faded. |
+| Later | 13.457–13.764 s | A frame start timeout (line 7915) precedes a damaged panic headline ending in `Hard Reset Hook` (line 8119). The matching callback appears in the trace (line 8128). The timer was already running when the frame timed out. |
+
+The [A55 reference driver](https://github.com/LineageOS/android_kernel_samsung_a55x/blob/9032d07c2a106fc0eb40b9b5e987a51480ea11b0/drivers/samsung/sec_hard_reset_hook.c) starts a six-second timer when both keys are pressed. Its callback matches the recorded panic. The exact running build is unknown. A display fault may still warrant investigation if independent evidence precedes the timer. The [Android rescue history](https://source.android.com/docs/core/tests/debug/rescue-party) can help identify earlier failures. Samsung's R2 label alone cannot establish a particular AOSP trigger or threshold.
+
+If the device is still in the same authorized OrangeFox session on BYI1, a PC with Python 3.11+ and ADB can check existing system reports. Keep the ZIP intact and run this command by itself.
+
+```sh
+python DeathUI9-PanicCheck.zip --android-evidence
+```
+
+The [on-device filter](../tools/eb_android_evidence.py) checks only readable Android rescue history and up to five recent text or gzip reports for each system_server crash, native crash and watchdog tag. It returns fixed categories and collection status. Reports may describe older boots. A missing or unreadable report cannot exclude a failure. Review only the generated `PanicCheck-*.json` privately. No partition reads, mounts, unlocking, writes to the phone or network upload are requested in this mode. If the session has ended, skip this check. Do not reboot or reflash for it.
+
 ## Short low-light test
 
 Use this optional test if the issue recurs or if a controlled comparison is needed. A successful observation can be recorded without logs. Use a PC with Python 3.11+ and one already authorized ADB device. If the diagnostic ZIP is available, skip the packaging command. Maintainers can generate it offline from this branch.
