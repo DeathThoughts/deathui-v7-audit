@@ -7,7 +7,7 @@
 | Gate | Result | Next evidence |
 |---|---|---|
 | A · engineering | BLOCKED | Resolve the eight [VINTF findings](EB-COMPATIBILITY-MATRIX.md) per model with supported interfaces. Complete runtime SKU, APEX, kernel and allocation evidence. |
-| B · SM-A556E | Night PASS by tester report, gate open | Hima used the latest system. Confirm the regional image pair and remaining [device checks](RUNTIME-TEST-MATRIX.md#per-model-observations) before sign-off. |
+| B · SM-A556E | Daily use and Night PASS (reported), gate open | Hima uses DeathUI 9 as his primary ROM. Confirm the installed image pair and remaining [device checks](RUNTIME-TEST-MATRIX.md#per-model-observations) before sign-off. |
 | B · SM-A556B | FAIL (reported boot), HOLD | Identify the installed pair and recover [earlier boot evidence](RUNTIME-TEST-MATRIX.md#a556b-boot-investigation). The available logs cover OrangeFox. |
 | C · publication | HOLD | Maintainer approval, confirmed redistribution rights, trusted recovery, immutable downloads and independently verified checksums. A5560 remains unsupported. |
 
@@ -20,6 +20,8 @@ On 17 December the maintainer relayed a failed boot on a physical SM-A556B. The 
 The three private logs cover OrangeFox R12.0_8. Recovery selected the BYI1 TEE set, initialized KeyMint, mounted data and installed the device-encrypted key. Its later user unlock failed. That sequence cannot establish the Android boot failure. The [investigation](RUNTIME-TEST-MATRIX.md#a556b-boot-investigation) records separate stages, evidence gaps and a read-only check. Preserve the current state. No TEE, encryption or firmware change is justified by these logs.
 
 ## A556E field report
+
+On 17 December 2026 the maintainer confirmed that Hima uses DeathUI 9 as his primary ROM on the SM-A556E. This supports everyday usability on that device. The duration of use and any interruptions are unknown. Keep the current E configuration as the reference while investigating B separately.
 
 On 16 December 2026 the maintainer relayed Hima's successful use of the latest system on an SM-A556E, specifically including the camera at night. The latest shared system in the repository is the camera consolidation at `ec0d526e`. Keep its camera files unchanged. The earlier low-light crash was absent in the reported use. Reopen that investigation if the problem returns.
 

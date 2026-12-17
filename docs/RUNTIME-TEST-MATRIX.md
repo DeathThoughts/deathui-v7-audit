@@ -80,7 +80,9 @@ The checker row requires its own explicit result. Even if the inventory matches,
 
 **Report received 16 December 2026.** Hima used the latest system on a physical SM-A556E. The maintainer relayed that general use and the camera at night worked. There are no logs for this report. The latest repository system is `ec0d526e` from [run 49648289587](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/49648289587). That association comes from the version description. No independent tester-side hashes, region, change list or precise test time are available. No matched regression comparison was supplied.
 
-**Report received 17 December 2026.** The [B field report](#a556b-boot-investigation) blocks testing beyond boot.
+**SM-A556E follow-up, 17 December 2026.** The maintainer confirmed that Hima uses DeathUI 9 as his primary ROM. This strengthens the ordinary-use observation on the same handset. No duration, incident count or additional device was reported.
+
+**SM-A556B report, 17 December 2026.** The [B field report](#a556b-boot-investigation) blocks testing beyond boot.
 
 PASS or FAIL (reported) records a specific tester observation. NOT TESTED means a separate result for that row has not been documented. The general success report does not establish every individual check. The exact-pair hardware gate remains open for each model.
 
@@ -89,7 +91,7 @@ In guided mode record each check separately as PASS, FAIL, WARNING or NOT TESTED
 | Observation and evidence | A556E | A556B |
 |---|---|---|
 | Reached usable Android UI | PASS (reported) | FAIL (reported) |
-| Usable system during ordinary use | PASS (reported) | NOT TESTED |
+| Used as the primary ROM for daily tasks | PASS (reported) | NOT TESTED |
 | Cold boot, reboot, touch, multi-touch and display | NOT TESTED | NOT TESTED |
 | Local media, audible A2DP, resume, reconnect, second supported codec, headset calls | NOT TESTED | NOT TESTED |
 | Speaker, recorded microphone playback and ordinary calls both ways | NOT TESTED | NOT TESTED |

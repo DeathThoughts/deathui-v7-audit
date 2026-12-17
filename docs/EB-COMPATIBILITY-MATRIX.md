@@ -54,7 +54,7 @@ The [reference](../references/eb-beta1.json) contains exact stock archive, syste
 
 | Model | Firmware | Stock vendor → corrected vendor bytes | Hardware |
 |---|---|---:|---|
-| SM-A556E | A556EXXSABYI4 | 1,480,421,376 → 607,727,616 | Hima reports Night works on the latest system. Vendor digest unconfirmed. |
+| SM-A556E | A556EXXSABYI4 | 1,480,421,376 → 607,727,616 | [Daily use and Night mode reported](RUNTIME-TEST-MATRIX.md#per-model-observations) on Hima's device. Installed vendor digest unconfirmed. |
 | SM-A556B | A556BXXSABYI1 | 1,481,334,784 → 608,006,144 | [Boot failure reported](RUNTIME-TEST-MATRIX.md#a556b-boot-investigation), B on hold |
 
 The [original vendor build log](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/49456191934/job/152241689723) records both exact corrected image hashes, filesystem readback and SGPU verification. The eight-byte change to `vendor/lib64/libSGPUOpenCL.so` preserved metadata. Both vendors retained those hashes through the base and frozen builds. The earlier round-trip experiment produced different image hashes, so its bytes are excluded. SGPU behavior on the frozen system remains open.

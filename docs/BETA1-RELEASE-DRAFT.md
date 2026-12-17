@@ -10,7 +10,7 @@
 
 | Device | Required baseline | Current scope |
 |---|---|---|
-| SM-A556E | A556EXXSABYI4 | Hima reports the latest system works, including Night capture. Exact image pair and broader hardware coverage pending. |
+| SM-A556E | A556EXXSABYI4 | Hima uses DeathUI 9 as his daily driver and reports that Night mode works. Exact image pair and broader hardware coverage pending. |
 | SM-A556B | A556BXXSABYI1 | **ON HOLD.** A tester reported a failed boot after the Android logo. Do not install this build on B. |
 | SM-A5560 and all other variants | None | Unsupported. |
 
