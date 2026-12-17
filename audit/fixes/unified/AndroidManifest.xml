@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.codex.glasscenter">
+    <uses-permission android:name="android.permission.SET_WALLPAPER"/>
+    <queries>
+        <package android:name="com.android.systemui"/>
+        <package android:name="com.sec.android.app.launcher"/>
+        <package android:name="com.samsung.android.biometrics.app.setting"/>
+        <package android:name="dev.flexy.phototile"/>
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LAUNCHER"/>
+        </intent>
+        <intent><action android:name="org.adw.launcher.THEMES"/></intent>
+        <intent><action android:name="com.novalauncher.THEME"/></intent>
+        <intent><action android:name="com.gau.go.launcherex.theme"/></intent>
+        <intent><action android:name="com.teslacoilsw.launcher.THEME"/></intent>
+        <intent><action android:name="com.anddoes.launcher.THEME"/></intent>
+    </queries>
+    <application android:allowBackup="false" android:label="Glass Center"
+        android:icon="@drawable/ic_center" android:supportsRtl="true"
+        android:enableOnBackInvokedCallback="false" android:theme="@android:style/Theme.DeviceDefault.DayNight">
+        <meta-data android:name="xposedmodule" android:value="true"/>
+        <meta-data android:name="xposeddescription" android:value="i Launcher, Fluid Motion, OneGlass, iOS Notifications e Liquid Glass para One UI. Teste experimental."/>
+        <meta-data android:name="xposedminversion" android:value="93"/>
+        <meta-data android:name="xposedscope" android:resource="@array/xposed_scope"/>
+        <meta-data android:name="xposedsharedprefs" android:value="true"/>
+        <activity android:name="dev.codex.glasscenter.MainActivity" android:exported="true"
+            android:theme="@android:style/Theme.Material.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+                <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS"/>
+            </intent-filter>
+        </activity>
+        <activity android:name="com.glass.ios26tilt.Settings" android:label="i Launcher" android:exported="false"/>
+        <activity android:name="com.monotonnoe.oneglass.engine.SettingsActivity" android:label="OneGlass" android:exported="false"/>
+        <activity android:name="dev.codex.iosnotifications.MainActivity" android:label="iOS Notifications"
+            android:theme="@android:style/Theme.Material.NoActionBar" android:exported="false"/>
+        <activity android:name="dev.flexy.fluidmotion.SettingsActivity" android:label="Fluid Motion" android:exported="false"/>
+        <provider android:name="dev.codex.iosnotifications.ConfigProvider" android:authorities="dev.codex.glasscenter.config"
+            android:exported="true" android:grantUriPermissions="false"/>
+        <provider android:name="dev.flexy.pixelstatusicons.SettingsProvider" android:authorities="dev.codex.glasscenter.icons"
+            android:directBootAware="true" android:exported="true"/>
+        <provider android:name="com.monotonnoe.oneglass.engine.SettingsProvider" android:authorities="dev.codex.glasscenter.lock"
+            android:exported="true"/>
+        <provider android:name="dev.flexy.fluidmotion.SettingsProvider" android:authorities="dev.codex.glasscenter.motion"
+            android:exported="true"/>
+        <provider android:name="io.orvex.oneui.settings.SettingsProvider" android:authorities="dev.codex.glasscenter.genie"
+            android:exported="true"/>
+    </application>
+</manifest>
