@@ -6,7 +6,7 @@ Use the runtime checks only on already authorized equipment with an existing ADB
 
 ## A556B boot investigation
 
-**17 December 2026 · B tester · SM-A556B · A556BXXSABYI1 · FAIL (reported), HOLD.** The tester saw the Android logo fade before reaching a usable system and reported flashing vendor. The next device state, exact attempt time, CSC, local changes and tester-side digests are unknown. Recovery reports a BYI1 bootloader. The candidate association remains provisional. There is no matched baseline for a regression verdict.
+**17 December 2026 · B tester · SM-A556B · A556BXXSABYI1 · FAIL (reported), HOLD.** The tester saw the Android logo fade before reaching a usable system and reported flashing vendor. The next device state, exact attempt time, CSC and intervening changes are unknown. Recovery reports a BYI1 bootloader. A later readback confirmed the installed candidate pair. There is no matched baseline for a regression verdict.
 
 | Private evidence | Observation | Scope |
 |---|---|---|
@@ -27,6 +27,30 @@ Maintainers can run `python tools/pack_eb_boot.py DeathUI9-BootCheck.zip` from t
 - `python DeathUI9-BootCheck.zip --images DIR` checks original PC files against the pinned system and B vendor hashes. Host file checks cannot establish installed identity. Combine options when appropriate.
 
 Review only the new `BootCheck-*.json` before sharing privately. Exit 2 marks incomplete or unexpected evidence. Exit 0 describes collection only. The automated boot field stays NOT TESTED. The manual result below remains FAIL. A missing panic marker cannot rule out a crash. Correlate a relevant earlier trace with the physical outcome and exact image provenance before changing the port.
+
+## Previous kernel panic
+
+**17 December 2026 · SM-A556B.** The returned BootCheck JSON reported OrangeFox on BYI1. Each of five reported byte counts and SHA-256 values was checked against the [frozen manifest](../references/eb-beta1.json). The manifest revision alone cannot identify installed files. These results describe the mappings at collection time.
+
+| Mapping | Measured bytes | Result |
+|---|---:|---|
+| system | 6,429,159,424 | Frozen common system matched |
+| vendor | 608,006,144 | Frozen B vendor matched |
+| odm | 1,589,248 | BYI1 matched |
+| vendor_dlkm | 5,361,664 | BYI1 matched |
+| system_dlkm | 12,455,936 | BYI1 matched |
+| product | 2,043,125,760 | 157,171,712 bytes larger than the BYI1 file. No digest was taken. |
+
+The product length explains BootCheck exit 2. The automated boot field remains NOT TESTED because this was a recovery session. The reported failure still stands. Never change product solely on the basis of a different allocation.
+
+One last_kmsg record yielded `display_error`, `kernel_panic` and `reboot_request` in that order. BootCheck keeps only each marker's first appearance. Its display filter includes timeouts, underruns and enable failures. Its panic filter also matches the repeated end banner. Its final marker includes power-off. The result establishes neither timing nor causality. A different attempt or manual reset could account for a saved record.
+
+The [follow-up reader](../tools/eb_panic_check.py) separates panic headlines from end banners and keeps only fixed reason categories, selected frame names and nearby event positions. It distinguishes a preceding display timeout from a panic that names the display driver. Compare the result with the observed restart and any intervening recovery visits. Use the [Linux crash analysis guide](https://docs.kernel.org/admin-guide/bug-hunting.html) for trace interpretation. The A55 [DECON](https://github.com/LineageOS/android_kernel_samsung_a55x/blob/9032d07c2a106fc0eb40b9b5e987a51480ea11b0/drivers/gpu/drm/samsung/dpu/exynos_drm_decon.c) and [DSIM](https://github.com/LineageOS/android_kernel_samsung_a55x/blob/9032d07c2a106fc0eb40b9b5e987a51480ea11b0/drivers/gpu/drm/samsung/dpu/exynos_drm_dsim.c) sources supply diagnostic vocabulary only. The exact running kernel build is unknown.
+
+- Maintainers can build the ZIP with `python tools/pack_eb_panic.py DeathUI9-PanicCheck.zip --stock path/to/stock.zip`. Omit the stock option when reproducing the kit without the private audit.
+- To inspect an existing private `last_kmsg.txt` in the same directory, run `python DeathUI9-PanicCheck.zip` on the PC. Use `--log FILE` for another path. Local timestamps are relative to each headline when present. The reader keeps at most three recent headlines and bounded event windows. An unknown reason can leave an empty category list.
+- If the phone is still in the authorized OrangeFox session, use `python DeathUI9-PanicCheck.zip --adb`. Without a usable default file, it can filter the existing last_kmsg on the phone. The live filter preserves line positions only. The saved file takes priority. Check whether it belongs to this attempt. This mode separately compares available recovery module files, EROFS geometry and a BYI1-length product prefix for the two known mapping lengths. A prefix match cannot authenticate extra bytes. An EROFS extent larger than the reference would exclude simple trailing padding as the only difference.
+- Review the new `PanicCheck-*.json` privately. Exit 2 is expected for the larger product mapping. Keep the original kernel log private. If only a footer or an unknown category survives, review that numbered line locally and redact sensitive details before describing the reason. No reboot, partition write or additional flash is required.
 
 ## Short low-light test
 

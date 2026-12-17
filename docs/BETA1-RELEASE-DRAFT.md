@@ -16,7 +16,7 @@
 
 ## Known issues and release blockers
 
-The [A556B incident](RUNTIME-TEST-MATRIX.md#a556b-boot-investigation) blocks B distribution. Android failure cause and installed image hashes remain unknown.
+The [A556B incident](RUNTIME-TEST-MATRIX.md#a556b-boot-investigation) blocks B distribution. The installed system and B vendor hashes match the frozen candidate. The previous kernel log contains a panic marker. Its cause, association with the failed attempt and product identity remain open.
 
 Both offline E/B snapshots return INCOMPATIBLE with [eight unresolved contracts](EB-COMPATIBILITY-MATRIX.md). Hima's [A556E report](RUNTIME-TEST-MATRIX.md#per-model-observations) supersedes the earlier low-light crash for that trial. Repeated Night, dim Auto and Super Night remain separate checks. Prior builds also showed an early ch_zygote abort, paired but silent Bluetooth audio, intermittent data loss and unreliable 5 GHz hotspot operation. Their status on the exact image pair remains open. Camera mode availability and quality, Gallery edits, messaging video, AOD, thermals and idle pressure require the [device checklist](RUNTIME-TEST-MATRIX.md). No UHD60, 8K, Horizon Lock, payment or security-service support claim.
 
