@@ -54,6 +54,14 @@ class ReplayTests(unittest.TestCase):
                     replay.replay(Path(temp), bad)
                 runner.assert_not_called()
 
+    def test_wrong_target_never_reaches_checker(self):
+        bad = {replay.reference.FW: b"other", replay.MANIFEST: b"stock"}
+        with patch.object(replay.subprocess, "run") as runner:
+            for target in ({}, bad, dict(bad, other=b"extra")):
+                with self.assertRaises(ValueError):
+                    replay.byi1_trials("checker", Path("."), Path("."), target, CASES, "E")
+            runner.assert_not_called()
+
     def test_staged_inputs_same_device_per_pair_and_separate_regions(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -70,7 +78,11 @@ class ReplayTests(unittest.TestCase):
                     z.writestr("xml/vendor/vendor/etc/vintf/manifest.xml", key)
                     for directory, name, content in (("stock", "control-7-", key.encode()), ("rom", "candidate-", b"frozen")):
                         z.writestr("xml/" + directory + "/" + replay.reference.FW, b"donor" if directory == "rom" else content)
+                        z.writestr("xml/" + directory + "/" + replay.MANIFEST, b"manifest-" + content)
+                        z.writestr("xml/" + directory + "/system_ext/etc/vintf/manifest.xml", directory)
                         cases[name + key] = dict(CASES[name + key], matrix_sha256=replay.eb.digest(content))
+
+            seen = {"B": [], "E": []}
 
             def fake(args, **kwargs):
                 roots = {entry.split(":", 1)[0]: Path(entry.split(":", 1)[1])
@@ -79,6 +91,9 @@ class ReplayTests(unittest.TestCase):
                 key = (roots["/vendor"] / "etc/vintf/manifest.xml").read_text()
                 self.assertEqual((roots["/apex"] / "apex-info-list.xml").read_text(), key)
                 matrix = (roots["/system"] / "etc/vintf/compatibility_matrix.device.xml").read_bytes()
+                manifest = (roots["/system"] / "etc/vintf/manifest.xml").read_bytes()
+                extra = (roots["/system_ext"] / "etc/vintf/manifest.xml").read_text()
+                seen[key].append((matrix, manifest, extra))
                 case = ("candidate-" if matrix == b"frozen" else "control-7-") + key
                 return subprocess.CompletedProcess(args, 65, log(cases[case]["unmatched"]), "")
 
@@ -88,7 +103,7 @@ class ReplayTests(unittest.TestCase):
                     patch.object(replay.subprocess, "run", side_effect=fake) as runner:
                 result = replay.replay(root, tool)
             self.assertEqual({c.args[1] for c in validate.call_args_list}, {"base", "validation", "stock_E", "stock_B"})
-            self.assertEqual(runner.call_count, 4)
+            self.assertEqual(runner.call_count, 10)
             self.assertFalse(result["flash_approved"] or result["hardware_verified"])
             for model, firmware in replay.eb.MODELS.items():
                 row = result["models"][model]
@@ -97,3 +112,17 @@ class ReplayTests(unittest.TestCase):
                 self.assertEqual(row["common"], CASES["control-7-" + model[-1]]["unmatched"])
                 self.assertEqual(len(row["candidate_only"]), 5)
                 self.assertEqual(row["stock_only"], [])
+                key = model[-1].encode()
+                self.assertEqual(seen[model[-1]], [
+                    (key, b"manifest-" + key, "stock"),
+                    (b"frozen", b"manifest-frozen", "rom"),
+                    (b"frozen", b"manifest-B", "rom"),
+                    (b"B", b"manifest-frozen", "rom"),
+                    (b"B", b"manifest-B", "rom"),
+                ])
+                trials = row["byi1_framework_trials"]
+                self.assertEqual(set(trials), {"manifest_only", "matrix_only", "both"})
+                for name, trial in trials.items():
+                    self.assertEqual(trial["rc"], 65)
+                    expected = "candidate-" + model[-1] if name == "manifest_only" else "control-7-B"
+                    self.assertEqual(trial["unmatched"], CASES[expected]["unmatched"])

@@ -3,12 +3,16 @@ import argparse
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 import compare_eb_reference as reference
 import eb_release as eb
+
+MANIFEST = "system/etc/vintf/manifest.xml"
 
 
 def findings(rc, output):
@@ -41,6 +45,32 @@ def evaluate(checker, framework, device, expected):
     return proc.returncode, set(observed)
 
 
+def byi1_trials(checker, framework, device, target, cases, key):
+    """Isolate the two framework XMLs selected by the A55 BYI1 target recipe.
+
+    Only archived XML is used. Keep the device, APEX list, remaining framework
+    fragments and checker properties fixed. Never emit a replacement XML.
+    """
+    eb.require(set(target) == {MANIFEST, reference.FW}, "Expected exactly two BYI1 inputs")
+    stock, frozen = cases["control-7-B"], cases["candidate-" + key]
+    eb.require(eb.digest(target[reference.FW]) == stock["matrix_sha256"], "Unexpected BYI1 matrix")
+    eb.require(eb.file_hash(framework / reference.FW) == frozen["matrix_sha256"], "Unexpected starting matrix")
+    eb.require(stock["properties"] == frozen["properties"], "Different checker properties")
+    trials = {}
+    for name, paths in (("manifest_only", (MANIFEST,)), ("matrix_only", (reference.FW,)),
+                        ("both", (reference.FW, MANIFEST))):
+        with TemporaryDirectory() as tmp:
+            copy = shutil.copytree(framework, Path(tmp) / "framework")
+            for path in paths:
+                (copy / path).write_bytes(target[path])
+            expected = stock if reference.FW in paths else frozen
+            rc, unmatched = evaluate(checker, copy, device, expected)
+            trials[name] = {"rc": rc, "unmatched": sorted(unmatched),
+                            "matrix_sha256": eb.file_hash(copy / reference.FW),
+                            "manifest_sha256": eb.file_hash(copy / MANIFEST)}
+    return trials
+
+
 def replay(inputs, checker):
     ref = eb.load()
     cases = reference.read()["cases"]
@@ -49,6 +79,8 @@ def replay(inputs, checker):
         eb.check_report(ref, key, inputs / (key + ".zip"))
     with ZipFile(inputs / "base.zip") as z:
         readback = z.read("matrix-readback.xml")
+    with ZipFile(inputs / "stock_B.zip") as z:
+        target = {path: z.read("xml/stock/" + path) for path in (reference.FW, MANIFEST)}
     result = {"commit": ref["commit"], "checker": reference.CHECKER, "models": {},
               "scope": "offline XML snapshots", "flash_approved": False, "hardware_verified": False}
     for model, firmware in eb.MODELS.items():
@@ -69,10 +101,12 @@ def replay(inputs, checker):
             # The frozen build retained the base matrix. Never synthesize a new declaration.
             (xml / "rom" / reference.FW).write_bytes(readback)
             candidate_rc, candidate = evaluate(checker, xml / "rom", device, cases["candidate-" + key])
+            trials = byi1_trials(checker, xml / "rom", device, target, cases, key)
         result["models"][model] = {
             "firmware": firmware, "stock_rc": stock_rc, "candidate_rc": candidate_rc,
             "common": sorted(stock & candidate), "candidate_only": sorted(candidate - stock),
             "stock_only": sorted(stock - candidate),
+            "byi1_framework_trials": trials,
         }
     return result
 
@@ -82,4 +116,9 @@ if __name__ == "__main__":
     parser.add_argument("--inputs", type=Path, default=Path.cwd())
     parser.add_argument("--checker", type=Path, default=Path("hosttools/bin/checkvintf"))
     report = parser.parse_args()
-    print(json.dumps(replay(report.inputs, report.checker.resolve()), indent=2))
+    result = replay(report.inputs, report.checker.resolve())
+    for model, data in result["models"].items():
+        for name, row in data["byi1_framework_trials"].items():
+            print(model, "BYI1 XML", name, "exit", row["rc"], "unmatched", len(row["unmatched"]),
+                  file=sys.stderr)
+    print(json.dumps(result, indent=2))
