@@ -1,6 +1,32 @@
 # Read-only E/B test protocol
 
-Use this only on already authorized equipment with an existing ADB connection. This document grants no installation approval. Confirm the physical model and region independently. The donor system model property may identify the donor. Check the supplied system and vendor image files against the [frozen reference](../references/eb-beta1.json) and record the provenance of the actual installed pair. The tool checks selected live files and properties. It never reads whole device partitions.
+For a failed boot, use the [A556B incident protocol](#a556b-boot-investigation) below. The ordinary runtime and low-light checks require a running Android system.
+
+Use the runtime checks only on already authorized equipment with an existing ADB connection. This document grants no installation approval. Confirm the physical model and region independently. The donor system model property may identify the donor. Check the supplied system and vendor image files against the [frozen reference](../references/eb-beta1.json) and record the provenance of the actual installed pair. The tool checks selected live files and properties. It never reads whole device partitions.
+
+## A556B boot investigation
+
+**17 December 2026 · B tester · SM-A556B · A556BXXSABYI1 · FAIL (reported), HOLD.** The tester saw the Android logo fade before reaching a usable system and reported flashing vendor. The next device state, exact attempt time, CSC, local changes and tester-side digests are unknown. Recovery reports a BYI1 bootloader. The candidate association remains provisional. There is no matched baseline for a regression verdict.
+
+| Private evidence | Observation | Scope |
+|---|---|---|
+| Recovery log 1, 688 and logcat 73 | OrangeFox R12.0_8, BYI1, first-stage mount skipped in recovery mode | The supplied logcat starts in recovery. The kernel excerpt overlaps this session. |
+| Logcat 3528, 3577, 3585, 4123 | Recovery read Android 17 properties, copied the BYI1 compatibility TEE set, completed preparation and initialized SKeymint | This describes recovery only. |
+| Recovery log 159–173 and logcat 4305, 4465 | Initial raw data mount attempts failed. Metadata decryption succeeded, F2FS mounted on the mapped device and the user 0 DE key was installed. | The early mount messages precede success. |
+| Logcat 4578 and recovery log 178–193 | OrangeFox found no working CE key during automatic unlock. Its fallback could not read secdis and reported a user 0 decryption failure. | The [Android storage model](https://source.android.com/docs/security/features/encryption/file-based) permits Direct Boot with CE locked. No conclusion about user credentials, data corruption or Android's cause of failure. |
+| Logcat 4596–4615, 5198–5233 and recovery log 1569–1578 | Earlier EROFS mounts succeeded. Later recovery opens failed for system, product, ODM and both DLKM mappings. Vendor still mounted. | Treat unavailable logical mappings as missing evidence. Do not recreate them. |
+
+The displayed system size of 6,131 MB and vendor size of 579 MB cannot authenticate the pair. Both candidate vendors display as 579 whole MiB and have root NID 36. Product showed 1,917 MB, while the archived BYI1 product file is 1,885,954,048 bytes (about 1,799 MiB). The recovery display, filesystem size, logical allocation and archived file length can differ. Check exact bytes before assigning a cause.
+
+**Preserve existing evidence.** Do not reboot to obtain logs, repeat the flash, format data, wipe metadata or substitute trusted components. Keep raw files private. Ask whether the device restarted on its own, went to recovery automatically or stayed black. If the tester entered recovery manually, record that separately. No PIN, keys or personal identifiers are needed.
+
+Maintainers can run `python tools/pack_eb_boot.py DeathUI9-BootCheck.zip` from this branch. On a PC with Python 3.11+, keep the ZIP intact. Choose only the applicable checks.
+
+- `python DeathUI9-BootCheck.zip --adb` requires one already authorized A556B in OrangeFox on BYI1. The [reader](../tools/eb_boot_check.py) checks recovery first and filters existing [ramoops records](https://docs.kernel.org/admin-guide/ramoops.html) and legacy last_kmsg on the phone. It never enters recovery, changes settings, mounts filesystems, requests credentials or reads private storage. Only the allowlisted logical system, vendor, product, ODM and DLKM nodes are eligible for an on-device SHA-256. The active slot, mapped name and exact known length must agree. An unavailable mapping or different length leaves identity unresolved.
+- `python DeathUI9-BootCheck.zip --logs a556b-pstore` checks saved files locally without ADB. Recognized names include console, dmesg and pmsg ramoops files, last_kmsg, recovery.log, dmesg.log and logcat.log. Each file retains its own marker positions. Compressed or binary records may yield no usable markers. Verify the session before attributing any signal to Android.
+- `python DeathUI9-BootCheck.zip --images DIR` checks original PC files against the pinned system and B vendor hashes. Host file checks cannot establish installed identity. Combine options when appropriate.
+
+Review only the new `BootCheck-*.json` before sharing privately. Exit 2 marks incomplete or unexpected evidence. Exit 0 describes collection only. The automated boot field stays NOT TESTED. The manual result below remains FAIL. A missing panic marker cannot rule out a crash. Correlate a relevant earlier trace with the physical outcome and exact image provenance before changing the port.
 
 ## Short low-light test
 
@@ -54,12 +80,15 @@ The checker row requires its own explicit result. Even if the inventory matches,
 
 **Report received 16 December 2026.** Hima used the latest system on a physical SM-A556E. The maintainer relayed that general use and the camera at night worked. There are no logs for this report. The latest repository system is `ec0d526e` from [run 49648289587](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/49648289587). That association comes from the version description. No independent tester-side hashes, region, change list or precise test time are available. No matched regression comparison was supplied.
 
-PASS (reported) records a specific tester observation. NOT TESTED means a separate result for that row has not been documented. The general success report does not establish every individual check. The exact-pair hardware gate remains open for each model.
+**Report received 17 December 2026.** The [B field report](#a556b-boot-investigation) blocks testing beyond boot.
+
+PASS or FAIL (reported) records a specific tester observation. NOT TESTED means a separate result for that row has not been documented. The general success report does not establish every individual check. The exact-pair hardware gate remains open for each model.
 
 In guided mode record each check separately as PASS, FAIL, WARNING or NOT TESTED. Indicate a regression only if there is a matched comparison. Each session records model, firmware, region, image hashes, UTC time, alias and phase. Retain mode, frame rate, failure stage and sanitized evidence references alongside each specific observation. Use a fresh session for a different image pair, frame rate or codec.
 
 | Observation and evidence | A556E | A556B |
 |---|---|---|
+| Reached usable Android UI | PASS (reported) | FAIL (reported) |
 | Usable system during ordinary use | PASS (reported) | NOT TESTED |
 | Cold boot, reboot, touch, multi-touch and display | NOT TESTED | NOT TESTED |
 | Local media, audible A2DP, resume, reconnect, second supported codec, headset calls | NOT TESTED | NOT TESTED |

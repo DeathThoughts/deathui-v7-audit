@@ -1,6 +1,6 @@
 # Camera and Gallery evidence
 
-**SM-A556E · Night PASS by tester report. SM-A556B · untested.** The frozen system at `ec0d526` contains all 25 proposed files, 27,159,070 bytes total. Each appears as an addition with an empty prior hash in the [validation artifact](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/49648289587/artifacts/16932821383). No existing library was replaced. The only other file change is `system/build.prop`. Its recording setting is `debug.stagefright.c2inputsurface=-1`. The previous and resulting hashes are in [the reference](../references/eb-beta1.json) under `camera.build_prop`.
+**SM-A556E · Night PASS by tester report. SM-A556B · camera untested after a reported boot failure.** The frozen system at `ec0d526` contains all 25 proposed files, 27,159,070 bytes total. Each appears as an addition with an empty prior hash in the [validation artifact](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/49648289587/artifacts/16932821383). No existing library was replaced. The only other file change is `system/build.prop`. Its recording setting is `debug.stagefright.c2inputsurface=-1`. The previous and resulting hashes are in [the reference](../references/eb-beta1.json) under `camera.build_prop`.
 
 ## How the files were traced
 

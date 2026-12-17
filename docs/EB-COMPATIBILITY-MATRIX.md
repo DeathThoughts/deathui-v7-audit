@@ -55,7 +55,7 @@ The [reference](../references/eb-beta1.json) contains exact stock archive, syste
 | Model | Firmware | Stock vendor → corrected vendor bytes | Hardware |
 |---|---|---:|---|
 | SM-A556E | A556EXXSABYI4 | 1,480,421,376 → 607,727,616 | Hima reports Night works on the latest system. Vendor digest unconfirmed. |
-| SM-A556B | A556BXXSABYI1 | 1,481,334,784 → 608,006,144 | Experimental, independent test outstanding |
+| SM-A556B | A556BXXSABYI1 | 1,481,334,784 → 608,006,144 | [Boot failure reported](RUNTIME-TEST-MATRIX.md#a556b-boot-investigation), B on hold |
 
 The [original vendor build log](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/49456191934/job/152241689723) records both exact corrected image hashes, filesystem readback and SGPU verification. The eight-byte change to `vendor/lib64/libSGPUOpenCL.so` preserved metadata. Both vendors retained those hashes through the base and frozen builds. The earlier round-trip experiment produced different image hashes, so its bytes are excluded. SGPU behavior on the frozen system remains open.
 
@@ -73,6 +73,8 @@ On 16 December 2026 both vendor entries were read by byte range from the [frozen
 | SM-A556B | 1,370 | 187 | 189 | 1 |
 
 Both images contain the expected SGPU change. Every other regular file matched its own stock inventory. The shared paths with different E/B digests include the camera HAL, Wi-Fi firmware, regulatory database, radio configuration service, RIL library and NFC library. In particular, the two regulatory files have the same size, as do the RIL binaries. File sizes alone cannot identify a regional set.
+
+The pinned stock layout contains 35 regular files under `vendor/tee` per model. Of 34 common paths, 33 differ by SHA-256. Each model also has one exclusive path. The two `vendor/etc/fstab.*` digests match across models, as do the corresponding `fstab.s5e8845` and `first_stage_ramdisk/fstab.s5e8845` files across the two stock vendor_boot inventories. These are separate comparisons within each location. The stock KeyMint and Gatekeeper service executables match across the models, while `vendor/lib64/libskeymint_cli.so` differs. Preserve the complete regional sets. The readback covers the packaged vendor. It cannot establish the tester's installed vendor, running firmware or recovery's separate compatibility copy.
 
 For each of the five additional VINTF findings, the reader checked the manifest instance, init executable reference, service's direct ELF dependency and interface library SONAME. Both devices expose KHDM v1 and KG v2 through AIDL, and Blockchain, ICCC and Payment through HIDL 1.0. These results agree with the archived vendor inventories. The service binaries and interface libraries for those contracts are identical between E and B. Swapping regional files cannot close these five gaps. This does not prove service startup or successful Binder transactions. Keep the trusted components intact.
 

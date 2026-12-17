@@ -1,6 +1,6 @@
 # DeathUI 9 · Beta 1 engineering status
 
-**Hold for compatibility and hardware review · 16 December 2026**
+**Hold for compatibility and hardware review · 17 December 2026**
 
 [Review branch](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/tree/integration/deathui9-beta1-hardening) · [Offline review runs](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/workflows/eb-beta1-review.yml?query=branch%3Aintegration%2Fdeathui9-beta1-hardening) · [Immutable reference](../references/eb-beta1.json)
 
@@ -8,18 +8,24 @@
 |---|---|---|
 | A · engineering | BLOCKED | Resolve the eight [VINTF findings](EB-COMPATIBILITY-MATRIX.md) per model with supported interfaces. Complete runtime SKU, APEX, kernel and allocation evidence. |
 | B · SM-A556E | Night PASS by tester report, gate open | Hima used the latest system. Confirm the regional image pair and remaining [device checks](RUNTIME-TEST-MATRIX.md#per-model-observations) before sign-off. |
-| B · SM-A556B | NOT TESTED, experimental | Independent B device and matched B vendor. No E result transfers to B. |
+| B · SM-A556B | FAIL (reported boot), HOLD | Identify the installed pair and recover [earlier boot evidence](RUNTIME-TEST-MATRIX.md#a556b-boot-investigation). The available logs cover OrangeFox. |
 | C · publication | HOLD | Maintainer approval, confirmed redistribution rights, trusted recovery, immutable downloads and independently verified checksums. A5560 remains unsupported. |
 
 The review changes diagnostics, validation, tests, build safeguards and documentation. It leaves the frozen binaries, main, boot chain, firmware, security settings and live OTA untouched. No ROM has been rebuilt from this branch.
+
+## A556B boot report
+
+On 17 December the maintainer relayed a failed boot on a physical SM-A556B. The tester reported using BYI1 and flashing a vendor image. The Android logo faded and the tester did not reach a usable UI. We have no evidence of a repeating reboot, a specific crash or the exact installed image pair. **Do not distribute this candidate for B.**
+
+The three private logs cover OrangeFox R12.0_8. Recovery selected the BYI1 TEE set, initialized KeyMint, mounted data and installed the device-encrypted key. Its later user unlock failed. That sequence cannot establish the Android boot failure. The [investigation](RUNTIME-TEST-MATRIX.md#a556b-boot-investigation) records separate stages, evidence gaps and a read-only check. Preserve the current state. No TEE, encryption or firmware change is justified by these logs.
 
 ## A556E field report
 
 On 16 December 2026 the maintainer relayed Hima's successful use of the latest system on an SM-A556E, specifically including the camera at night. The latest shared system in the repository is the camera consolidation at `ec0d526e`. Keep its camera files unchanged. The earlier low-light crash was absent in the reported use. Reopen that investigation if the problem returns.
 
-The report came without logs. It establishes a user-visible result. The test time, CSC, tester-side system and vendor digests, and any local file changes were not recorded. The frozen reference identifies the original build and retains its original hardware fields. Track later [observations](RUNTIME-TEST-MATRIX.md#per-model-observations) separately. The next priority for E is field coverage of calls and data, audible Bluetooth after reconnect, hotspot traffic and saved video playback. B needs its own device.
+The report came without logs. It establishes a user-visible result. The test time, CSC, tester-side system and vendor digests, and any local file changes were not recorded. The frozen reference identifies the original build and retains its original hardware fields. Track later [observations](RUNTIME-TEST-MATRIX.md#per-model-observations) separately. The next priority for E is field coverage of calls and data, audible Bluetooth after reconnect, hotspot traffic and saved video playback. The B failure requires independent investigation.
 
-## Work completed while B testing is pending
+## Completed offline checks
 
 Both [vendor images](EB-COMPATIBILITY-MATRIX.md#frozen-vendor-readback) passed full digest and content comparison. In each, only the expected SGPU file differs from stock. The five additional interface gaps are backed by init and ELF evidence on both models. The full runtime collector now distinguishes five more regional files and checks the base audio policy actually reported on the older E device. Replaying three older E policy dumps through the new filter reproduced a declared A2DP port with no Bluetooth device listed as available. No result from this check establishes current audibility or B hardware support.
 

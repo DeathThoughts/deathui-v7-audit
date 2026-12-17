@@ -11,10 +11,12 @@
 | Device | Required baseline | Current scope |
 |---|---|---|
 | SM-A556E | A556EXXSABYI4 | Hima reports the latest system works, including Night capture. Exact image pair and broader hardware coverage pending. |
-| SM-A556B | A556BXXSABYI1 | Experimental. Separate hardware validation required. |
+| SM-A556B | A556BXXSABYI1 | **ON HOLD.** A tester reported a failed boot after the Android logo. Do not install this build on B. |
 | SM-A5560 and all other variants | None | Unsupported. |
 
 ## Known issues and release blockers
+
+The [A556B incident](RUNTIME-TEST-MATRIX.md#a556b-boot-investigation) blocks B distribution. Android failure cause and installed image hashes remain unknown.
 
 Both offline E/B snapshots return INCOMPATIBLE with [eight unresolved contracts](EB-COMPATIBILITY-MATRIX.md). Hima's [A556E report](RUNTIME-TEST-MATRIX.md#per-model-observations) supersedes the earlier low-light crash for that trial. Repeated Night, dim Auto and Super Night remain separate checks. Prior builds also showed an early ch_zygote abort, paired but silent Bluetooth audio, intermittent data loss and unreliable 5 GHz hotspot operation. Their status on the exact image pair remains open. Camera mode availability and quality, Gallery edits, messaging video, AOD, thermals and idle pressure require the [device checklist](RUNTIME-TEST-MATRIX.md). No UHD60, 8K, Horizon Lock, payment or security-service support claim.
 
