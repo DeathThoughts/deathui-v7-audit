@@ -5,7 +5,6 @@ import os
 from pathlib import Path
 import re
 import sys
-from zipfile import ZipFile
 
 import eb_release as eb
 import eb_runtime as runtime
@@ -60,15 +59,7 @@ def filters():
     return "sed -n -E " + " ".join(rules)
 
 
-def load_reference():
-    if not hasattr(globals().get("__loader__"), "archive"):
-        return eb.load()
-    with ZipFile(__loader__.archive) as kit:
-        data = kit.read("eb-beta1.json").replace(b"\r\n", b"\n")
-    eb.require(eb.digest(data) == eb.LOCK_SHA256, "Invalid kit reference")
-    manifest = eb.decode(data)
-    eb.validate(manifest)
-    return manifest
+load_reference = eb.load
 
 
 def identity(manifest, directory, model, manual):

@@ -89,7 +89,13 @@ def validate(m):
 
 
 def load(path=LOCK):
-    data = path.read_bytes().replace(b"\r\n", b"\n")
+    archive = getattr(globals().get("__loader__"), "archive", None)
+    if archive and path == LOCK:
+        with ZipFile(archive) as kit:
+            data = kit.read(LOCK.name)
+    else:
+        data = path.read_bytes()
+    data = data.replace(b"\r\n", b"\n")
     require(digest(data) == LOCK_SHA256, "Frozen reference changed")
     m = decode(data)
     validate(m)

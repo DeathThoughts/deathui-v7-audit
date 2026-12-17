@@ -139,10 +139,10 @@ SAMPLES = {
 }
 
 
-def adb(*args):
+def adb(*args, timeout=20):
     try:
         proc = subprocess.run(["adb", *args], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                              stderr=subprocess.DEVNULL, timeout=20, check=False)
+                              stderr=subprocess.DEVNULL, timeout=timeout, check=False)
         return proc.returncode, proc.stdout
     except subprocess.TimeoutExpired as exc:
         return 124, exc.stdout or b""

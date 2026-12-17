@@ -1,0 +1,24 @@
+"""Create a deterministic diagnostic ZIP containing only approved source files."""
+from pathlib import Path
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+
+import eb_release as eb
+
+
+def write_kit(path, module, readme):
+    eb.require(module in ("eb_night", "eb_boot_check"), "Unknown kit")
+    eb.load()
+    files = {
+        "__main__.py": f"from {module} import main\nraise SystemExit(main())\n".encode("ascii"),
+        "README.txt": readme.encode(),
+        "eb-beta1.json": eb.LOCK.read_bytes(),
+    }
+    for name in (module + ".py", "eb_runtime.py", "eb_release.py"):
+        files[name] = Path(__file__).with_name(name).read_bytes()
+    with ZipFile(path, "x") as kit:
+        for name, data in sorted(files.items()):
+            info = ZipInfo(name)
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
+            kit.writestr(info, data.replace(b"\r\n", b"\n"), compress_type=ZIP_DEFLATED)
+    return eb.file_hash(path)
