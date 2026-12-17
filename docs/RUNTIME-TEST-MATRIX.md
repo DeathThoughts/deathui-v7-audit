@@ -18,7 +18,7 @@ Use the runtime checks only on already authorized equipment with an existing ADB
 
 The displayed system size of 6,131 MB and vendor size of 579 MB cannot authenticate the pair. Both candidate vendors display as 579 whole MiB and have root NID 36. Product showed 1,917 MB, while the archived BYI1 product file is 1,885,954,048 bytes (about 1,799 MiB). The recovery display, filesystem size, logical allocation and archived file length can differ. Check exact bytes before assigning a cause.
 
-**Preserve existing evidence.** Do not reboot to obtain logs, repeat the flash, format data, wipe metadata or substitute trusted components. Keep raw files private. Ask whether the device restarted on its own, went to recovery automatically or stayed black. If the tester entered recovery manually, record that separately. No PIN, keys or personal identifiers are needed.
+**Preserve existing evidence.** The tester confirmed forcing a restart to enter recovery. Keep this separate from the automatic restart below. Do not reboot to obtain logs, repeat the flash, format data, wipe metadata or substitute trusted components. Keep raw files private. No PIN, keys or personal identifiers are needed.
 
 Maintainers can run `python tools/pack_eb_boot.py DeathUI9-BootCheck.zip` from this branch. On a PC with Python 3.11+, keep the ZIP intact. Choose only the applicable checks.
 
@@ -47,9 +47,9 @@ One last_kmsg record yielded `display_error`, `kernel_panic` and `reboot_request
 
 The [follow-up reader](../tools/eb_panic_check.py) separates panic headlines from end banners and keeps only fixed reason categories, selected frame names and nearby event positions. It distinguishes a preceding display timeout from a panic that names the display driver. Compare the result with the observed restart and any intervening recovery visits. Use the [Linux crash analysis guide](https://docs.kernel.org/admin-guide/bug-hunting.html) for trace interpretation. The A55 [DECON](https://github.com/LineageOS/android_kernel_samsung_a55x/blob/9032d07c2a106fc0eb40b9b5e987a51480ea11b0/drivers/gpu/drm/samsung/dpu/exynos_drm_decon.c) and [DSIM](https://github.com/LineageOS/android_kernel_samsung_a55x/blob/9032d07c2a106fc0eb40b9b5e987a51480ea11b0/drivers/gpu/drm/samsung/dpu/exynos_drm_dsim.c) sources supply diagnostic vocabulary only. The exact running kernel build is unknown.
 
-- Maintainers can build the ZIP with `python tools/pack_eb_panic.py DeathUI9-PanicCheck.zip --stock path/to/stock.zip`. Omit the stock option when reproducing the kit without the private audit.
-- To inspect an existing private `last_kmsg.txt` in the same directory, run `python DeathUI9-PanicCheck.zip` on the PC. Use `--log FILE` for another path. Local timestamps are relative to each headline when present. The reader keeps at most three recent headlines and bounded event windows. An unknown reason can leave an empty category list.
-- If the phone is still in the authorized OrangeFox session, use `python DeathUI9-PanicCheck.zip --adb`. Without a usable default file, it can filter the existing last_kmsg on the phone. The live filter preserves line positions only. The saved file takes priority. Check whether it belongs to this attempt. This mode separately compares available recovery module files, EROFS geometry and a BYI1-length product prefix for the two known mapping lengths. A prefix match cannot authenticate extra bytes. An EROFS extent larger than the reference would exclude simple trailing padding as the only difference.
+- Maintainers can build the ZIP with `python tools/pack_eb_panic.py DeathUI9-PanicCheck-v2.zip --stock path/to/stock.zip`. Omit the stock option when reproducing the kit without the private audit.
+- To inspect an existing private `last_kmsg.txt` in the same directory, run `python DeathUI9-PanicCheck-v2.zip` on the PC. Use `--log FILE` for another path. Local timestamps are relative to each headline when present. The reader keeps at most three recent headlines and bounded event windows. An unknown reason can leave an empty category list.
+- If the phone is still in the authorized OrangeFox session, use `python DeathUI9-PanicCheck-v2.zip --adb`. Without a usable default file, it can filter the existing last_kmsg on the phone. The live filter preserves line positions only. The saved file takes priority. Check whether it belongs to this attempt. This mode separately compares available recovery module files, EROFS geometry and a BYI1-length product prefix for the two known mapping lengths. A prefix match cannot authenticate extra bytes. An EROFS extent larger than the reference would exclude simple trailing padding as the only difference.
 - Review the new `PanicCheck-*.json` privately. Exit 2 is expected for the larger product mapping. Keep the original kernel log private. If only a footer or an unknown category survives, review that numbered line locally and redact sensitive details before describing the reason. No reboot, partition write or additional flash is required.
 
 ## A556B reset timeline
@@ -60,7 +60,8 @@ The private retained buffer contains damaged records from multiple boots. File p
 |---|---|---|
 | Earlier | 40.77–42.88 s | Init starts zygote and then bootchecker. A damaged message reports repeated resets. Init receives a power request from bootchecker and accepts `reboot,rescueparty_by_bootchecker R2` (line 10613). The initial cause and exact reset count are unknown. |
 | Earlier | 43.31–49.40 s | Zygote receives SIGTERM. The panel powers off and the kernel records the R2 reboot (line 12426). Shutdown was already underway. |
-| Later | 7.75–7.76 s | Power and volume-down input records coincide with a partially legible timer start. This cannot establish intent or the exact time the screen faded. |
+| Later | 4.56–6.12 s | Android mounts product and then loads conflicting build information. See the [build identity evidence](#a556b-build-identity). |
+| Later | 7.75–7.76 s | Power and volume-down input records coincide with a partially legible timer start. The tester confirmed forcing a restart to reach recovery. The exact time of the screen fade remains unknown. |
 | Later | 13.457–13.764 s | A frame start timeout (line 7915) precedes a damaged panic headline ending in `Hard Reset Hook` (line 8119). The matching callback appears in the trace (line 8128). The timer was already running when the frame timed out. |
 
 The [A55 reference driver](https://github.com/LineageOS/android_kernel_samsung_a55x/blob/9032d07c2a106fc0eb40b9b5e987a51480ea11b0/drivers/samsung/sec_hard_reset_hook.c) starts a six-second timer when both keys are pressed. Its callback matches the recorded panic. The exact running build is unknown. A display fault may still warrant investigation if independent evidence precedes the timer. The [Android rescue history](https://source.android.com/docs/core/tests/debug/rescue-party) can help identify earlier failures. Samsung's R2 label alone cannot establish a particular AOSP trigger or threshold.
@@ -68,10 +69,28 @@ The [A55 reference driver](https://github.com/LineageOS/android_kernel_samsung_a
 If the device is still in the same authorized OrangeFox session on BYI1, a PC with Python 3.11+ and ADB can check existing system reports. Keep the ZIP intact and run this command by itself.
 
 ```sh
-python DeathUI9-PanicCheck.zip --android-evidence
+python DeathUI9-PanicCheck-v2.zip --android-evidence
 ```
 
 The [on-device filter](../tools/eb_android_evidence.py) checks only readable Android rescue history and up to five recent text or gzip reports for each system_server crash, native crash and watchdog tag. It returns fixed categories and collection status. Reports may describe older boots. A missing or unreadable report cannot exclude a failure. Review only the generated `PanicCheck-*.json` privately. No partition reads, mounts, unlocking, writes to the phone or network upload are requested in this mode. If the session has ended, skip this check. Do not reboot or reflash for it.
+
+## A556B build identity
+
+In the later boot the kernel buffer records an EROFS mount of product at line 2540. Damaged but mutually consistent init records at lines 3571–3587 then show a new display ID replacing DeathUI 9, `S741BXXS3AZK1` changing to `A556BXXSIDZI3`, SDK 37 changing to 36 and SDK 37.0 changing to 36.1. The later fingerprint also contains DZI3 (line 4918). The [DZI3 build](https://www.sammobile.com/samsung/galaxy-a55-5g/firmware/SM-A556B/EUX/download/A556BXXSIDZI3/2014523/) is Android 16. The bootloader can still be BYI1. OrangeFox properties describe its own environment.
+
+The [AOSP property loader](https://android.googlesource.com/platform/system/core/+/refs/heads/main/init/property_service.cpp#1212) loads product after system, system_ext, vendor and ODM. Samsung may have additional inputs. The log does not give the source path. Product is the only unidentified mapping of the six measured by BootCheck. Check it first, then consider other property sources including early boot overlays. The automatic R2 request was in a different attempt. Neither the override nor a size difference proves the original cause.
+
+If the same authorized A556B BYI1 OrangeFox session is still available, run the v2 ZIP from a PC with Python 3.11+ and ADB. The combined check below also includes the optional Android evidence scan above. For product alone omit `--android-evidence`. If the session ended, skip collection.
+
+```sh
+python DeathUI9-PanicCheck-v2.zip --product --android-evidence
+```
+
+The product check compares a BYI1-length prefix and the EROFS extent on the active product mapping. It accepts only the two recorded mapping lengths. It filters the existing read-only mount or asks an available recovery `dump.erofs` to read `/etc/build.prop`. If neither is available, a strings scan can return unlocated hints only. Compressed data can hide matches. No mounts, partition changes or raw log transfers are requested. Allow a few minutes and review only the new `PanicCheck-*.json` privately. A larger mapping produces exit 2 even with useful evidence.
+
+- `file_markers` with `global_dzi3` or `global_sdk36` identifies a conflicting global definition in product's property file. Check the actual property load sequence and the earliest Android failure before selecting a remedy.
+- `product_dzi3` or `product_sdk36` alone describes partition-scoped properties. These cannot directly overwrite `ro.build.version.*`.
+- `hints_only`, no markers, partial files and unreadable mappings leave the file source unconfirmed. A matching prefix cannot authenticate a longer partition.
 
 ## Short low-light test
 

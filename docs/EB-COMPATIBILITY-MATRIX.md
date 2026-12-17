@@ -26,6 +26,30 @@ The framework column comes from `system/etc/vintf/compatibility_matrix.device.xm
 
 The three stock-control differences need complete matched OEM references before attributing them to the port. The five additional differences require genuine client/provider compatibility. Even optional product features remain in the checker accounting. No fabricated services, relaxed requirements or removed declarations qualify as resolutions.
 
+## CosmicUI A55 comparison
+
+Inspected [CosmicUI c18ecf3](https://github.com/Qosmoss/CosmicUI/tree/c18ecf3b12ab2dff452400b7c95231419f6d4e26) as source only. Its [target](https://github.com/Qosmoss/CosmicUI/blob/c18ecf3b12ab2dff452400b7c95231419f6d4e26/target/a55/config.sh) is SM-A556B EUX BYI1. Its [base](https://github.com/Qosmoss/CosmicUI/blob/c18ecf3b12ab2dff452400b7c95231419f6d4e26/target/a55/s23fe.sh) selects SM-S711B EUX without a fixed build. DeathUI uses S741BXXS3AZK1. The [branding hook](https://github.com/Qosmoss/CosmicUI/blob/c18ecf3b12ab2dff452400b7c95231419f6d4e26/patches/rom-branding/customize.sh) writes the display ID and warns about further definitions. It cannot reconcile a global SDK override.
+
+The [shared vendor recipe](https://github.com/Qosmoss/CosmicUI/tree/c18ecf3b12ab2dff452400b7c95231419f6d4e26/patches/a55/unify-vendor) selects eight firmware files by model and a TEE directory by bootloader during early init. Compared all 86 regular files in the two model directories by path, byte count and SHA-256 against the pinned vendor layout. The frozen regional vendors already include those contents at their final paths. This comparison does not verify active mounts or the running secure environment.
+
+| Directory | Reference | Matching TEE files | Matching firmware files | Total bytes | Inventory SHA-256 |
+|---|---|---:|---:|---:|---|
+| A556B | BYI1 | 35/35 | 8/8 | 45,978,122 | `472c16307393a3b385e9fbf5099273c7e89faf34bd835fc55456c9d4095c34f3` |
+| A556E | BYI4 | 35/35 | 8/8 | 45,752,846 | `4f37e3dc97622d592ecddfbf87df1834b762c3fc28816bb34edd814ad85fb9f0` |
+
+To reproduce each inventory hash, sort paths relative to the model directory by ASCII bytes. Hash the concatenated lowercase SHA-256, two spaces, relative path and LF for each file. Resolve `tee/` under `vendor/` and all other paths under `vendor/firmware/` in the common plus regional stock manifests.
+
+The [VINTF hook](https://github.com/Qosmoss/CosmicUI/blob/c18ecf3b12ab2dff452400b7c95231419f6d4e26/patches/vintf/customize.sh) selects two target files under `system/etc/vintf/`. The [AOSP checker run](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/50130848656/job/154577441721) isolated each selection in a fresh temporary copy of the DeathUI framework snapshot. Both variants used the same BYI1 pair. The remaining XML, per-device vendor and ODM snapshots, APEX listing and properties stayed fixed. No CosmicUI code was executed.
+
+| Framework inputs | A556B unmatched | A556E unmatched | checkvintf |
+|---|---:|---:|---|
+| Frozen candidate | 8 | 8 | 65 |
+| BYI1 manifest only | 8 | 8 | 65 |
+| BYI1 device matrix only | 3 | 3 | 65 |
+| Both BYI1 files | 3 | 3 | 65 |
+
+All runs remain **INCOMPATIBLE**. The three remaining instances are audio, GNSS and SNAP. The older matrix describes older contracts. It cannot demonstrate that the newer clients implement them. The BYI1 manifest also omits SDK levels 36 and 37 and the vendor NDK 34 entry present in the donor manifest. Keep the candidate unchanged. These trials assess declarations only and cannot explain a particular reboot. See the [A556B property override](RUNTIME-TEST-MATRIX.md#a556b-build-identity) for the next device check.
+
 ## One UI 9 stock control
 
 The private A556E reference was reconstructed in volume order and checked against all five SHA-256 digests and the original checksum manifest before extraction. All four inspected partitions identify A556EXXUIEZJ1. The system reports SM-A556E, One UI 90000, Android 17, SDK 37. The vendor reports the same model, SDK 34 and first API 34. These are self-reported properties and operator-provided hashes. They do not establish an independent Samsung signature check or a regional CSC.

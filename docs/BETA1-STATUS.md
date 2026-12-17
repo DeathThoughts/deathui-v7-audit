@@ -8,7 +8,7 @@
 |---|---|---|
 | A · engineering | BLOCKED | Resolve the eight [VINTF findings](EB-COMPATIBILITY-MATRIX.md) per model with supported interfaces. Complete runtime SKU, APEX, kernel and allocation evidence. |
 | B · SM-A556E | Daily use and Night PASS (reported), gate open | Hima uses DeathUI 9 as his primary ROM. Confirm the installed image pair and remaining [device checks](RUNTIME-TEST-MATRIX.md#per-model-observations) before sign-off. |
-| B · SM-A556B | FAIL (reported boot), HOLD | The installed pair matches. Check retained Android failures preceding the [bootchecker restart](RUNTIME-TEST-MATRIX.md#a556b-reset-timeline). Product remains unverified. |
+| B · SM-A556B | FAIL (reported boot), HOLD | The installed pair matches. Identify the [DZI3 and SDK override](RUNTIME-TEST-MATRIX.md#a556b-build-identity) and check for earlier Android failures. |
 | C · publication | HOLD | Maintainer approval, confirmed redistribution rights, trusted recovery, immutable downloads and independently verified checksums. A5560 remains unsupported. |
 
 The review changes diagnostics, validation, tests, build safeguards and documentation. It leaves the frozen binaries, main, boot chain, firmware, security settings and live OTA untouched. No ROM has been rebuilt from this branch.
@@ -17,7 +17,9 @@ The review changes diagnostics, validation, tests, build safeguards and document
 
 On 17 December the maintainer relayed a failed boot on a physical SM-A556B. The Android logo faded before the tester reached a usable UI. The subsequent BYI1 recovery readback matches the exact shared system and regional B vendor. **Do not distribute this candidate for B.**
 
-BootCheck also matched the BYI1 reference for ODM and both DLKM partitions. Product has a larger allocation and remains unidentified. The saved kernel buffer covers multiple boots. In one, bootchecker reported repeated resets and requested an R2 restart before panel shutdown. A later boot entered the hard reset callback six seconds after key events. The [timeline](RUNTIME-TEST-MATRIX.md#a556b-reset-timeline) separates the two restarts. Neither identifies the first failure or establishes which boot the tester saw.
+BootCheck also matched the BYI1 reference for ODM and both DLKM partitions. Product has a larger allocation and remains unidentified. The tester confirmed forcing a restart to enter recovery. A separate [bootchecker R2 restart](RUNTIME-TEST-MATRIX.md#a556b-reset-timeline) followed repeated resets. The initial failure is still unknown.
+
+In the later attempt init replaced the donor build with A556BXXSIDZI3 and SDK 37 with 36 before the manual reset. Check product first. The log omits the source file, so attribution remains open. The [CosmicUI comparison](EB-COMPATIBILITY-MATRIX.md#cosmicui-a55-comparison) matched all 43 regional files per model. Replaying both BYI1 XML selections still returned INCOMPATIBLE.
 
 The three earlier private logs cover OrangeFox R12.0_8. Recovery selected the BYI1 TEE set, initialized KeyMint, mounted data and installed the device-encrypted key. Its later user unlock failed. That sequence cannot establish the Android boot failure. The [investigation](RUNTIME-TEST-MATRIX.md#a556b-boot-investigation) records separate stages, evidence gaps and a read-only check. Preserve the current state. No TEE, encryption or firmware change is justified by these logs.
 
