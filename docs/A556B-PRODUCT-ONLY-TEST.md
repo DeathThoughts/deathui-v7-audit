@@ -2,13 +2,16 @@
 
 **Status: PREPARED, NOT APPROVED. Nothing has been written to any phone. The tool was tried only on a simulated phone. B is NOT boot-validated. HOLD. No flash approval.**
 
+**20 December:** a second `last_kmsg` shows the phone on another boot chain, where both boots stopped in first-stage init before product was read. On that chain the kit's `check` stops with `boot_chain_not_as_failed_boot` and nothing is written. See the [boot chain](#boot-chain) below.
+
 This plan tests one hypothesis: the tester's foreign product, with its global Android 16 identity, causes the [first fault](A556B-BOOT-ROOT-CAUSE.md) and the bootloop. The test changes only product, to the verified stock BYI1 image. One authorized boot then shows whether B boots.
 
-Everything else stays as BootCheck found it on 17 December:
+Everything else stays as attempt P, the failed boot of 17 December, had it:
 
-- the frozen system `a77ef04c…` and B vendor `eb898202…`;
-- the BYI1 ODM and both DLKMs;
-- the boot chain, vbmeta, recovery, metadata, data and EFS.
+- the frozen system `a77ef04c…` and B vendor `eb898202…`, as BootCheck found them;
+- the BYI1 ODM and both DLKMs, as BootCheck found them;
+- P's boot chain, which the kit checks in part and never writes;
+- recovery, metadata, data and EFS.
 
 There is no system rebuild. The SM-A556E is not involved: every phone command refuses any bootloader but `A556BXXSABYI1`.
 
@@ -19,7 +22,7 @@ All four are required, in this order.
 | Gate | State |
 |---|---|
 | 1. The exact-image replay is coherent with the stock BYI1 product | **Passed:** [run 50590403748](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/50590403748), `EXACT_REPLAY_COHERENT`, SDK 37 effective |
-| 2. The tester's read-only `check` ends `ready_for_product_restore` | Pending |
+| 2. The tester's read-only `check` ends `ready_for_product_restore` | Pending. On the 20 December boot chain it would stop with `boot_chain_not_as_failed_boot`. |
 | 3. The maintainer approves in writing, after reading that report | Pending |
 | 4. The tester has the exact stock image privately: SHA-256 `014fac69093b864f02e142de67a6447ddff8939ce7ef8fd6702f9c830a282acc`, 1,885,954,048 bytes | Pending |
 
@@ -28,13 +31,32 @@ For gate 2, `ready_for_product_restore` requires all of these:
 - product is the plan's only blocker;
 - system, vendor, ODM and both DLKMs match their pins;
 - product's build.prop was read as a file and carries a global Android 16 identity line (`global_dzi3`, `global_sdk35` or `global_sdk36`);
-- the BYI1 image fits the mapping.
+- the BYI1 image fits the mapping;
+- the top-level vbmeta has `VERIFICATION_DISABLED` set, as P's had.
 
 Other results stop the test:
 
 - **`foreign_identity_unconfirmed`:** the file was not read. In OrangeFox, go to Mount, tick Product, then check again.
 - **`no_foreign_identity_in_product`:** the file was read and holds no such identity. The attribution is wrong. Look for a Samsung-specific property source first, as the [analysis](A556B-BOOT-ROOT-CAUSE.md#what-confirms-or-refutes-it) says.
 - **`not_ready`:** another partition or reading is off plan. Do not write.
+- **`boot_chain_not_as_failed_boot`:** the top-level vbmeta has verification enabled, unlike P's. Do not write, and do not change vbmeta for this test. The maintainer decides how to go on.
+- **`boot_chain_unreadable`:** vbmeta could not be read. Do not write.
+
+## Boot chain
+
+The test repeats attempt P with only product changed. A boot on another chain can stop before product is read, as both boots of 20 December did. Their vbmeta and init_boot were Samsung-signed. First-stage init set up verity for `/system` from that vbmeta and stopped, because the frozen system has no AVB footer of its own. The [analysis](A556B-BOOT-ROOT-CAUSE.md#second-kernel-log-20-december) compares the two chains line by line.
+
+So the kit reads the first 124 bytes of the top-level vbmeta, read-only, and takes the header's flags:
+
+| vbmeta | Result |
+|---|---|
+| `VERIFICATION_DISABLED` bit set, as in P | The other checks decide |
+| That bit clear (flags 0 or 1) | `boot_chain_not_as_failed_boot`. Nothing is written. |
+| Missing, short read or no `AVB0` magic | `boot_chain_unreadable`. Nothing is written. |
+
+- The gate reads only this flag. It does not read init_boot (Magisk ran in P), vendor_boot or the first-stage fstab. BootCheck recorded none of them on 17 December.
+- `rollback` never depends on the gate, so a verified backup can always go back.
+- The kit never writes vbmeta, init_boot or vendor_boot. Which chain B runs on is the maintainer's decision, outside this test. Do not change vbmeta to get past the gate, and do not copy CosmicUI's `vbmeta-patch`.
 
 ## The image
 
@@ -50,7 +72,7 @@ Other results stop the test:
 
 ## The kit
 
-The maintainer builds the kit with `python tools/pack_eb_product.py DeathUI9-A556B-ProductRestore.zip`. The build is reproducible. At `004d80c` the kit's SHA-256 is `925a88c5a01c1800ea3571c893b743e310ea9888d412b250255168070ef4f66d`.
+The maintainer builds the kit with `python tools/pack_eb_product.py DeathUI9-A556B-ProductRestore.zip`. The build is reproducible. At `102ee6d` the kit's SHA-256 is `886659e9fc568a4e4c60d4bbfd0e9ec10d669fc8e654345fef504fff600e5f60`, 53,410 bytes. It replaces the `004d80c` kit, which had no boot-chain gate.
 
 The kit runs on a PC with Python 3.11+ and ADB. It contains only:
 
@@ -60,7 +82,7 @@ The kit runs on a PC with Python 3.11+ and ADB. It contains only:
 
 | Mode | Writes | What it does |
 |---|---|---|
-| `check` | Nothing | Hashes the six logical partitions, as BootCheck does. Reads product's prefix, EROFS extent and build markers, as PanicCheck `--product` does, then evaluates the plan. Also reports product write access, OrangeFox `/tmp` space and battery. |
+| `check` | Nothing | Hashes the six logical partitions, as BootCheck does. Reads product's prefix, EROFS extent and build markers, as PanicCheck `--product` does, then evaluates the plan. Reads the top-level vbmeta's flags. Also reports product write access, OrangeFox `/tmp` space and battery. |
 | `backup --out FILE` | A new file on the PC only | Copies the whole product mapping. It keeps the copy only if its length and SHA-256 equal the phone's, before and after the copy. Then it writes `FILE.json` with the digest and the `check` state. |
 | `write --image IMG --backup FILE` | product only | Writes the stock image over the start of product, after the checks below. |
 | `rollback --backup FILE` | product only | Writes the backup back over the whole mapping, then checks the mapping's full SHA-256. |
@@ -75,6 +97,7 @@ The kit runs on a PC with Python 3.11+ and ADB. It contains only:
 **On the phone, before staging:**
 
 - `check` reads `ready_for_product_restore`. If the file cannot be read because Product is unmounted, it accepts `foreign_identity_unconfirmed` instead, but only if the backup's record says the same bytes were read as foreign.
+- The top-level vbmeta's flags are P's. Otherwise `write` stops before anything else, even when product already reads as the reference.
 - The mapping's full SHA-256 equals the backup's, so a rollback can restore it.
 - product is not mounted, no device holds it, it is not read-only and `dd` accepts its options.
 - OrangeFox `/tmp` has room for the larger of the image and the backup, plus 256 MiB. That is 2,311,561,216 bytes on the tester's mapping, so a rollback could be staged without rebooting.
@@ -94,7 +117,7 @@ The kit runs on a PC with Python 3.11+ and ADB. It contains only:
   - The plan accepts product by the digest of the BYI1-length prefix when the filesystem ends inside it (`prefix_digest_within_filesystem`).
   - A strings scan can still find old text in that tail. Once the prefix verifies, the tool reports it as a hint and ignores it.
 - **Not touched:** the super metadata and the mapping size.
-- **Not written:** vbmeta. The next boot handles product as the failed boot did, which mounted it from dm-2 with no verity device.
+- **Not written:** vbmeta, init_boot, vendor_boot or any other boot image. On P's chain the next boot mounts product as P did, from dm-2 with no verity device. On another chain the kit stops before writing.
 
 ### Readback after `write`
 
@@ -113,6 +136,7 @@ One device is pinned by serial for the whole run, and two connected phones are r
 Follow these steps only after gates 1 to 4. Use the authorized OrangeFox session on BYI1. Do not wipe, format or flash anything else.
 
 1. In OrangeFox, go to Mount and tick Product. Run `python DeathUI9-A556B-ProductRestore.zip check`, and continue only on `ready_for_product_restore`. Send the `ProductRestore-check-*.json` privately.
+   - On `boot_chain_not_as_failed_boot`, stop. Do not change vbmeta, init_boot or vendor_boot to get past it. Send the report, and say what was flashed after 17 December.
 2. Run `python DeathUI9-A556B-ProductRestore.zip backup --out product-before.img`, which ends `backup_verified`.
    - Copy `product-before.img` and `product-before.img.json` to a second disk.
    - Keep both private until the maintainer closes the test.
@@ -124,7 +148,7 @@ Each step hashes gigabytes on the phone and can take several minutes.
 | Exit | `check` | `backup` | `write` | `rollback` |
 |---|---|---|---|---|
 | 0 | Ready, or product is already the reference | Backup verified | Written and verified, or nothing to write | Restored, or product already matches the backup |
-| 2 | Not ready | Nothing kept | Refused, nothing written | Refused, nothing written |
+| 2 | Not ready, or another boot chain | Nothing kept | Refused, nothing written | Refused, nothing written |
 | 3 | — | — | Product may have changed: run `rollback` before any reboot | Incomplete: run `rollback` again |
 
 ## The boot test
@@ -132,6 +156,7 @@ Each step hashes gigabytes on the phone and can take several minutes.
 The test runs only when the maintainer authorizes it: one normal boot from OrangeFox, with no wipe.
 
 - **If B boots:** product is confirmed as the cause. Report it, and run the [runtime checks](RUNTIME-TEST-MATRIX.md) when the maintainer asks. B stays experimental until those checks are signed off.
+- **If the boot stops in first-stage init,** as both boots of 20 December did, it read no property file and shows nothing about product. The phone restarts by itself. Hold the keys to enter OrangeFox, collect `last_kmsg` privately and change nothing.
 - **If B still fails** (the logo fades, it loops, or bootchecker restarts it):
   1. Force the restart into OrangeFox as before, and change nothing.
   2. Collect BootCheck and PanicCheck privately, as described in the [incident protocol](RUNTIME-TEST-MATRIX.md#a556b-boot-investigation).
@@ -156,10 +181,11 @@ The [release draft](BETA1-RELEASE-DRAFT.md) withholds installation steps until e
 | Model-specific rollback plan | This plan. It covers only SM-A556B on bootloader `A556BXXSABYI1`, and every phone command re-checks that. |
 | Verified backup and restoration | The backup is kept only if its SHA-256 equals the phone's before and after the copy. Rollback checks the whole mapping's SHA-256 against it. |
 | Exact logical partition capacity | The mapping's size must equal the backup's in the same shell call as `dd`. The image must fit, and the super metadata is never changed. |
-| Trusted compatible recovery | OrangeFox R12.0_8 on BYI1, the session BootCheck already used. Every call re-checks OrangeFox, not fastbootd, and the BYI1 bootloader. |
+| Trusted compatible recovery | OrangeFox R12.0_8 on BYI1, the recovery BootCheck already used. Every call re-checks OrangeFox, not fastbootd, and the BYI1 bootloader. |
 | Known-good signed restoration source | The official A556BXXSABYI1 firmware. The test image comes from it, and it can return the phone to stock One UI. |
 | Stop on any identity or integrity discrepancy | Every check above refuses with nothing written. |
 | Respect rollback protections | The bootloader, vbmeta and boot chain are never written, and the firmware version stays BYI1. |
+
 - **Known-good, Samsung-signed restoration source:** the official A556BXXSABYI1 firmware returns B to stock One UI, the last system that worked on it. It matches the phone's bootloader, so no downgrade is involved. It is not part of this tool. It replaces DeathUI on the phone and needs its own decision.
 
 ## Privacy
@@ -171,7 +197,7 @@ The [release draft](BETA1-RELEASE-DRAFT.md) withholds installation steps until e
 
 | Check | Result |
 |---|---|
-| Unit tests (`tests/test_eb_product_restore.py`) | 17 tests pass, 144 with the rest of the suite. The shell tests run on POSIX only. |
-| Production shell commands on a fake mapping | Pass under dash with coreutils, and under mksh with busybox, with toybox (busybox `dd`) and with busybox ash. The write replaces only the image length. Each refusal leaves the mapping unchanged. |
-| End-to-end on a simulated phone | A fake `adb` ran the tool's real commands under mksh on small EROFS images, with the pins swapped for theirs. 58 checks passed with coreutils, with `dump.erofs` present, and with toybox. The run covered check, backup, write, readback, repeated write and rollback. It also covered every refusal (mounted, read-only, held, room, battery, phrase, A556E bootloader, wrong image, product changed since the backup, vendor off plan) and a `dd` failing mid-write followed by a rollback. |
+| Unit tests (`tests/test_eb_product_restore.py`) | 20 tests pass, 147 with the rest of the suite. The shell tests run on POSIX only. |
+| Production shell commands on a fake mapping | Pass under dash with coreutils, and under mksh with busybox, with toybox (busybox `dd`) and with busybox ash. The write replaces only the image length. Each refusal leaves the mapping unchanged. The vbmeta read passes under the same shells and refuses the A556E bootloader. |
+| End-to-end on a simulated phone | A fake `adb` ran the tool's real commands under mksh on small EROFS images, with the pins swapped for theirs. 62 checks passed with coreutils, with `dump.erofs` present, and with toybox. The run covered check, backup, write, readback, repeated write and rollback. It also covered every refusal (mounted, read-only, held, room, battery, phrase, A556E bootloader, wrong image, product changed since the backup, vendor off plan, vbmeta with verification enabled, vbmeta missing) and a `dd` failing mid-write followed by a rollback with the gate's flag clear. |
 | On a phone | **Not tried.** OrangeFox may map product read-only, or its `dd` may reject an option. The tool would then refuse with nothing written (exits 63 and 68). Report that, and do not change it by hand. |

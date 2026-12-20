@@ -1,6 +1,6 @@
 # DeathUI 9: SM-A556B boot failure, handoff
 
-**Status: first fault proven. Product is the most probable cause, not yet confirmed. The exact-image replay passed. B is NOT boot-validated. HOLD. No flash approval.**
+**Status: first fault proven. Product is the most probable cause, not yet confirmed. The exact-image replay passed. On 20 December the phone was on another boot chain, where the product-only test stops. B is NOT boot-validated. HOLD. No flash approval.**
 
 ## Summary
 
@@ -18,7 +18,11 @@
   - a fix so `checkvintf-eb.yml` reads `build.prop` as root.
 - **Constraints kept:** no system rebuild, and nothing changes for E.
 - **Exact-image replay, done:** [run 50590403748](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/50590403748) ended `EXACT_REPLAY_COHERENT`. With the stock BYI1 product, ODM and DLKMs over the exact failed system and B vendor, init's order keeps SDK 37. The BYI1 product's file holds only product-scoped identity.
-- **Next, in order:** the tester's read-only product check, then a product-only test with maintainer approval, then one authorized B boot test.
+- **Second kernel log, 20 December:** both boots stopped in first-stage init, because dm-verity for `/system` could not be set up. Neither read a property file, so the log says nothing about product.
+  - vbmeta and init_boot carry a valid Samsung signature again, Magisk is gone and the super's partition list changed. On 17 December, attempt P had a vbmeta with verification disabled, and its first stage mounted `/system` with no verity.
+  - The frozen system has no AVB footer and no hash tree, so it cannot mount under that chain's verity (derived).
+  - The product-only kit now reads vbmeta's flags and stops on any chain but P's. It never writes vbmeta. Which chain B runs on is the maintainer's decision. See the [analysis](A556B-BOOT-ROOT-CAUSE.md#second-kernel-log-20-december).
+- **Next, in order:** find out what was flashed after 17 December, then the maintainer's choice of boot chain, then the tester's read-only check, then a product-only test with maintainer approval, then one authorized B boot test.
 
 ## Repositories and branch
 
@@ -26,6 +30,7 @@
 |---|---|
 | Work branch | `DeathThoughts/deathui-v7-audit` → `claude/quirky-franklin-0vjtow` |
 | Base | `neguinmaisbrabo-design/deathui-v7-audits` → `integration/deathui9-beta1-hardening` at `c381250` |
+| Upstream hardening now | At `3a44fd6`, commit 8 below, pushed for the replay. Commits 9 onward are on the work branch only. |
 | Frozen candidate commit | `ec0d526`, the HEAD of `integration/deathui9-a556b`, pinned in `references/eb-beta1.json` |
 | PR | None opened |
 
@@ -42,7 +47,11 @@ Commits on top of `c381250`:
 9. `9f64bef`: the exact-image replay result.
 10. `004d80c`: the product-only restore tool and kit, `tools/eb_product_restore.py` and `tools/pack_eb_product.py`.
 11. `aa334f0`: its tests, `tests/test_eb_product_restore.py`.
-12. The commit after it: the [product-only test and rollback plan](A556B-PRODUCT-ONLY-TEST.md).
+12. `60dd4ae`: the [product-only test and rollback plan](A556B-PRODUCT-ONLY-TEST.md).
+13. `55b5f68`: the kit reads the top-level vbmeta and stops on another boot chain.
+14. `eddca28`: its tests.
+15. `102ee6d`: the gate's wording, by what the logs show.
+16. The commit after it: the second kernel log and the gate in these documents.
 
 ## Constraints
 
@@ -66,7 +75,8 @@ The private inputs stay with the maintainer:
 
 - `last_kmsg_1`, SHA-256 `f30ccc0b6eb4a0ed119799ec5be8d544f4c9cfabe555dc9161622c33a0ddc31f`, 2,097,152 bytes;
 - `BootCheck-20261217-165902-….json`;
-- OrangeFox `recovery.log`, `logcat.log` and `dmesg_2.log`.
+- OrangeFox `recovery.log`, `logcat.log` and `dmesg_2.log`;
+- `last_kmsg_2`, sent on 20 December and described as from the old version: SHA-256 `9552448e3fbbb046e859f1edb89055811af6517258a26d796042f6cf372e8688`, 2,097,152 bytes. Its lines end in CRLF: number them by `\n`, as for the first. Its own section is in the [analysis](A556B-BOOT-ROOT-CAUSE.md#second-kernel-log-20-december).
 
 ### Ring buffer layout of `last_kmsg`
 
@@ -230,13 +240,14 @@ The product-only test, prepared after the replay passed and **not approved**. Th
 - **`write`:** writes the exact stock image over the start of product only. It requires a verified backup of the current product and a typed phrase, then reads back until the plan is coherent.
 - **`rollback`:** restores the backup and verifies every byte.
 - It refuses any bootloader but `A556BXXSABYI1`, a mounted, held or read-only product and a changed product. It also refuses low `/tmp` space or battery.
-- At `004d80c` the kit `DeathUI9-A556B-ProductRestore.zip` builds reproducibly with SHA-256 `925a88c5…`.
+- **Boot-chain gate (`55b5f68`, `102ee6d`):** `check` and `write` read the first 124 bytes of the top-level vbmeta and stop unless its `VERIFICATION_DISABLED` bit is set, as in attempt P. The gate does not read init_boot, vendor_boot or the first-stage fstab. `rollback` never depends on it.
+- At `102ee6d` the kit `DeathUI9-A556B-ProductRestore.zip` builds reproducibly with SHA-256 `886659e9…5f60`, 53,410 bytes. The `004d80c` kit (`925a88c5…`) has no gate. Do not use it.
 
 ## Validation done
 
 | Check | Result |
 |---|---|
-| `python3 -m unittest discover -s tests` | 127 OK: 104 existing and 23 new |
+| `python3 -m unittest discover -s tests` | 147 OK: 104 earlier, 23 for the identity tool and 20 for the product-only kit |
 | `bash -n tools/validate-eb-runtime.sh`, `python3 tools/eb_release.py` | OK, "Verified reference" |
 | `kmsg` on the private log | `identity_replaced`. One burst at 6.121 s, 18 records, 17 identity keys. After `vendor` (line 3570), candidates `[product]`, attributed `product`, load complete at line 3589. |
 | `plan --bootcheck` on the 16:59 report | `blocked`. The only blocker is `product` (`not_reference`). BYI1 fits the mapping: 1,885,954,048 ≤ 2,043,125,760. |
@@ -245,8 +256,10 @@ The product-only test, prepared after the replay passed and **not approved**. Th
 | `checkvintf-eb.yml` replay after the root-read fix | Simulated: coherent 0, foreign product 3, a link out of the images is recorded as a gap |
 | `a556b-identity-replay.yml` on the real images | [Run 50590403748](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/50590403748), upstream hardening at `3a44fd6`, `ubuntu-24.04`: `EXACT_REPLAY_COHERENT`. All seven inputs matched their lock pins. Nothing replaced, one `vendor_init` denial, no import lines. The control was caught: SDK 37 → 36 by product, exit 3. The largest disk step was the 13,421,772,800-byte unsparsed super, and at least 99 GB stayed free. |
 | `checkvintf-eb.yml` on the real images | Not run |
-| `tests/test_eb_product_restore.py` | 17 OK, 144 in the suite. The shell tests are skipped off POSIX, so the Windows job stays fast. |
-| Product-only tool on a simulated phone | A fake `adb` ran the real commands under mksh with coreutils, `dump.erofs` or toybox. 58 checks passed: check, backup, write, readback and rollback, every refusal, and a `dd` failing mid-write followed by a rollback. |
+| `tests/test_eb_product_restore.py` | 20 OK, 147 in the suite, including the boot-chain gate: flags 3, 2, 0 and 1, a bad magic, a short read and a missing vbmeta. The shell tests are skipped off POSIX, so the Windows job stays fast. |
+| Product-only tool on a simulated phone | A fake `adb` ran the real commands under mksh with coreutils, `dump.erofs` or toybox. 62 checks passed: check, backup, write, readback and rollback, every refusal, the boot-chain gate, and a `dd` failing mid-write followed by a rollback. |
+| Second `last_kmsg` (20 December), read by hand | Both boots stopped on `/system` dm-verity in first-stage init (`Hash device is too small`), with no property loading and no Magisk record. Then recovery by the keys. |
+| Frozen `system-OFFLINE.img`, read by HTTP byte ranges | Bare EROFS filling all 6,429,159,424 bytes. No `AVBf` footer, no `AVB0` in the last MiB. |
 | Phone | Not tested |
 
 The replay ran once by itself when `3a44fd6` reached the upstream `integration/deathui9-beta1-hardening`. The E/B offline review of the same push passed (run 50590403676).
@@ -256,16 +269,17 @@ The replay ran once by itself when `3a44fd6` reached the upstream `integration/d
 Codex's order: confirm the BYI1 product's content first, then test with only product changed.
 
 1. **Maintainer: the exact-image replay. Done:** [run 50590403748](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/50590403748) ended `EXACT_REPLAY_COHERENT` with SDK 37 effective. `product-identity-lines.txt` holds only `ro.product.*` lines and `ro.build.characteristics=phone`, which equals the system's.
-2. **Tester, read-only, in the same authorized BYI1 OrangeFox session:** `python DeathUI9-PanicCheck-v2.zip --product --android-evidence`, or the product-only kit's `check` with Product ticked in OrangeFox Mount. Collect the JSON privately, and ask what was installed before DeathUI 9 (any Android 16 / One UI 8 / DZI3-based ROM or separately flashed product). No reboot, flash or wipe.
-3. **Run** `python3 tools/eb_build_identity.py plan --bootcheck <BootCheck.json> --paniccheck <PanicCheck.json>`.
+2. **Ask what was flashed after 17 December, then choose the boot chain.** The 20 December log shows Samsung-signed vbmeta and init_boot, no Magisk and a rewritten super. Ask which package "the old version" was, and whether Odin stock firmware, vbmeta, init_boot, vendor_boot or a super image was flashed, and with which tool. Which chain B runs on is the maintainer's decision. The product-only test runs only on attempt P's.
+3. **Tester, read-only, in OrangeFox on BYI1 with ADB already authorized:** the product-only kit's `check` with Product ticked in OrangeFox Mount. It hashes all six partitions again, which the rewritten super requires, and reads vbmeta's flags. `python DeathUI9-PanicCheck-v2.zip --product --android-evidence` still gives the product reading alone. Collect the JSON privately, and ask what was installed before DeathUI 9 (any Android 16 / One UI 8 / DZI3-based ROM or separately flashed product). No reboot, flash or wipe.
+4. **Read the plan verdict** in the kit's report, or run `python3 tools/eb_build_identity.py plan --bootcheck <BootCheck.json> --paniccheck <PanicCheck.json>`.
    - Expected: product is the only blocker, with a global Android 16 identity line (`global_dzi3` or `global_sdk36`) in its property file.
    - If product's file has no such identity, the attribution is wrong. Look for a Samsung-specific property source before any product change.
-4. **Only after steps 1 to 3: the product-only test.** The [plan and kit](A556B-PRODUCT-ONLY-TEST.md) are prepared. The maintainer decides whether to approve restoring only B's product from official A556BXXSABYI1 firmware.
+5. **Only after steps 1 to 4, on P's boot chain: the product-only test.** The [plan and kit](A556B-PRODUCT-ONLY-TEST.md) are prepared. The maintainer decides whether to approve restoring only B's product from official A556BXXSABYI1 firmware.
    - Accept only an image with SHA-256 `014fac69…` and 1,885,954,048 B.
    - The plan is the rollback plan `docs/BETA1-RELEASE-DRAFT.md` requires: a verified backup, a byte-exact restore and the official firmware as the signed known-good source.
    - No other partition changes. No system rebuild.
-5. **Read back** with BootCheck or PanicCheck until `plan` reports `coherent_pending_boot_test`. Then run one authorized B boot test and capture Android logs. If B boots, product is confirmed as the cause.
-6. **If B still fails with the verified product,** read that boot's Android logs before changing anything. Kernel, vendor_boot, TEE and VINTF stay untouched until a log points there. The B-only `ISehSem` VINTF finding is the first thing to compare those logs against. Do not guess.
+6. **Read back** with BootCheck or PanicCheck until `plan` reports `coherent_pending_boot_test`. Then run one authorized B boot test and capture Android logs. If B boots, product is confirmed as the cause. If it stops in first-stage init, as on 20 December, it shows nothing about product.
+7. **If B still fails with the verified product,** read that boot's Android logs before changing anything. Kernel, vendor_boot, TEE and VINTF stay untouched until a log points there. The B-only `ISehSem` VINTF finding is the first thing to compare those logs against. Do not guess.
 
 ## Do not
 
@@ -273,6 +287,8 @@ Codex's order: confirm the BYI1 product's content first, then test with only pro
 - Call product the cause, or the only cause, before a B boot with the verified BYI1 product confirms it.
 - Treat the absence of "Overriding previous property" in a logcat as evidence. init writes those records to kmsg only.
 - Read the test fixture extent 2,010,128,384 as measured. It derives from OrangeFox statfs, not a superblock read.
+- Change vbmeta, init_boot or vendor_boot to get past the kit's boot-chain gate, or copy CosmicUI's `vbmeta-patch`. The boot chain is the maintainer's decision.
+- Read the 20 December log as evidence about product. Neither of its boots read a property file.
 
 ## Access notes
 
