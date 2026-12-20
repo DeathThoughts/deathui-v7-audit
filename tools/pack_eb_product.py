@@ -4,7 +4,7 @@ from pathlib import Path
 
 from eb_kit import write_kit
 
-README = """DeathUI 9 / SM-A556B BYI1 / product-only test v1
+README = """DeathUI 9 / SM-A556B BYI1 / product-only test v2
 PC only, Python 3.11+, ADB on PATH. Keep the ZIP intact. Run it in a writable
 folder with at least 5 GB free. Use only one authorized SM-A556B already in
 OrangeFox on BYI1. Never on an SM-A556E: the tool refuses any other bootloader.
@@ -16,7 +16,10 @@ another partition, reboots, wipes, formats or mounts data.
 1. Read-only check. In OrangeFox, Mount, tick Product so its build.prop can be
    read. Then run (allow several minutes)
        python DeathUI9-A556B-ProductRestore.zip check
-   Go on only if it ends with ready_for_product_restore.
+   Go on only if it ends with ready_for_product_restore. It also reads the
+   top-level vbmeta. If it ends with boot_chain_not_as_failed_boot, the phone's
+   boot chain is not the one the failed boot used, and a boot would stop before
+   product is read. Stop there. Do not change vbmeta for this test.
 
 2. Back up the product now on the phone to a new file on this PC:
        python DeathUI9-A556B-ProductRestore.zip backup --out product-before.img

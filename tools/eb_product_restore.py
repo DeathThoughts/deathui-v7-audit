@@ -4,8 +4,9 @@ The product-only test for the A556B build identity override. Run it only with
 the maintainer's approval (docs/A556B-PRODUCT-ONLY-TEST.md). A write needs the
 exact stock image, a verified backup of the product now on the phone and a typed
 confirmation. Nothing else is written: no other partition, no reboot, no data
-mount and no security change. No boot verdict: only the authorized boot test
-that follows can show whether B boots.
+mount and no security change. It also reads the top-level vbmeta and stops when
+the boot chain is not the one the failed boot used. No boot verdict: only the
+authorized boot test that follows can show whether B boots.
 """
 import argparse
 from datetime import datetime, timezone
@@ -34,6 +35,16 @@ HASHING = 600
 KIND = "deathui-a556b-product-backup"
 READY = "ready_for_product_restore"
 FOREIGN = "foreign_global_identity"
+CHAIN = "boot_chain_not_as_failed_boot"
+LOST = ("recovery_or_firmware_unconfirmed", "recovery_or_device_lost")
+# The test changes only product against attempt P, the failed boot of 17 December. P's
+# bootloader found the top-level vbmeta's VERIFICATION_DISABLED bit set, and P's first-stage
+# init mounted system with no dm-verity (private last_kmsg, lines 13577, 2437 and 2516). The
+# frozen system image has no AVB footer. With verification enabled, first-stage init stops
+# on /system before any property file is read, as both boots of 20 December did (second
+# private last_kmsg, lines 8211-8232). Such a boot would show nothing about product.
+VBMETA_HEADER = 124  # AvbVBMetaImageHeader bytes up to and including its flags
+VERIFICATION_DISABLED = 2  # AVB_VBMETA_IMAGE_FLAGS_VERIFICATION_DISABLED
 # The shell exits with these before dd starts. Any other result may have changed product.
 REFUSED = {41: "recovery or bootloader changed", 43: "no active slot", 44: "product mapping not found",
            45: "unexpected mapping name", 46: "mapping size unreadable", 48: "mapping size changed",
@@ -142,6 +153,12 @@ def unstage_command():
     return boot.GUARD + "rm -f " + " ".join(STAGED.values())
 
 
+def vbmeta_command():
+    """The top-level vbmeta header as hex bytes. Read-only."""
+    return boot.GUARD + ('dev=/dev/block/by-name/vbmeta; [ -b "$dev" ] || exit 57; '
+                         f'od -An -tx1 -v -N{VBMETA_HEADER} "$dev" || exit 58')
+
+
 def write_command(name, mapping, size, digest):
     """One call: the same named, unused mapping and the verified staged file, then dd."""
     eb.require(re.fullmatch("[0-9a-f]{64}", digest) is not None, "Invalid digest")
@@ -162,16 +179,36 @@ def pin_device():
     return not rc and state.strip() in (b"device", b"recovery")
 
 
+def parse_vbmeta(rc, raw):
+    tokens = raw.decode("ascii", "replace").split()
+    if rc or len(tokens) != VBMETA_HEADER or not all(re.fullmatch("[0-9a-f]{2}", t) for t in tokens):
+        return {"status": "unreadable", "exit_code": rc}
+    header = bytes.fromhex("".join(tokens))
+    if header[:4] != b"AVB0":
+        return {"status": "not_avb"}
+    flags = int.from_bytes(header[120:VBMETA_HEADER], "big")
+    return {"status": "as_failed_boot" if flags & VERIFICATION_DISABLED else "verification_enabled",
+            "flags": flags}
+
+
+def boot_chain():
+    """The top-level vbmeta flags the next boot would use, against attempt P's."""
+    return parse_vbmeta(*adb("shell", vbmeta_command(), timeout=60))
+
+
 def inspect(manifest, plan):
-    """BootCheck's digests, PanicCheck's product reading and the A556B plan. Read-only."""
+    """The boot chain, BootCheck's digests, PanicCheck's product reading and the A556B plan. Read-only."""
     rc, ready = adb("shell", boot.GUARD + "echo ready")
     if rc or ready.strip() != b"ready":
         return {"status": "recovery_or_firmware_unconfirmed", "exit_code": rc}
+    chain = boot_chain()
+    if chain.get("exit_code") in (41, 124, 126, 127):
+        return {"status": "recovery_or_device_lost", "boot_chain": chain}
     logical = {}
     for part in boot.PARTS:
         logical[part] = boot.inspect_block(part, manifest)
         if logical[part].get("exit_code") in (41, 124, 126, 127):
-            return {"status": "recovery_or_device_lost", "logical": logical}
+            return {"status": "recovery_or_device_lost", "boot_chain": chain, "logical": logical}
     product = panic.product_identity(stock_pin(manifest))
     verdict = identity.evaluate(plan, manifest, {"recovery": {"logical": logical}}, {"product": product})
     row = verdict["partitions"][PART]
@@ -192,7 +229,15 @@ def inspect(manifest, plan):
             status = "foreign_identity_unconfirmed"
     else:
         status = "not_ready"
-    return {"status": status, "plan": verdict, "logical": logical, "product": product}
+    return {"status": status, "boot_chain": chain, "plan": verdict, "logical": logical, "product": product}
+
+
+def overall(state):
+    """The partitions' status, unless the boot chain is not the failed boot's."""
+    chain = (state.get("boot_chain") or {}).get("status")
+    if state["status"] in LOST or chain == "as_failed_boot":
+        return state["status"]
+    return CHAIN if chain == "verification_enabled" else "boot_chain_unreadable"
 
 
 def access(mapping):
@@ -280,6 +325,11 @@ ADVICE = {
     "no_foreign_identity_in_product": "Product's build.prop holds no global Android 16 identity. "
                                       "Do not write it. Send the report to the maintainer.",
     "not_ready": "Another partition or reading is not as planned. Do not write. Send the report.",
+    CHAIN: "The boot chain is not the one the failed boot used: the top-level vbmeta has verification "
+           "enabled, and the candidate's system has no AVB footer. The next boot would stop on /system "
+           "before product is read, so this test would show nothing about product. Do not write, and do "
+           "not change vbmeta for this test. Send the report to the maintainer.",
+    "boot_chain_unreadable": "The top-level vbmeta could not be read. Do not write. Send the report.",
 }
 
 
@@ -290,7 +340,11 @@ def show(state):
             labels = (state.get("product") or {}).get("properties", {}).get("labels") if part == PART else None
             note = " ".join((row.get("identity", ""), *(labels or ())))
         print(f"  {part:12} {row['expected']:9} {row['status']} {note}".rstrip())
-    print("State", state["status"])
+    chain = state.get("boot_chain")
+    if chain:
+        flags = "" if chain.get("flags") is None else f" flags {chain['flags']:#x}"
+        print(f"  {'vbmeta':12} {'attempt_P':9} {chain['status']}{flags}")
+    print("State", overall(state))
 
 
 def mode_check(manifest, plan, result):
@@ -306,8 +360,9 @@ def mode_check(manifest, plan, result):
     result["room"] = room()
     if result["room"]:
         print(f"  /tmp free {result['room']['tmp_free_bytes']} bytes, battery {result['room']['battery_percent']}%")
-    print(ADVICE.get(state["status"], "Do not write. Send the report."))
-    return state["status"], 0 if state["status"] in (READY, "product_already_reference") else 2
+    status = overall(state)
+    print(ADVICE.get(status, "Do not write. Send the report."))
+    return status, 0 if status in (READY, "product_already_reference") else 2
 
 
 def mode_backup(manifest, plan, result, out):
@@ -321,7 +376,7 @@ def mode_backup(manifest, plan, result, out):
     print("Reading the partitions. This takes several minutes.", flush=True)
     result["state"] = state = inspect(manifest, plan)
     show(state)
-    if state["status"] in ("recovery_or_firmware_unconfirmed", "recovery_or_device_lost"):
+    if state["status"] in LOST:
         return state["status"], 2
     current = mapping_digest()
     if not current:
@@ -373,6 +428,9 @@ def mode_write(manifest, plan, result, image, backup):
     print("Reading the partitions. This takes several minutes.", flush=True)
     result["before"] = before = inspect(manifest, plan)
     show(before)
+    if overall(before) in (CHAIN, "boot_chain_unreadable"):
+        print(ADVICE[overall(before)])
+        return overall(before), 2
     if before["status"] == "product_already_reference":
         print(ADVICE["product_already_reference"])
         return "product_already_reference", 0
