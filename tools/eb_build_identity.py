@@ -10,6 +10,7 @@ import functools
 import json
 from pathlib import Path
 import re
+from zipfile import ZipFile
 
 import eb_boot_check as boot
 import eb_release as eb
@@ -317,7 +318,14 @@ def validate_plan(plan, lock):
 
 
 def load_plan(path=PLAN):
-    return validate_plan(eb.decode(path.read_bytes()), eb.load())
+    # Inside a diagnostic kit the plan sits next to the lock, as eb_release.load reads it.
+    archive = getattr(globals().get("__loader__"), "archive", None)
+    if archive and path == PLAN:
+        with ZipFile(archive) as kit:
+            data = kit.read(PLAN.name)
+    else:
+        data = path.read_bytes()
+    return validate_plan(eb.decode(data.replace(b"\r\n", b"\n")), eb.load())
 
 
 def evaluate(plan, lock, bootcheck=None, panic=None):
