@@ -1,26 +1,29 @@
 # DeathUI 9: SM-A556B boot failure, handoff
 
-**Status: root cause found and B-specific fix pushed. B is NOT boot-validated. HOLD. No flash approval.**
+**Status: first fault proven. Product is the most probable cause, not yet confirmed. B is NOT boot-validated. HOLD. No flash approval.**
 
 ## Summary
 
-- **Root cause:** the A556B's product partition is not its own stock BYI1 product. Its build.prop carries a global Android 16 identity: `ro.build.version.sdk=36`, release 16, `BP4A.251205.006`, `A556BXXSIDZI3`.
-- **How it breaks the boot:** init reads product last, so at boot it overwrites the shared DeathUI system's identity: SDK 37, Android 17, `CP2A.260605.016`, `S741BXXS3AZK1`.
+- **First fault (proven by the log):** at 6.121 s init replaced the shared DeathUI system's identity (SDK 37, Android 17, `CP2A.260605.016`, `S741BXXS3AZK1`) with SDK 36, Android 16, `BP4A.251205.006`, `A556BXXSIDZI3`.
+- **Most probable cause (not yet confirmed):** the A556B's product partition is not its own stock BYI1 product, and its build.prop carries that global Android 16 identity.
+  - This is derived from AOSP's load order (init reads product last), not read from the file.
+  - That it breaks the boot is probable, and that it is the only cause is not proven. Only a B boot with the stock BYI1 product can confirm it.
 - **Why B and not E:** the candidate package ships no product, so B inherited whatever an earlier installation left there. E keeps its stock BYI4 product, and its runtime identity stays SDK 37.
 - **What was done:**
   - a versioned B partition plan requiring B's own BYI1 product;
   - an offline checker for property precedence, kernel-log attribution and the plan;
   - 23 tests;
-  - a real-image CI replay step;
-  - a forensic report.
+  - a forensic report that states each claim by its level of evidence;
+  - after Codex's review, an identity replay on the exact failed images (`a556b-identity-replay.yml`);
+  - a fix so `checkvintf-eb.yml` reads `build.prop` as root.
 - **Constraints kept:** no system rebuild, and nothing changes for E.
-- **Next:** read B's product read-only, run the CI replay, then the maintainer decides on restoring only the verified BYI1 product. After that, one authorized B boot test.
+- **Next, in order:** the exact-image replay and the BYI1 product's content, then the tester's read-only product check, then a product-only test with maintainer approval, then one authorized B boot test.
 
 ## Repositories and branch
 
 | Item | Value |
 |---|---|
-| Work branch | `DeathThoughts/deathui-v7-audit` → `claude/quirky-franklin-0vjtow`. The fix ends at `8728597`; this handoff was committed on top of it. |
+| Work branch | `DeathThoughts/deathui-v7-audit` → `claude/quirky-franklin-0vjtow` |
 | Base | `neguinmaisbrabo-design/deathui-v7-audits` → `integration/deathui9-beta1-hardening` at `c381250` |
 | Frozen candidate commit | `ec0d526`, the HEAD of `integration/deathui9-a556b`, pinned in `references/eb-beta1.json` |
 | PR | None opened |
@@ -30,6 +33,10 @@ Commits on top of `c381250`:
 1. `6de3679`, the patch: `references/eb-a556b-plan-v1.json` and `tools/eb_build_identity.py`.
 2. `08fc7da`, the tests: `tests/test_eb_build_identity.py` and a replay step in `.github/workflows/checkvintf-eb.yml`.
 3. `46cdcc5` and `8728597`, the results: `docs/A556B-BOOT-ROOT-CAUSE.md`, plus links from `docs/BETA1-STATUS.md` and `docs/RUNTIME-TEST-MATRIX.md`.
+4. `c4ff71b`, this handoff.
+5. `e2c9f49`, a fix: the `checkvintf-eb.yml` replay reads `build.prop` as root.
+6. `9d929ef`, the exact-image replay: `.github/workflows/a556b-identity-replay.yml`.
+7. The commit after it: report and handoff wording by evidence level, and the next steps in Codex's order.
 
 ## Constraints
 
@@ -118,10 +125,11 @@ system_ext is inside the shared system image: `system_ext_a` does not exist. sys
   - Q ran with the DZI3 identity and ended in R2.
   - The packages ship no product.
   - E's runtime identity is SDK 37: its 4 December log shows Play Store reporting `sdk=37` and `buildId=CP2A.260605.016`.
-- **Derived:** product's property file is the source, from the load order and contexts above. `tools/eb_build_identity.py kmsg` reproduces it.
-- **Hypotheses:**
-  - With SDK 36, PackageManager rejects platform APKs whose minSdk is 37 (`INSTALL_FAILED_OLDER_SDK`). system_server then fails, zygote restarts and R2 follows. No Android logcat of a failing boot survived.
-  - The stock BYI1 product file defines no global `ro.build.*`. The CI replay checks this.
+  - The replaced values are the installed system's own identity: BootCheck verified `a77ef04c…`, and the log shows its SDK 37 identity as the old values.
+- **Derived:** product's property file is the source, from the load order and contexts above. `tools/eb_build_identity.py kmsg` reproduces it. It assumes Samsung's init keeps AOSP's order.
+- **Probable:** the replacement causes the bootloop. With SDK 36, PackageManager rejects platform APKs whose minSdk is 37 (`INSTALL_FAILED_OLDER_SDK`). system_server then fails, zygote restarts and R2 follows. No Android logcat of a failing boot survived.
+- **Not proven:** that product is the only cause. Only a B boot with the stock BYI1 product shows it.
+- **Hypothesis:** the stock BYI1 product file defines no global `ro.build.*`. `a556b-identity-replay.yml` reads it from the real image.
 - **Not the cause:**
   - The manual Hard Reset Hook.
   - The OrangeFox unlock failure.
@@ -135,7 +143,7 @@ system_ext is inside the shared system image: `system_ext_a` does not exist. sys
 | Source | Official A556BXXSABYI1 | Unknown earlier installation | No product shipped (system plus B vendor) | Stock A556EXXSABYI4, kept because the 1.0.4 package is `system.img` only | S711B donor product with A556B overlays |
 | Bytes | 1,885,954,048 | Mapping 2,043,125,760, filesystem ≈ 1,917 MiB | — | 1,887,694,848 | — |
 | SHA-256 | `014fac69093b864f02e142de67a6447ddff8939ce7ef8fd6702f9c830a282acc` | Not taken | — | `4480acd9…` | — |
-| Global `ro.build.*` in product | None expected; the CI replay checks it | Android 16, SDK 36, DZI3 (attributed) | — | None effective | Donor-scoped only |
+| Global `ro.build.*` in product | None expected; the exact-image replay reads it | Android 16, SDK 36, DZI3 (attributed) | — | None effective | Donor-scoped only |
 
 The BYI1 product pin comes from `references/byi1-system-reference.json`: run 49451896420, artifact 16839597832.
 
@@ -185,7 +193,25 @@ A new step inside the B loop runs `audit/tools/eb_build_identity.py props` over 
 - the BYI1 ODM;
 - the hash-verified BYI1 product.
 
-It writes `report/B-build-identity.json` and an exit-code file, and records missing files as input gaps. It needs the `DEATHUI_SOURCE_TOKEN` secret. It was exercised only on a simulated mount layout, not with the real images. It runs on `workflow_dispatch` or on a push of that workflow file to `integration/deathui9-a556b`.
+It writes `report/B-build-identity.json` and an exit-code file, and records missing files as input gaps. It needs the `DEATHUI_SOURCE_TOKEN` secret. It runs on `workflow_dispatch` or on a push of that workflow file to `integration/deathui9-a556b`.
+
+Android images store `build.prop` as `0600 root:root`. `dump.erofs` shows this on the stock BYI1 ODM. The first version read the mounted files as the runner user and would have failed on a real runner. `e2c9f49` copies each file as root, only when it resolves inside the mounted images. The step was exercised only on simulated mounts.
+
+### `.github/workflows/a556b-identity-replay.yml`
+
+This is the exact-image replay Codex asked for. checkvintf mounts the older 1.0.5 base system, and this job uses the images that failed on the phone.
+
+1. It verifies the lock (`eb_release.py`), the source token and the frozen package artifact (not expired, name as locked).
+2. It extracts the stock BYI1 product from the verified super volumes, as checkvintf does, and ODM, system_dlkm and vendor_dlkm from `particoes.a556b.zip` (archive hash from the lock). It checks each image's size and SHA-256 against `profiles["SM-A556B"].stock`.
+3. It downloads the frozen package (Actions ZIP `16932513620`) and checks it with `eb_release.py --package`, then the whole inventory with `--images`, as `eb-provider-review.yml` did.
+4. It mounts everything read-only. It copies each `build.prop` as root, only a regular file inside its own image, and runs `eb_build_identity.py props`.
+5. It records `product-identity-lines.txt`, the BYI1 product's `ro.build`, `ro.product.build` and `ro.product.product` lines, and any `import` lines.
+6. A negative control appends `ro.build.version.sdk=36` to a copy of the product file. It must read as `identity_replaced`.
+7. The job fails unless the replay is `coherent`, the effective identity equals the plan's, and the control is caught. An import from a file in init's own context also fails it, because the replay cannot read the imported file.
+
+It uploads `report/` (`STATUS.txt`, `inputs.txt`, `exact-identity.json`, `control-identity.json`, the property files) for 90 days.
+
+GitHub dispatches only a workflow that has run once or sits on the default branch. Like `eb-provider-review.yml`, this one runs once by itself when the file lands on `integration/deathui9-beta1-hardening`, filtered to its own path. After that it runs only when dispatched. Run it in the repository that holds the frozen run. Elsewhere `DEATHUI_SOURCE_TOKEN` also needs Actions read access to `neguinmaisbrabo-design/deathui-v7-audits`.
 
 ## Validation done
 
@@ -196,28 +222,35 @@ It writes `report/B-build-identity.json` and an exit-code file, and records miss
 | `kmsg` on the private log | `identity_replaced`. One burst at 6.121 s, 18 records, 17 identity keys. After `vendor` (line 3570), candidates `[product]`, attributed `product`, load complete at line 3589. |
 | `plan --bootcheck` on the 16:59 report | `blocked`. The only blocker is `product` (`not_reference`). BYI1 fits the mapping: 1,885,954,048 ≤ 2,043,125,760. |
 | `props` with the real BYI1 ODM (`b1cfe01b…`) and system_dlkm (`86daae6b…`) property files | `coherent`, SDK 37 stays effective. Both carry only partition-scoped identity. |
-| CI replay with the real BYI1 product | Not run (token) |
+| `a556b-identity-replay.yml`, simulated | Fake mounts with the real BYI1 ODM and system_dlkm property files. A coherent layout passes. A DZI3-like product fails on two counts. The control is caught. A link out of an image, a missing product and an import from product or system fail. The YAML parses, and every step passes `bash -n` and `shellcheck`, except one intended SC2024 warning. The stock-image check passed on the real ODM and system_dlkm images. |
+| `checkvintf-eb.yml` replay after the root-read fix | Simulated: coherent 0, foreign product 3, a link out of the images is recorded as a gap |
+| Either replay on the real images | Not run (token and upstream artifacts) |
 | Phone | Not tested |
 
 No workflow ran on the branch: all push triggers are limited to other branches.
 
 ## Next steps, in order
 
-1. **Tester, read-only, in the same authorized BYI1 OrangeFox session:** `python DeathUI9-PanicCheck-v2.zip --product --android-evidence`. Collect the `PanicCheck-*.json` privately, and ask what was installed before DeathUI 9 (any Android 16 / One UI 8 / DZI3-based ROM or separately flashed product). No reboot, flash or wipe.
-2. **Maintainer:** run `checkvintf-eb.yml` manually and check `report/B-build-identity.json`.
-   - If `coherent`: the stock BYI1 product is safe.
-   - If not: stop. The plan's premise fails and must be re-planned before any restore.
+Codex's order: confirm the BYI1 product's content first, then test with only product changed.
+
+1. **Maintainer: the exact-image replay.** Run `a556b-identity-replay.yml`, or merge it to the hardening branch, where it runs once by itself.
+   - It must end `EXACT_REPLAY_COHERENT` with SDK 37 effective. Read `product-identity-lines.txt`: it should hold only `ro.product.*` lines.
+   - If not: stop. A stock BYI1 product would not fix the B, and the plan must be redone.
+2. **Tester, read-only, in the same authorized BYI1 OrangeFox session:** `python DeathUI9-PanicCheck-v2.zip --product --android-evidence`. Collect the `PanicCheck-*.json` privately, and ask what was installed before DeathUI 9 (any Android 16 / One UI 8 / DZI3-based ROM or separately flashed product). No reboot, flash or wipe.
 3. **Run** `python3 tools/eb_build_identity.py plan --bootcheck <BootCheck.json> --paniccheck <PanicCheck.json>`.
-4. **If product is confirmed foreign,** the maintainer decides whether to restore only B's product from official A556BXXSABYI1 firmware.
+   - Expected: product is the only blocker, with a global Android 16 identity line (`global_dzi3` or `global_sdk36`) in its property file.
+   - If product's file has no such identity, the attribution is wrong. Look for a Samsung-specific property source before any product change.
+4. **Only after steps 1 to 3:** write the product-only test proposal (backup, readback, rollback). The maintainer then decides whether to restore only B's product from official A556BXXSABYI1 firmware.
    - Accept only an image with SHA-256 `014fac69…` and 1,885,954,048 B.
    - Do it under the rollback plan required by `docs/BETA1-RELEASE-DRAFT.md`, which withholds installation instructions until such a plan exists.
    - No other partition changes. No system rebuild.
-5. **Read back** with BootCheck or PanicCheck until `plan` reports `coherent_pending_boot_test`. Then run one authorized B boot test and capture Android logs.
-6. **If B still fails with the verified product,** look next at the B-only `ISehSem` VINTF finding, with real Android logs. Do not guess.
+5. **Read back** with BootCheck or PanicCheck until `plan` reports `coherent_pending_boot_test`. Then run one authorized B boot test and capture Android logs. If B boots, product is confirmed as the cause.
+6. **If B still fails with the verified product,** read that boot's Android logs before changing anything. Kernel, vendor_boot, TEE and VINTF stay untouched until a log points there. The B-only `ISehSem` VINTF finding is the first thing to compare those logs against. Do not guess.
 
 ## Do not
 
 - Mask the SDK in the system or with Magisk `resetprop`. That hides a foreign product whose overlays, apps and permissions are also wrong.
+- Call product the cause, or the only cause, before a B boot with the verified BYI1 product confirms it.
 - Treat the absence of "Overriding previous property" in a logcat as evidence. init writes those records to kmsg only.
 - Read the test fixture extent 2,010,128,384 as measured. It derives from OrangeFox statfs, not a superblock read.
 
@@ -228,3 +261,4 @@ No workflow ran on the branch: all push triggers are limited to other branches.
 - `DeathThoughts/deathui-a55-integration`, release `stock-a556b-byi1`, holds `particoes.a556b.zip` (asset 880788537).
   - It contains boot, dtbo, init_boot, odm, system_dlkm, vendor, vendor_boot and vendor_dlkm.
   - It has no product and no system.
+- GitHub lists a workflow for dispatch only after it has run once or when it is on the default branch. Neither `main` holds these diagnostics. On the `DeathThoughts` fork, `checkvintf-eb.yml` and `eb-beta1-review.yml` have never run, so they cannot be dispatched there yet.
