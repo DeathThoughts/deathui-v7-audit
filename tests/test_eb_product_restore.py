@@ -51,16 +51,47 @@ def record(**extra):
             "state": restore.READY, "product_identity": restore.FOREIGN, **extra}
 
 
-def state(status):
-    return {"status": status}
+def state(status, chain="as_failed_boot"):
+    return {"status": status, "boot_chain": {"status": chain}}
+
+
+def vbmeta(flags, magic=b"AVB0"):
+    """A top-level vbmeta header up to its flags, printed as od prints it: 16 bytes a line."""
+    data = magic + bytes(restore.VBMETA_HEADER - 8) + flags.to_bytes(4, "big")
+    rows = (" " + " ".join(f"{b:02x}" for b in data[i:i + 16]) for i in range(0, len(data), 16))
+    return (0, ("\n".join(rows) + "\n").encode())
 
 
 class InspectTests(unittest.TestCase):
-    def inspect(self, product, inspect_block=block):
-        with patch.object(restore, "adb", return_value=(0, b"ready\n")), \
+    def inspect(self, product, inspect_block=block, chain=vbmeta(3)):
+        def device(*args, **kwargs):
+            return chain if "by-name/vbmeta" in args[-1] else (0, b"ready\n")
+        with patch.object(restore, "adb", side_effect=device), \
                 patch.object(restore.boot, "inspect_block", side_effect=inspect_block), \
                 patch.object(restore.panic, "product_identity", return_value=product):
             return restore.inspect(LOCK, PLAN)
+
+    def test_boot_chain_must_be_the_failed_boots(self):
+        ready = self.inspect(foreign())
+        self.assertEqual(ready["boot_chain"], {"status": "as_failed_boot", "flags": 3})
+        self.assertEqual(restore.overall(ready), restore.READY)
+        for chain, status, expected in (
+            (vbmeta(2), "as_failed_boot", restore.READY),
+            (vbmeta(0), "verification_enabled", restore.CHAIN),
+            # Hashtree off alone is not attempt P's chain: P's bootloader skipped verification.
+            (vbmeta(1), "verification_enabled", restore.CHAIN),
+            (vbmeta(3, b"AVBX"), "not_avb", "boot_chain_unreadable"),
+            ((0, vbmeta(3)[1][:-40]), "unreadable", "boot_chain_unreadable"),
+            ((57, b""), "unreadable", "boot_chain_unreadable"),
+        ):
+            with self.subTest(status=status, expected=expected):
+                found = self.inspect(foreign(), chain=chain)
+                self.assertEqual((found["status"], found["boot_chain"]["status"], restore.overall(found)),
+                                 (restore.READY, status, expected))
+        # A boot chain unlike P's stops even a product already like the reference.
+        self.assertEqual(restore.overall(self.inspect(written(), chain=vbmeta(0))), restore.CHAIN)
+        self.assertEqual(self.inspect(foreign(), chain=(41, b""))["status"], "recovery_or_device_lost")
+        self.assertEqual(restore.overall(state("recovery_or_device_lost", "unreadable")), "recovery_or_device_lost")
 
     def test_states(self):
         self.assertEqual(self.inspect(foreign())["status"], restore.READY)
@@ -234,6 +265,9 @@ class ModeTests(unittest.TestCase):
             ({"before": unconfirmed, "saved": record(product_identity="foreign_identity_hint")}, ("not_ready", 2)),
             ({"before": unconfirmed, "saved": record(state="not_ready")}, ("not_ready", 2)),
             ({"before": state("product_already_reference")}, ("product_already_reference", 0)),
+            ({"before": state(restore.READY, "verification_enabled")}, (restore.CHAIN, 2)),
+            ({"before": state("product_already_reference", "verification_enabled")}, (restore.CHAIN, 2)),
+            ({"before": state(restore.READY, "unreadable")}, ("boot_chain_unreadable", 2)),
             ({"access": "product is mounted"}, ("product_not_writable", 2)),
             ({"space": {"tmp_free_bytes": MAPPING, "battery_percent": 80}}, ("not_enough_room_or_battery", 2)),
             ({"space": {"tmp_free_bytes": 3 * 1024 ** 3, "battery_percent": 49}}, ("not_enough_room_or_battery", 2)),
@@ -243,6 +277,16 @@ class ModeTests(unittest.TestCase):
                 self.assert_untouched(self.run_mode("write", **kwargs), expected)
         self.assertEqual(self.run_mode("write", staged=False), ("staging_failed_nothing_written", 2))
         self.copy.assert_not_called()
+
+    def test_check_stops_on_another_boot_chain(self):
+        for chain, expected in (("as_failed_boot", (restore.READY, 0)),
+                                ("verification_enabled", (restore.CHAIN, 2)),
+                                ("not_avb", ("boot_chain_unreadable", 2))):
+            with self.subTest(chain=chain), patch.multiple(
+                    restore, pin_device=Mock(return_value=True), room=Mock(return_value=None),
+                    inspect=Mock(return_value=state(restore.READY, chain))), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(restore.mode_check(LOCK, PLAN, {}), expected)
 
     def test_write_failures_ask_for_rollback(self):
         self.assertEqual(self.run_mode("write", copied=(False, False)), ("write_refused_nothing_written", 2))
@@ -263,7 +307,7 @@ class ModeTests(unittest.TestCase):
                          ("restore_refused_nothing_written", 2))
 
 
-@unittest.skipUnless(os.name == "posix" and all(shutil.which(t) for t in ("sh", "dd", "sha256sum", "grep")),
+@unittest.skipUnless(os.name == "posix" and all(shutil.which(t) for t in ("sh", "dd", "sha256sum", "grep", "od")),
                      "requires a POSIX shell and coreutils")
 class ShellTests(unittest.TestCase):
     """Run the production commands on a fake mapping file, with only paths and hardware tools replaced."""
@@ -318,7 +362,7 @@ class ShellTests(unittest.TestCase):
     def test_commands_parse(self):
         for command in (restore.room_command(), restore.unstage_command(), restore.hash_command(),
                         restore.stream_command(5), restore.staged_command("image", 5), restore.access_command(5),
-                        restore.write_command("image", 10, 5, OLD)):
+                        restore.write_command("image", 10, 5, OLD), restore.vbmeta_command()):
             subprocess.run(["sh", "-n", "-c", command], check=True)
 
     def test_write_replaces_only_the_image_length(self):
@@ -361,6 +405,19 @@ class ShellTests(unittest.TestCase):
         self.assertEqual(run.stdout.decode()[:64], self.digest)
         run = self.run_shell(restore.access_command(len(self.old)))
         self.assertEqual(run.stdout.decode().split(), [str(len(self.old)), "unused"])
+
+    def test_vbmeta_read(self):
+        (self.root / "block/by-name").mkdir()
+        header = self.root / "block/by-name/vbmeta"
+        for flags, expected in ((3, "as_failed_boot"), (0, "verification_enabled")):
+            header.write_bytes(b"AVB0" + bytes(116) + flags.to_bytes(4, "big") + bytes(range(256)) * 16)
+            run = self.run_shell(restore.vbmeta_command())
+            self.assertEqual(restore.parse_vbmeta(run.returncode, run.stdout), {"status": expected, "flags": flags})
+        self.assertEqual(self.run_shell(restore.vbmeta_command(), fw="A556EXXSABYI4").returncode, 41)
+        header.unlink()
+        run = self.run_shell(restore.vbmeta_command())
+        self.assertEqual((run.returncode, restore.parse_vbmeta(run.returncode, run.stdout)["status"]),
+                         (57, "unreadable"))
 
 
 class KitTests(unittest.TestCase):
