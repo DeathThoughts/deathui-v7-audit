@@ -40,9 +40,11 @@ LOST = ("recovery_or_firmware_unconfirmed", "recovery_or_device_lost")
 # The test changes only product against attempt P, the failed boot of 17 December. P's
 # bootloader found the top-level vbmeta's VERIFICATION_DISABLED bit set, and P's first-stage
 # init mounted system with no dm-verity (private last_kmsg, lines 13577, 2437 and 2516). The
-# frozen system image has no AVB footer. With verification enabled, first-stage init stops
-# on /system before any property file is read, as both boots of 20 December did (second
-# private last_kmsg, lines 8211-8232). Such a boot would show nothing about product.
+# frozen system image has no AVB footer and no hash tree. On 20 December the vbmeta had
+# verification enabled: first-stage init set up verity for /system from it and stopped there,
+# before any property file was read (second private last_kmsg, lines 8211-8232). A boot on
+# another chain is not the boot this test repeats. Only this flag is read: init_boot,
+# vendor_boot and the first-stage fstab are not.
 VBMETA_HEADER = 124  # AvbVBMetaImageHeader bytes up to and including its flags
 VERIFICATION_DISABLED = 2  # AVB_VBMETA_IMAGE_FLAGS_VERIFICATION_DISABLED
 # The shell exits with these before dd starts. Any other result may have changed product.
@@ -326,9 +328,10 @@ ADVICE = {
                                       "Do not write it. Send the report to the maintainer.",
     "not_ready": "Another partition or reading is not as planned. Do not write. Send the report.",
     CHAIN: "The boot chain is not the one the failed boot used: the top-level vbmeta has verification "
-           "enabled, and the candidate's system has no AVB footer. The next boot would stop on /system "
-           "before product is read, so this test would show nothing about product. Do not write, and do "
-           "not change vbmeta for this test. Send the report to the maintainer.",
+           "enabled, and the failed boot's had it disabled. On 20 December a boot like this stopped on "
+           "/system before product was read, because the candidate's system has no AVB footer. This "
+           "test would then show nothing about product. Do not write, and do not change vbmeta for "
+           "this test. Send the report to the maintainer.",
     "boot_chain_unreadable": "The top-level vbmeta could not be read. Do not write. Send the report.",
 }
 

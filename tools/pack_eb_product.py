@@ -18,8 +18,9 @@ another partition, reboots, wipes, formats or mounts data.
        python DeathUI9-A556B-ProductRestore.zip check
    Go on only if it ends with ready_for_product_restore. It also reads the
    top-level vbmeta. If it ends with boot_chain_not_as_failed_boot, the phone's
-   boot chain is not the one the failed boot used, and a boot would stop before
-   product is read. Stop there. Do not change vbmeta for this test.
+   vbmeta has verification enabled, unlike the failed boot's. On 20 December a
+   boot like that stopped before product was read. Stop there. Do not change
+   vbmeta for this test.
 
 2. Back up the product now on the phone to a new file on this PC:
        python DeathUI9-A556B-ProductRestore.zip backup --out product-before.img
