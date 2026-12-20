@@ -64,6 +64,62 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y lz4 erofs-utils android-sdk-libsparse-utils
           df -h .
+      - name: Check runner disk space before any download
+        env:
+          GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Later steps source need() before each large write, so a full disk stops the job
+          # with a clear message before the write, not partway through a multi-GB download.
+          cat > "$RUNNER_TEMP/need.sh" <<'SH'
+          need() {
+            local bytes="$1" what="$2" margin=$((2 * 1024 ** 3)) free
+            if [[ ! "$bytes" =~ ^[0-9]+$ ]]; then
+              echo "::error::No usable size for $what: '$bytes'"
+              return 1
+            fi
+            free=$(df --output=avail -B1 . | tail -n 1 | tr -d ' ')
+            printf '%s  need %14d + %d margin, free %14d: %s\n' "$(date -u +%T)" "$bytes" "$margin" "$free" "$what" | tee -a report/disk.txt
+            if (( free < bytes + margin )); then
+              echo "::error::Not enough runner disk for $what: $((bytes + margin)) bytes needed with the margin, $free free."
+              return 1
+            fi
+          }
+          SH
+          source "$RUNNER_TEMP/need.sh"
+          lock=audit/references/eb-beta1.json
+          # Release metadata names its uploader, so it stays out of the uploaded report.
+          gh api "repos/$STOCK_REPO/releases/tags/stock-a556b-byi1-super" > "$RUNNER_TEMP/super-release.json"
+          gh api "repos/$STOCK_REPO/releases/tags/stock-a556b-byi1" > "$RUNNER_TEMP/stock-release.json"
+          if ! volumes=$(jq -e '[.assets[] | select(.name | test("^particao\\.completa\\.a556b\\.00[123]$")) | .size] | select(length == 3) | add' "$RUNNER_TEMP/super-release.json"); then
+            echo '::error::stock-a556b-byi1-super does not hold the three super volumes.'
+            exit 1
+          fi
+          if ! archive=$(jq -e '[.assets[] | select(.name == "particoes.a556b.zip") | .size] | select(length == 1) | add' "$RUNNER_TEMP/stock-release.json"); then
+            echo '::error::stock-a556b-byi1 does not hold particoes.a556b.zip.'
+            exit 1
+          fi
+          # Both go into arithmetic and GITHUB_ENV, so accept plain integers only.
+          if [[ ! "$volumes" =~ ^[1-9][0-9]*$ || ! "$archive" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Unexpected release asset sizes: volumes '$volumes', archive '$archive'"
+            exit 1
+          fi
+          package=$(jq -er '.package.bytes' "$lock")
+          inventory=$(jq -er '.system.bytes + ([.profiles[].vendor.bytes] | add)' "$lock")
+          product=$(jq -er '.profiles["SM-A556B"].stock.product.bytes' "$lock")
+          small=$(jq -er '[.profiles["SM-A556B"].stock | .odm.bytes, .system_dlkm.bytes, .vendor_dlkm.bytes] | add' "$lock")
+          echo "Bytes: super volumes $volumes, stock archive $archive, frozen package $package (images in it $inventory), stock product $product, stock ODM and DLKMs $small" | tee report/disk.txt
+          # The largest peaks known before any download: the volumes next to their joined
+          # archive, and the frozen package next to its extracted images and the kept stock
+          # images. The super image's decompressed and raw sizes are known only once it is
+          # read, so the extraction step checks those before each of its writes.
+          volumes_peak=$((2 * volumes))
+          archive_peak=$((product + archive + small))
+          package_peak=$((product + small + package + inventory))
+          peak=$(( volumes_peak > archive_peak ? volumes_peak : archive_peak ))
+          peak=$(( peak > package_peak ? peak : package_peak ))
+          need "$peak" 'the largest known peak of this job'
+          printf 'SUPER_VOLUMES_BYTES=%s\nSTOCK_ARCHIVE_BYTES=%s\n' "$volumes" "$archive" >> "$GITHUB_ENV"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: neguinmaisbrabo-design/deathui-a55-integration
@@ -76,7 +132,9 @@ jobs:
           GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
         run: |
           set -euo pipefail
+          source "$RUNNER_TEMP/need.sh"
           # Same volumes, digests and unpacker as checkvintf-eb.yml.
+          need "$SUPER_VOLUMES_BYTES" 'the stock super volumes'
           gh release download stock-a556b-byi1-super -R "$STOCK_REPO" -p 'particao.completa.a556b.*' -D work
           (
             cd work
@@ -86,31 +144,51 @@ jobs:
           0da971e9f8397fe459e84448f4625ad609333197715d67e64a8f87b84e2b8a96  particao.completa.a556b.003
           EOF
           )
+          need "$SUPER_VOLUMES_BYTES" 'the super volumes joined into one archive'
           cat work/particao.completa.a556b.00{1,2,3} > work/super.zip
           rm work/particao.completa.a556b.00{1,2,3}
-          python3 -I - <<'PY'
-          import pathlib, shutil, zipfile
+          cat > "$RUNNER_TEMP/super_entry.py" <<'PY'
+          import pathlib, shutil, sys, zipfile
           with zipfile.ZipFile('work/super.zip') as z:
               entries=[i for i in z.infolist() if not i.is_dir() and pathlib.PurePosixPath(i.filename).name in ('super.img','super.img.lz4')]
               if len(entries)!=1: raise ValueError('Expected exactly one super image')
               entry=entries[0]
               if not 0<entry.file_size<=16*1024**3: raise ValueError('Unexpected super size')
-              name=pathlib.PurePosixPath(entry.filename).name
-              with z.open(entry) as src,open('work/'+name,'xb') as dst:
-                  shutil.copyfileobj(src,dst,8*1024*1024)
+              if sys.argv[1]=='size':
+                  print(entry.file_size)
+              else:
+                  name=pathlib.PurePosixPath(entry.filename).name
+                  with z.open(entry) as src,open('work/'+name,'xb') as dst:
+                      shutil.copyfileobj(src,dst,8*1024*1024)
           PY
+          entry=$(python3 -I "$RUNNER_TEMP/super_entry.py" size)
+          need "$entry" 'the super image inside the archive'
+          python3 -I "$RUNNER_TEMP/super_entry.py" extract
           rm work/super.zip
           if [[ -f work/super.img.lz4 ]]; then
             echo 'b2f44d733f65db659348978a9f78a97419770f4da68f587a37af1a2041b88beb  work/super.img.lz4' | sha256sum -c -
+            # An lz4 frame need not record its content size, so count it once.
+            decompressed=$(lz4 -dc work/super.img.lz4 | wc -c)
+            need "$decompressed" 'the decompressed super image'
             lz4 -d work/super.img.lz4 work/super.img
             rm work/super.img.lz4
           fi
           if [[ "$(od -An -tx1 -N4 work/super.img | tr -d ' \n')" == 3aff26ed ]]; then
+            # The sparse header holds the raw size: blk_sz at byte 12 times total_blks at 16.
+            header=$(od -An -tu4 -j12 -N8 --endian=little work/super.img)
+            read -r blk_sz total_blks <<< "$header"
+            if [[ ! "$blk_sz" =~ ^[1-9][0-9]*$ || ! "$total_blks" =~ ^[1-9][0-9]*$ ]]; then
+              echo '::error::Unreadable sparse header in the stock super image'
+              exit 1
+            fi
+            need "$((blk_sz * total_blks))" 'the unsparsed super image'
             simg2img work/super.img work/super.raw
             rm work/super.img
           else
             mv work/super.img work/super.raw
           fi
+          product=$(jq -er '.profiles["SM-A556B"].stock.product.bytes' audit/references/eb-beta1.json)
+          need "$product" 'the stock product image'
           python3 integration-source/scripts/lpunpack.py work/super.raw work/images product
           rm work/super.raw
           mv work/images/product.img images/product.img
@@ -120,10 +198,14 @@ jobs:
           GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
         run: |
           set -euo pipefail
+          source "$RUNNER_TEMP/need.sh"
           lock=audit/references/eb-beta1.json
           archive=$(jq -er '.profiles["SM-A556B"].stock_archive_sha256' "$lock")
+          need "$STOCK_ARCHIVE_BYTES" 'the stock BYI1 archive'
           gh release download stock-a556b-byi1 -R "$STOCK_REPO" -p particoes.a556b.zip -D work
           echo "$archive  work/particoes.a556b.zip" | sha256sum -c -
+          small=$(jq -er '[.profiles["SM-A556B"].stock | .odm.bytes, .system_dlkm.bytes, .vendor_dlkm.bytes] | add' "$lock")
+          need "$small" 'the stock ODM and DLKM images'
           unzip -q work/particoes.a556b.zip odm_a.img system_dlkm_a.img vendor_dlkm_a.img -d work/stock
           rm work/particoes.a556b.zip
           for part in odm system_dlkm vendor_dlkm; do mv "work/stock/${part}_a.img" "images/$part.img"; done
@@ -145,10 +227,13 @@ jobs:
           SOURCE_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
         run: |
           set -euo pipefail
+          source "$RUNNER_TEMP/need.sh"
           lock=audit/references/eb-beta1.json
           if [[ "$GITHUB_REPOSITORY" == "$SOURCE_REPO" ]]; then GH_TOKEN="$RUN_TOKEN"; else GH_TOKEN="$SOURCE_TOKEN"; fi
           export GH_TOKEN
           id=$(jq -er .package.artifact "$lock")
+          package=$(jq -er .package.bytes "$lock")
+          need "$package" 'the frozen package'
           for attempt in 1 2 3; do
             if gh api "repos/$SOURCE_REPO/actions/artifacts/$id/zip" > work/package.zip; then break; fi
             rm -f work/package.zip
@@ -158,6 +243,8 @@ jobs:
           # The same checks eb-provider-review.yml ran: the Actions ZIP, then the whole
           # frozen inventory, build manifest and every image digest.
           python3 audit/tools/eb_release.py --package work/package.zip
+          extracted=$(python3 -I -c 'import sys, zipfile; print(sum(i.file_size for i in zipfile.ZipFile(sys.argv[1]).infolist()))' work/package.zip)
+          need "$extracted" 'the files extracted from the frozen package'
           unzip -q work/package.zip -d frozen
           rm work/package.zip
           python3 audit/tools/eb_release.py --images frozen
