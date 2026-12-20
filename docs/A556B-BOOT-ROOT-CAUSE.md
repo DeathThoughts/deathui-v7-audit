@@ -10,6 +10,7 @@ The first fault is in init, before any Android service starts. At 6.121 s init r
 |---|---|
 | Proven by the log | init replaced the identity at 6.121 s, and this is the first fault recorded |
 | Derived, not proven | Product's property file is the source. This follows from AOSP's load order and contexts, and assumes Samsung's init keeps that order. |
+| Read from the images | The stock BYI1 product sets no global identity key. Init's order replayed over the exact failed system and B vendor with it keeps SDK 37 ([run 50590403748](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/50590403748)). |
 | Probable | The replacement causes the bootloop. SDK 36 under a system built for SDK 37 fits what attempt Q shows, but no Android log of the failing boots survived. |
 | Not proven | Product is the only cause. Another fault may sit behind the first one. Only a B boot with the stock BYI1 product can show that. |
 
@@ -17,7 +18,7 @@ The first fault is in init, before any Android service starts. At 6.121 s init r
 
 Each step must pass before the next. Only step 3 writes to a phone, and only with maintainer approval.
 
-1. **Exact-image replay.** [`a556b-identity-replay.yml`](../.github/workflows/a556b-identity-replay.yml) replays init over the files that failed: the frozen system `a77ef04c…` and B vendor `eb898202…` that BootCheck found installed. It adds the hash-verified stock BYI1 product, ODM and DLKMs. It must end `EXACT_REPLAY_COHERENT`, with SDK 37 effective. Its `product-identity-lines.txt` shows which identity lines the BYI1 product defines. If the replay is not coherent, a stock BYI1 product would not fix the B: stop and look again.
+1. **Exact-image replay: passed on 20 December** ([run 50590403748](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/50590403748)). [`a556b-identity-replay.yml`](../.github/workflows/a556b-identity-replay.yml) replays init over the files that failed: the frozen system `a77ef04c…` and B vendor `eb898202…` that BootCheck found installed. It adds the hash-verified stock BYI1 product, ODM and DLKMs. It ended `EXACT_REPLAY_COHERENT` with SDK 37 effective, and its `product-identity-lines.txt` shows only product-scoped identity in the BYI1 product (see [Results](#results)). Had it not been coherent, a stock BYI1 product would not fix the B.
 2. **Tester readback.** PanicCheck `--product` must find a global Android 16 identity line (`global_dzi3` or `global_sdk36`) in the phone's product property file, and `eb_build_identity.py plan` must name product as the only blocker. If product's file carries no such identity, the attribution is wrong. Then look for a Samsung-specific property source before any product change.
 3. **Product-only test.** Only after steps 1 and 2: a written proposal to restore only the tester's product from the official A556BXXSABYI1 firmware, with backup, readback and rollback. It is not written yet. Then one authorized B boot test.
    - If B boots, product is confirmed as the cause.
@@ -79,11 +80,12 @@ Supporting, but not proof:
 | Proven | The product filesystem is larger than the BYI1 product image | BootCheck mapping, OrangeFox statfs, pinned BYI1 length |
 | Proven | Q ran with the DZI3 identity and ended in zygote restarts, a boot animation that never exited, and bootchecker R2. P ended in the tester's manual reset. | Lines 13207, 10261–12239, 8118 |
 | Proven | The packages ship no product. E keeps stock BYI4 and runs with SDK 37, `CP2A.260605.016` and `S741BXXS3AZK1`. | `eb-beta1.json`, the E 1.0.4 package listing, the 4 December E log |
-| Proven | The replaced values are the installed system's own identity | BootCheck verified the frozen system `a77ef04c…` installed. The old values in lines 3571–3588 are its SDK 37 identity. The exact-image replay rechecks this on the files. |
+| Proven | The replaced values are the installed system's own identity | BootCheck verified the frozen system `a77ef04c…` installed. The old values in lines 3571–3588 are its SDK 37 identity. The exact-image replay read the same identity from that system file. |
 | Derived | Product's property file is the source of the replacement | AOSP load order and contexts applied to the lines above. `tools/eb_build_identity.py kmsg` reproduces it. It assumes Samsung's init keeps AOSP's order. |
 | Probable | The replacement causes the bootloop: PackageManager rejects platform packages that require SDK 37 (`INSTALL_FAILED_OLDER_SDK`), system_server fails, zygote restarts and bootchecker escalates to R2 | Consistent with Q. No Android log survived. |
 | Not proven | Product is the only cause | Needs a B boot with the stock BYI1 product |
-| Hypothesis | The stock BYI1 product file defines no global `ro.build.*` | AOSP's generator and the E control. The hash-verified BYI1 ODM and system_dlkm files from the same build carry only partition-scoped identity. The exact-image replay reads product's file from the real image. |
+| Read from the image | The stock BYI1 product file defines no global identity key. Its only global `ro.build.*` key is `ro.build.characteristics=phone`, the system's own value. | `product-identity-lines.txt` of run 50590403748: lines 5–19 and 84 are `ro.product.product.*` and `ro.product.build.*` (SDK 35, `A556BXXSABYI1`), line 85 is `ro.build.characteristics`. The system sets `phone` at its line 117. |
+| Simulated on the exact images | With the stock BYI1 product, ODM and DLKMs, init's order keeps the system's identity: SDK 37, Android 17, `CP2A.260605.016`, `S741BXXS3AZK1` | Run 50590403748: `coherent`, nothing replaced. A control product with one added SDK 36 line was caught. This models AOSP's order and contexts, not Samsung's init, and proves no boot. |
 | Secondary | The B-only SEM VINTF finding | Present on all offline checks, but E boots despite INCOMPATIBLE. It is not linked to this failure. |
 | Excluded | Manual reset, OrangeFox user unlock, CosmicUI parts | The reset was manual. Unlock is a recovery-only issue. CosmicUI ships its S711B donor product with A556B overlays, which cannot carry an A556B DZI3 identity. |
 
@@ -94,7 +96,7 @@ Supporting, but not proof:
 | Product source | Official A556BXXSABYI1 | Unknown earlier installation | None shipped. The package has system plus the B vendor. | Stock A556EXXSABYI4, kept because the 1.0.4 package is system only | S711B donor product with A556B stock overlays (`patches/product-overlays`) |
 | Length | 1,885,954,048 | Mapping 2,043,125,760, filesystem ≈ 1,917 MiB | — | 1,887,694,848 (pin) | not built here |
 | SHA-256 | `014fac69…` (run 49451896420) | Not taken: the length differs | — | `4480acd9…` (pin) | — |
-| Global build identity in product | None expected. Not read here; the exact-image replay reads it. | Android 16, SDK 36, DZI3 (attributed) | — | None effective: runtime SDK 37 | Donor-scoped properties only |
+| Global build identity in product | None. Only `ro.build.characteristics=phone`, as in the system (run 50590403748). | Android 16, SDK 36, DZI3 (attributed) | — | None effective: runtime SDK 37 | Donor-scoped properties only |
 | Effective SDK at boot | — | 36 | 37 by design | 37 | — |
 
 ## Change
@@ -129,7 +131,7 @@ This needs no system rebuild. Nothing changes for E, the frozen candidate, vendo
 | `eb_build_identity.py plan --bootcheck` on the 16:59 report | `blocked`. Blocker `product` (`not_reference`, mapping 2,043,125,760, BYI1 image fits). system, vendor, ODM and both DLKMs verified. Remedy `restore_verified_byi1_product_with_maintainer_approval`. Exit 3. |
 | `eb_build_identity.py props` with the real BYI1 ODM (`b1cfe01b…`) and system_dlkm (`86daae6b…`) property files, plus the shared system identity | `coherent`, SDK 37 effective. Both files define only partition-scoped identity. system_dlkm is read as init, like product. |
 | `a556b-identity-replay.yml`, simulated | Fake mounts with the real BYI1 ODM and system_dlkm property files. A coherent layout passes. A DZI3-like product fails on two counts. The negative control is caught. A link out of an image, a missing product and an import from product or system all fail. The YAML parses, and every step passes `bash -n` and `shellcheck`, except one intended SC2024 warning. The stock-image check passed on the real ODM and system_dlkm images. |
-| `a556b-identity-replay.yml`, real run | Not run here. It needs `DEATHUI_SOURCE_TOKEN` and the upstream artifacts. |
+| `a556b-identity-replay.yml`, real run | [Run 50590403748](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/50590403748), 20 December, upstream `integration/deathui9-beta1-hardening` at `3a44fd6`, `ubuntu-24.04`: `EXACT_REPLAY_COHERENT`. Every input matched its lock pin: product `014fac69…`, ODM `b1cfe01b…`, system_dlkm `86daae6b…`, vendor_dlkm `2e194c38…`, package `a4ff99e2…`, system `a77ef04c…`, B vendor `eb898202…`. Effective identity SDK 37, Android 17, `CP2A.260605.016`, `S741BXXS3AZK1`, nothing replaced, one `vendor_init` denial. Control: `identity_replaced`, SDK 37 → 36 by product, exit 3. No import lines. `/vendor/default.prop` is absent, and init skips it too. Disk: the largest step was the 13,421,772,800-byte unsparsed super; at least 99 GB stayed free. |
 | `checkvintf-eb.yml` replay step | Simulated only, before and after the root-read fix. Its real run with product needs the maintainer's source token. |
 | Phone | Not tested |
 
@@ -145,7 +147,7 @@ Send the new `PanicCheck-*.json` privately. Also say what was on the phone befor
 
 Maintainer, in this order:
 
-1. Run `a556b-identity-replay.yml` in the repository that holds the frozen run and `DEATHUI_SOURCE_TOKEN`. It should end `EXACT_REPLAY_COHERENT`. Read `product-identity-lines.txt`. `checkvintf-eb.yml` gives a second replay over the 1.0.5 base system.
+1. Done: [run 50590403748](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/50590403748) ended `EXACT_REPLAY_COHERENT`, and `product-identity-lines.txt` holds only product-scoped identity. `checkvintf-eb.yml` can still give a second replay over the 1.0.5 base system.
 2. When the tester's report arrives, run `python3 tools/eb_build_identity.py plan --bootcheck BootCheck-….json --paniccheck PanicCheck-….json`.
 3. Only if both confirm a foreign product: ask for the product-only proposal, then decide whether to approve it. It restores only the tester's product from the official A556BXXSABYI1 firmware: an image with SHA-256 `014fac69…` and 1,885,954,048 bytes, under the rollback plan the release draft requires. No other partition changes.
 4. Read back with BootCheck or PanicCheck until `plan` reports `coherent_pending_boot_test`, then run one authorized B boot test. Until that test passes, B stays experimental and on hold.
