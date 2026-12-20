@@ -119,6 +119,10 @@ jobs:
             echo "$odmhash  images/odm-$model.img" | sha256sum -c -
             rm "$name"
           done
+      - uses: actions/checkout@v4
+        with:
+          path: audit
+          persist-credentials: false
       - name: Run official checker against mounted images (diagnostic only)
         run: |
           set -euo pipefail
@@ -157,6 +161,18 @@ jobs:
             args=(--check-compat --dirmap "/system:$sys" --dirmap "/vendor:$vendor" --dirmap "/odm:$odm")
             product="$PWD/mounted/B-product"
             args+=(--dirmap "/product:$product")
+            # Replay init's property order on the real files. On the failed A556B a
+            # foreign product replaced SDK 37 with 36. The stock BYI1 product must not.
+            props=(--file "system=$sys/build.prop")
+            for spec in "system_ext=$sys/system_ext/etc/build.prop" "vendor_default=$vendor/default.prop" \
+                        "vendor=$vendor/build.prop" "odm=$odm/etc/build.prop" "product=$product/etc/build.prop"; do
+              if [[ -f "${spec#*=}" ]]; then props+=(--file "$spec"); else echo "${spec%%=*} property file absent" >> "report/$model-input-gaps.txt"; fi
+            done
+            set +e
+            python3 audit/tools/eb_build_identity.py props "${props[@]}" > "report/$model-build-identity.json"
+            echo "$?" > "report/$model-build-identity-exit-code.txt"
+            set -e
+            cat "report/$model-build-identity.json"
             test -d "$sys/system_ext" && test ! -L "$sys/system_ext"
             args+=(--dirmap "/system_ext:$sys/system_ext")
             apex="$PWD/apex-$model"
