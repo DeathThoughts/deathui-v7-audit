@@ -163,10 +163,21 @@ jobs:
             args+=(--dirmap "/product:$product")
             # Replay init's property order on the real files. On the failed A556B a
             # foreign product replaced SDK 37 with 36. The stock BYI1 product must not.
-            props=(--file "system=$sys/build.prop")
-            for spec in "system_ext=$sys/system_ext/etc/build.prop" "vendor_default=$vendor/default.prop" \
+            # build.prop is 0600 root:root in Android images (fs_config), as in the stock
+            # BYI1 ODM: copy each file as root, and only one inside the mounted images.
+            mounts=$(realpath -e mounted)
+            mkdir -p "props-$model"
+            props=()
+            for spec in "system=$sys/build.prop" "system_ext=$sys/system_ext/etc/build.prop" "vendor_default=$vendor/default.prop" \
                         "vendor=$vendor/build.prop" "odm=$odm/etc/build.prop" "product=$product/etc/build.prop"; do
-              if [[ -f "${spec#*=}" ]]; then props+=(--file "$spec"); else echo "${spec%%=*} property file absent" >> "report/$model-input-gaps.txt"; fi
+              label="${spec%%=*}"
+              real=$(sudo realpath -m -- "${spec#*=}")
+              if [[ "$real" == "$mounts"/* ]] && sudo test -f "$real"; then
+                sudo cat -- "$real" > "props-$model/$label.prop"
+                props+=(--file "$label=props-$model/$label.prop")
+              else
+                echo "$label property file absent or outside the mounted images" >> "report/$model-input-gaps.txt"
+              fi
             done
             set +e
             python3 audit/tools/eb_build_identity.py props "${props[@]}" > "report/$model-build-identity.json"
