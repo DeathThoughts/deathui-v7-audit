@@ -92,6 +92,8 @@ The product check compares a BYI1-length prefix and the EROFS extent on the acti
 - `product_dzi3` or `product_sdk36` alone describes partition-scoped properties. These cannot directly overwrite `ro.build.version.*`.
 - `hints_only`, no markers, partial files and unreadable mappings leave the file source unconfirmed. A matching prefix cannot authenticate a longer partition.
 
+Do not write product on the strength of this check alone. The [product-only test](A556B-PRODUCT-ONLY-TEST.md) has its own read-only `check`, a verified backup, a typed confirmation and a byte-exact rollback. It runs only with the maintainer's approval. Maintainers build its kit with `python tools/pack_eb_product.py DeathUI9-A556B-ProductRestore.zip`.
+
 ## Short low-light test
 
 Use this optional test if the issue recurs or if a controlled comparison is needed. A successful observation can be recorded without logs. Use a PC with Python 3.11+ and one already authorized ADB device. If the diagnostic ZIP is available, skip the packaging command. Maintainers can generate it offline from this branch.

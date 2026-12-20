@@ -20,7 +20,7 @@ Each step must pass before the next. Only step 3 writes to a phone, and only wit
 
 1. **Exact-image replay: passed on 20 December** ([run 50590403748](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/50590403748)). [`a556b-identity-replay.yml`](../.github/workflows/a556b-identity-replay.yml) replays init over the files that failed: the frozen system `a77ef04c…` and B vendor `eb898202…` that BootCheck found installed. It adds the hash-verified stock BYI1 product, ODM and DLKMs. It ended `EXACT_REPLAY_COHERENT` with SDK 37 effective, and its `product-identity-lines.txt` shows only product-scoped identity in the BYI1 product (see [Results](#results)). Had it not been coherent, a stock BYI1 product would not fix the B.
 2. **Tester readback.** PanicCheck `--product` must find a global Android 16 identity line (`global_dzi3` or `global_sdk36`) in the phone's product property file, and `eb_build_identity.py plan` must name product as the only blocker. If product's file carries no such identity, the attribution is wrong. Then look for a Samsung-specific property source before any product change.
-3. **Product-only test.** Only after steps 1 and 2: a written proposal to restore only the tester's product from the official A556BXXSABYI1 firmware, with backup, readback and rollback. It is not written yet. Then one authorized B boot test.
+3. **Product-only test.** Only after steps 1 and 2, and with the maintainer's approval: restore only the tester's product from the official A556BXXSABYI1 firmware, with backup, readback and rollback. The [plan and its kit](A556B-PRODUCT-ONLY-TEST.md) are prepared, not approved. Its read-only `check` also performs step 2. Then one authorized B boot test.
    - If B boots, product is confirmed as the cause.
    - If B still fails, capture that boot's Android logs (logcat, `last_kmsg`) before changing anything else. Kernel, vendor_boot, TEE and VINTF stay untouched until a log points there.
 
@@ -143,11 +143,11 @@ Tester, one read-only request, in the same authorized BYI1 OrangeFox session if 
 python DeathUI9-PanicCheck-v2.zip --product --android-evidence
 ```
 
-Send the new `PanicCheck-*.json` privately. Also say what was on the phone before DeathUI 9, for example an Android 16 / One UI 8 or DZI3-based ROM, or a separately flashed product. Do not reboot, flash, format or wipe anything.
+Send the new `PanicCheck-*.json` privately. The product-only kit's read-only `check` (Product ticked in OrangeFox Mount) gives the same reading with all six partition digests and the plan's verdict. Also say what was on the phone before DeathUI 9, for example an Android 16 / One UI 8 or DZI3-based ROM, or a separately flashed product. Do not reboot, flash, format or wipe anything.
 
 Maintainer, in this order:
 
 1. Done: [run 50590403748](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/50590403748) ended `EXACT_REPLAY_COHERENT`, and `product-identity-lines.txt` holds only product-scoped identity. `checkvintf-eb.yml` can still give a second replay over the 1.0.5 base system.
 2. When the tester's report arrives, run `python3 tools/eb_build_identity.py plan --bootcheck BootCheck-….json --paniccheck PanicCheck-….json`.
-3. Only if both confirm a foreign product: ask for the product-only proposal, then decide whether to approve it. It restores only the tester's product from the official A556BXXSABYI1 firmware: an image with SHA-256 `014fac69…` and 1,885,954,048 bytes, under the rollback plan the release draft requires. No other partition changes.
+3. Only if both confirm a foreign product: decide whether to approve the [product-only test](A556B-PRODUCT-ONLY-TEST.md). It restores only the tester's product from the official A556BXXSABYI1 firmware, an image with SHA-256 `014fac69…` and 1,885,954,048 bytes. It runs under the rollback plan the release draft requires, with a verified backup. No other partition changes.
 4. Read back with BootCheck or PanicCheck until `plan` reports `coherent_pending_boot_test`, then run one authorized B boot test. Until that test passes, B stays experimental and on hold.

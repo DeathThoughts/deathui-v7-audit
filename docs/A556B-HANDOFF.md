@@ -39,7 +39,10 @@ Commits on top of `c381250`:
 6. `9d929ef`, the exact-image replay: `.github/workflows/a556b-identity-replay.yml`.
 7. `0437939`: report and handoff wording by evidence level, and the next steps in Codex's order.
 8. `3a44fd6`: the replay checks runner disk space before each download.
-9. The commit after it: the exact-image replay result.
+9. `9f64bef`: the exact-image replay result.
+10. `004d80c`: the product-only restore tool and kit, `tools/eb_product_restore.py` and `tools/pack_eb_product.py`.
+11. `aa334f0`: its tests, `tests/test_eb_product_restore.py`.
+12. The commit after it: the [product-only test and rollback plan](A556B-PRODUCT-ONLY-TEST.md).
 
 ## Constraints
 
@@ -217,6 +220,18 @@ It uploads `report/` (`STATUS.txt`, `inputs.txt`, `exact-identity.json`, `contro
 
 GitHub dispatches only a workflow that has run once or sits on the default branch. Like `eb-provider-review.yml`, this one runs once by itself when the file lands on `integration/deathui9-beta1-hardening`, filtered to its own path. After that it runs only when dispatched. Run it in the repository that holds the frozen run. Elsewhere `DEATHUI_SOURCE_TOKEN` also needs Actions read access to `neguinmaisbrabo-design/deathui-v7-audits`.
 
+### `tools/eb_product_restore.py` and `tools/pack_eb_product.py`
+
+The product-only test, prepared after the replay passed and **not approved**. The [plan](A556B-PRODUCT-ONLY-TEST.md) has the gates, procedure and rollback.
+
+- It reuses BootCheck's guard and digests, PanicCheck's product reading and the plan's evaluation.
+- **`check`:** read-only.
+- **`backup`:** copies the product mapping to the PC and verifies the copy against the phone.
+- **`write`:** writes the exact stock image over the start of product only. It requires a verified backup of the current product and a typed phrase, then reads back until the plan is coherent.
+- **`rollback`:** restores the backup and verifies every byte.
+- It refuses any bootloader but `A556BXXSABYI1`, a mounted, held or read-only product and a changed product. It also refuses low `/tmp` space or battery.
+- At `004d80c` the kit `DeathUI9-A556B-ProductRestore.zip` builds reproducibly with SHA-256 `925a88c5…`.
+
 ## Validation done
 
 | Check | Result |
@@ -230,6 +245,8 @@ GitHub dispatches only a workflow that has run once or sits on the default branc
 | `checkvintf-eb.yml` replay after the root-read fix | Simulated: coherent 0, foreign product 3, a link out of the images is recorded as a gap |
 | `a556b-identity-replay.yml` on the real images | [Run 50590403748](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/50590403748), upstream hardening at `3a44fd6`, `ubuntu-24.04`: `EXACT_REPLAY_COHERENT`. All seven inputs matched their lock pins. Nothing replaced, one `vendor_init` denial, no import lines. The control was caught: SDK 37 → 36 by product, exit 3. The largest disk step was the 13,421,772,800-byte unsparsed super, and at least 99 GB stayed free. |
 | `checkvintf-eb.yml` on the real images | Not run |
+| `tests/test_eb_product_restore.py` | 17 OK, 144 in the suite. The shell tests are skipped off POSIX, so the Windows job stays fast. |
+| Product-only tool on a simulated phone | A fake `adb` ran the real commands under mksh with coreutils, `dump.erofs` or toybox. 58 checks passed: check, backup, write, readback and rollback, every refusal, and a `dd` failing mid-write followed by a rollback. |
 | Phone | Not tested |
 
 The replay ran once by itself when `3a44fd6` reached the upstream `integration/deathui9-beta1-hardening`. The E/B offline review of the same push passed (run 50590403676).
@@ -239,13 +256,13 @@ The replay ran once by itself when `3a44fd6` reached the upstream `integration/d
 Codex's order: confirm the BYI1 product's content first, then test with only product changed.
 
 1. **Maintainer: the exact-image replay. Done:** [run 50590403748](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/50590403748) ended `EXACT_REPLAY_COHERENT` with SDK 37 effective. `product-identity-lines.txt` holds only `ro.product.*` lines and `ro.build.characteristics=phone`, which equals the system's.
-2. **Tester, read-only, in the same authorized BYI1 OrangeFox session:** `python DeathUI9-PanicCheck-v2.zip --product --android-evidence`. Collect the `PanicCheck-*.json` privately, and ask what was installed before DeathUI 9 (any Android 16 / One UI 8 / DZI3-based ROM or separately flashed product). No reboot, flash or wipe.
+2. **Tester, read-only, in the same authorized BYI1 OrangeFox session:** `python DeathUI9-PanicCheck-v2.zip --product --android-evidence`, or the product-only kit's `check` with Product ticked in OrangeFox Mount. Collect the JSON privately, and ask what was installed before DeathUI 9 (any Android 16 / One UI 8 / DZI3-based ROM or separately flashed product). No reboot, flash or wipe.
 3. **Run** `python3 tools/eb_build_identity.py plan --bootcheck <BootCheck.json> --paniccheck <PanicCheck.json>`.
    - Expected: product is the only blocker, with a global Android 16 identity line (`global_dzi3` or `global_sdk36`) in its property file.
    - If product's file has no such identity, the attribution is wrong. Look for a Samsung-specific property source before any product change.
-4. **Only after steps 1 to 3:** write the product-only test proposal (backup, readback, rollback). The maintainer then decides whether to restore only B's product from official A556BXXSABYI1 firmware.
+4. **Only after steps 1 to 3: the product-only test.** The [plan and kit](A556B-PRODUCT-ONLY-TEST.md) are prepared. The maintainer decides whether to approve restoring only B's product from official A556BXXSABYI1 firmware.
    - Accept only an image with SHA-256 `014fac69…` and 1,885,954,048 B.
-   - Do it under the rollback plan required by `docs/BETA1-RELEASE-DRAFT.md`, which withholds installation instructions until such a plan exists.
+   - The plan is the rollback plan `docs/BETA1-RELEASE-DRAFT.md` requires: a verified backup, a byte-exact restore and the official firmware as the signed known-good source.
    - No other partition changes. No system rebuild.
 5. **Read back** with BootCheck or PanicCheck until `plan` reports `coherent_pending_boot_test`. Then run one authorized B boot test and capture Android logs. If B boots, product is confirmed as the cause.
 6. **If B still fails with the verified product,** read that boot's Android logs before changing anything. Kernel, vendor_boot, TEE and VINTF stay untouched until a log points there. The B-only `ISehSem` VINTF finding is the first thing to compare those logs against. Do not guess.
