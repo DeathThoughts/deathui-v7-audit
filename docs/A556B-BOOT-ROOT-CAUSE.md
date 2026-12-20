@@ -66,7 +66,7 @@ Supporting, but not proof:
 | Proven | The packages ship no product. E keeps stock BYI4 and runs with SDK 37, `CP2A.260605.016` and `S741BXXS3AZK1`. | `eb-beta1.json`, the E 1.0.4 package listing, the 4 December E log |
 | Derived | Product's property file is the source of the replacement | AOSP load order and contexts applied to the lines above. `tools/eb_build_identity.py kmsg` reproduces it. |
 | Hypothesis | PackageManager rejects platform packages that require SDK 37 (`INSTALL_FAILED_OLDER_SDK`), system_server fails, zygote restarts and bootchecker escalates to R2 | Consistent with Q. No Android log survived. |
-| Hypothesis | The stock BYI1 product file defines no global `ro.build.*` | AOSP's generator and the E control. The CI replay below checks it against the real image. |
+| Hypothesis | The stock BYI1 product file defines no global `ro.build.*` | AOSP's generator and the E control. The hash-verified BYI1 ODM and system_dlkm files from the same build carry only partition-scoped identity. The CI replay below checks product against the real image. |
 | Secondary | The B-only SEM VINTF finding | Present on all offline checks, but E boots despite INCOMPATIBLE. It is not linked to this failure. |
 | Excluded | Manual reset, OrangeFox user unlock, CosmicUI parts | The reset was manual. Unlock is a recovery-only issue. CosmicUI ships its S711B donor product with A556B overlays, which cannot carry an A556B DZI3 identity. |
 
@@ -103,7 +103,8 @@ This needs no system rebuild. Nothing changes for E, the frozen candidate, vendo
 | `bash -n tools/validate-eb-runtime.sh`, `python3 tools/eb_release.py` | OK, "Verified reference" |
 | `eb_build_identity.py kmsg` on the private log | `identity_replaced`, one burst at 6.121 s, 18 records, 17 identity keys (7 critical). After `vendor` at line 3570. Candidates `[product]`, attributed to `product`. Loading completes at line 3589. Exit 3. |
 | `eb_build_identity.py plan --bootcheck` on the 16:59 report | `blocked`. Blocker `product` (`not_reference`, mapping 2,043,125,760, BYI1 image fits). system, vendor, ODM and both DLKMs verified. Remedy `restore_verified_byi1_product_with_maintainer_approval`. Exit 3. |
-| Workflow replay step | Exercised on a simulated mount layout only. The real run needs the maintainer's source token. |
+| `eb_build_identity.py props` with the real BYI1 ODM (`b1cfe01b…`) and system_dlkm (`86daae6b…`) property files, plus the shared system identity | `coherent`, SDK 37 effective. Both files define only partition-scoped identity. system_dlkm is read as init, like product. |
+| Workflow replay step | Exercised on a simulated mount layout only. The real run with product needs the maintainer's source token. |
 | Phone | Not tested |
 
 ## Requests
