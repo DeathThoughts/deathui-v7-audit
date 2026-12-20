@@ -2,7 +2,7 @@
 
 **Status: PREPARED, NOT APPROVED. Nothing has been written to any phone. The tool was tried only on a simulated phone. B is NOT boot-validated. HOLD. No flash approval.**
 
-**20 December:** a second `last_kmsg` shows the phone on another boot chain, where both boots stopped in first-stage init before product was read. On that chain the kit's `check` stops with `boot_chain_not_as_failed_boot` and nothing is written. See the [boot chain](#boot-chain) below.
+**20 December:** a second tester's SM-A556B, with the same image, runs another boot chain, where both boots stopped in first-stage init before product was read. On such a chain the kit's `check` stops with `boot_chain_not_as_failed_boot` and nothing is written. See the [boot chain](#boot-chain) below.
 
 This plan tests one hypothesis: the tester's foreign product, with its global Android 16 identity, causes the [first fault](A556B-BOOT-ROOT-CAUSE.md) and the bootloop. The test changes only product, to the verified stock BYI1 image. One authorized boot then shows whether B boots.
 
@@ -22,7 +22,7 @@ All four are required, in this order.
 | Gate | State |
 |---|---|
 | 1. The exact-image replay is coherent with the stock BYI1 product | **Passed:** [run 50590403748](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/50590403748), `EXACT_REPLAY_COHERENT`, SDK 37 effective |
-| 2. The tester's read-only `check` ends `ready_for_product_restore` | Pending. On the 20 December boot chain it would stop with `boot_chain_not_as_failed_boot`. |
+| 2. The tester's read-only `check` ends `ready_for_product_restore` | Pending, on the first tester's phone. On the second tester's chain it would stop with `boot_chain_not_as_failed_boot`. |
 | 3. The maintainer approves in writing, after reading that report | Pending |
 | 4. The tester has the exact stock image privately: SHA-256 `014fac69093b864f02e142de67a6447ddff8939ce7ef8fd6702f9c830a282acc`, 1,885,954,048 bytes | Pending |
 
@@ -44,7 +44,7 @@ Other results stop the test:
 
 ## Boot chain
 
-The test repeats attempt P with only product changed. A boot on another chain can stop before product is read, as both boots of 20 December did. Their vbmeta and init_boot were Samsung-signed. First-stage init set up verity for `/system` from that vbmeta and stopped, because the frozen system has no AVB footer of its own. The [analysis](A556B-BOOT-ROOT-CAUSE.md#second-kernel-log-20-december) compares the two chains line by line.
+The test repeats attempt P with only product changed. A boot on another chain can stop before product is read, as both boots of a second tester's phone did on 20 December. That phone's vbmeta and init_boot were Samsung-signed. First-stage init set up verity for `/system` from that vbmeta and stopped, because the frozen system has no AVB footer of its own. The [analysis](A556B-BOOT-ROOT-CAUSE.md#second-kernel-log-20-december) compares the two chains line by line.
 
 So the kit reads the first 124 bytes of the top-level vbmeta, read-only, and takes the header's flags:
 
@@ -133,10 +133,10 @@ One device is pinned by serial for the whole run, and two connected phones are r
 
 ## Procedure for the tester
 
-Follow these steps only after gates 1 to 4. Use the authorized OrangeFox session on BYI1. Do not wipe, format or flash anything else.
+Follow these steps only after gates 1 to 4. They are written for the first tester's phone, the one of 17 December. Another phone qualifies only if its own `check` ends `ready_for_product_restore`. Use an authorized OrangeFox session on BYI1. Do not wipe, format or flash anything else.
 
 1. In OrangeFox, go to Mount and tick Product. Run `python DeathUI9-A556B-ProductRestore.zip check`, and continue only on `ready_for_product_restore`. Send the `ProductRestore-check-*.json` privately.
-   - On `boot_chain_not_as_failed_boot`, stop. Do not change vbmeta, init_boot or vendor_boot to get past it. Send the report, and say what was flashed after 17 December.
+   - On `boot_chain_not_as_failed_boot`, stop. Do not change vbmeta, init_boot or vendor_boot to get past it. Send the report, and say what was flashed on the phone, from which package and with which tool.
 2. Run `python DeathUI9-A556B-ProductRestore.zip backup --out product-before.img`, which ends `backup_verified`.
    - Copy `product-before.img` and `product-before.img.json` to a second disk.
    - Keep both private until the maintainer closes the test.
@@ -156,7 +156,7 @@ Each step hashes gigabytes on the phone and can take several minutes.
 The test runs only when the maintainer authorizes it: one normal boot from OrangeFox, with no wipe.
 
 - **If B boots:** product is confirmed as the cause. Report it, and run the [runtime checks](RUNTIME-TEST-MATRIX.md) when the maintainer asks. B stays experimental until those checks are signed off.
-- **If the boot stops in first-stage init,** as both boots of 20 December did, it read no property file and shows nothing about product. The phone restarts by itself. Hold the keys to enter OrangeFox, collect `last_kmsg` privately and change nothing.
+- **If the boot stops in first-stage init,** as both boots of the second tester's phone did, it read no property file and shows nothing about product. The phone restarts by itself. Hold the keys to enter OrangeFox, collect `last_kmsg` privately and change nothing.
 - **If B still fails** (the logo fades, it loops, or bootchecker restarts it):
   1. Force the restart into OrangeFox as before, and change nothing.
   2. Collect BootCheck and PanicCheck privately, as described in the [incident protocol](RUNTIME-TEST-MATRIX.md#a556b-boot-investigation).

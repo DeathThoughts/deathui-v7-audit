@@ -1,6 +1,6 @@
 # DeathUI 9: SM-A556B boot failure, handoff
 
-**Status: first fault proven. Product is the most probable cause, not yet confirmed. The exact-image replay passed. On 20 December the phone was on another boot chain, where the product-only test stops. B is NOT boot-validated. HOLD. No flash approval.**
+**Status: first fault proven. Product is the most probable cause, not yet confirmed. The exact-image replay passed. A second tester's B failed earlier, in first-stage init, on another boot chain (20 December). The product-only test stops on such a chain. B is NOT boot-validated. HOLD. No flash approval.**
 
 ## Summary
 
@@ -18,11 +18,11 @@
   - a fix so `checkvintf-eb.yml` reads `build.prop` as root.
 - **Constraints kept:** no system rebuild, and nothing changes for E.
 - **Exact-image replay, done:** [run 50590403748](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/50590403748) ended `EXACT_REPLAY_COHERENT`. With the stock BYI1 product, ODM and DLKMs over the exact failed system and B vendor, init's order keeps SDK 37. The BYI1 product's file holds only product-scoped identity.
-- **Second kernel log, 20 December:** both boots stopped in first-stage init, because dm-verity for `/system` could not be set up. Neither read a property file, so the log says nothing about product.
-  - vbmeta and init_boot carry a valid Samsung signature again, Magisk is gone and the super's partition list changed. On 17 December, attempt P had a vbmeta with verification disabled, and its first stage mounted `/system` with no verity.
+- **Second tester's kernel log, 20 December:** another SM-A556B with the same image failed earlier, for another reason. Both boots stopped in first-stage init, because dm-verity for `/system` could not be set up. Neither read a property file, so this log says nothing about product.
+  - That phone's vbmeta and init_boot carry a valid Samsung signature, it has no Magisk and its super has no dyndata. The first tester's attempt P had a vbmeta with verification disabled, and its first stage mounted `/system` with no verity.
   - The frozen system has no AVB footer and no hash tree, so it cannot mount under that chain's verity (derived).
-  - The product-only kit now reads vbmeta's flags and stops on any chain but P's. It never writes vbmeta. Which chain B runs on is the maintainer's decision. See the [analysis](A556B-BOOT-ROOT-CAUSE.md#second-kernel-log-20-december).
-- **Next, in order:** find out what was flashed after 17 December, then the maintainer's choice of boot chain, then the tester's read-only check, then a product-only test with maintainer approval, then one authorized B boot test.
+  - The product-only kit now reads vbmeta's flags and stops on any chain but P's. It never writes vbmeta. Which chain a B runs on is the maintainer's decision. See the [analysis](A556B-BOOT-ROOT-CAUSE.md#second-kernel-log-20-december).
+- **Next, in order:** the first tester's read-only check, then a product-only test with maintainer approval, then one authorized B boot test. Separately, ask the second tester how that phone was installed. Its boot chain is the maintainer's decision.
 
 ## Repositories and branch
 
@@ -76,7 +76,7 @@ The private inputs stay with the maintainer:
 - `last_kmsg_1`, SHA-256 `f30ccc0b6eb4a0ed119799ec5be8d544f4c9cfabe555dc9161622c33a0ddc31f`, 2,097,152 bytes;
 - `BootCheck-20261217-165902-….json`;
 - OrangeFox `recovery.log`, `logcat.log` and `dmesg_2.log`;
-- `last_kmsg_2`, sent on 20 December and described as from the old version: SHA-256 `9552448e3fbbb046e859f1edb89055811af6517258a26d796042f6cf372e8688`, 2,097,152 bytes. Its lines end in CRLF: number them by `\n`, as for the first. Its own section is in the [analysis](A556B-BOOT-ROOT-CAUSE.md#second-kernel-log-20-december).
+- `last_kmsg_2`, from a second tester's SM-A556B on 20 December, with the same image, installed before this branch's changes: SHA-256 `9552448e3fbbb046e859f1edb89055811af6517258a26d796042f6cf372e8688`, 2,097,152 bytes. Its lines end in CRLF: number them by `\n`, as for the first. Its own section is in the [analysis](A556B-BOOT-ROOT-CAUSE.md#second-kernel-log-20-december).
 
 ### Ring buffer layout of `last_kmsg`
 
@@ -258,7 +258,7 @@ The product-only test, prepared after the replay passed and **not approved**. Th
 | `checkvintf-eb.yml` on the real images | Not run |
 | `tests/test_eb_product_restore.py` | 20 OK, 147 in the suite, including the boot-chain gate: flags 3, 2, 0 and 1, a bad magic, a short read and a missing vbmeta. The shell tests are skipped off POSIX, so the Windows job stays fast. |
 | Product-only tool on a simulated phone | A fake `adb` ran the real commands under mksh with coreutils, `dump.erofs` or toybox. 62 checks passed: check, backup, write, readback and rollback, every refusal, the boot-chain gate, and a `dd` failing mid-write followed by a rollback. |
-| Second `last_kmsg` (20 December), read by hand | Both boots stopped on `/system` dm-verity in first-stage init (`Hash device is too small`), with no property loading and no Magisk record. Then recovery by the keys. |
+| Second `last_kmsg` (second tester's phone, 20 December), read by hand | Both boots stopped on `/system` dm-verity in first-stage init (`Hash device is too small`), with no property loading and no Magisk record. Then recovery by the keys. |
 | Frozen `system-OFFLINE.img`, read by HTTP byte ranges | Bare EROFS filling all 6,429,159,424 bytes. No `AVBf` footer, no `AVB0` in the last MiB. |
 | Phone | Not tested |
 
@@ -269,8 +269,8 @@ The replay ran once by itself when `3a44fd6` reached the upstream `integration/d
 Codex's order: confirm the BYI1 product's content first, then test with only product changed.
 
 1. **Maintainer: the exact-image replay. Done:** [run 50590403748](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/50590403748) ended `EXACT_REPLAY_COHERENT` with SDK 37 effective. `product-identity-lines.txt` holds only `ro.product.*` lines and `ro.build.characteristics=phone`, which equals the system's.
-2. **Ask what was flashed after 17 December, then choose the boot chain.** The 20 December log shows Samsung-signed vbmeta and init_boot, no Magisk and a rewritten super. Ask which package "the old version" was, and whether Odin stock firmware, vbmeta, init_boot, vendor_boot or a super image was flashed, and with which tool. Which chain B runs on is the maintainer's decision. The product-only test runs only on attempt P's.
-3. **Tester, read-only, in OrangeFox on BYI1 with ADB already authorized:** the product-only kit's `check` with Product ticked in OrangeFox Mount. It hashes all six partitions again, which the rewritten super requires, and reads vbmeta's flags. `python DeathUI9-PanicCheck-v2.zip --product --android-evidence` still gives the product reading alone. Collect the JSON privately, and ask what was installed before DeathUI 9 (any Android 16 / One UI 8 / DZI3-based ROM or separately flashed product). No reboot, flash or wipe.
+2. **Second tester: ask how the phone was installed.** Its 20 December log shows a Samsung-signed vbmeta and init_boot, no Magisk and no dyndata. Ask which files were flashed, from which package, with which tool, and which recovery the phone has. Whether and how its boot chain should change is the maintainer's decision. The product-only test runs only on attempt P's chain.
+3. **First tester, read-only, in OrangeFox on BYI1 with ADB already authorized:** the product-only kit's `check` with Product ticked in OrangeFox Mount. It hashes all six partitions and reads vbmeta's flags. `python DeathUI9-PanicCheck-v2.zip --product --android-evidence` still gives the product reading alone. Collect the JSON privately, and ask what was installed before DeathUI 9 (any Android 16 / One UI 8 / DZI3-based ROM or separately flashed product). No reboot, flash or wipe.
 4. **Read the plan verdict** in the kit's report, or run `python3 tools/eb_build_identity.py plan --bootcheck <BootCheck.json> --paniccheck <PanicCheck.json>`.
    - Expected: product is the only blocker, with a global Android 16 identity line (`global_dzi3` or `global_sdk36`) in its property file.
    - If product's file has no such identity, the attribution is wrong. Look for a Samsung-specific property source before any product change.

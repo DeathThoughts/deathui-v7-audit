@@ -28,6 +28,8 @@ Maintainers can run `python tools/pack_eb_boot.py DeathUI9-BootCheck.zip` from t
 
 Review only the new `BootCheck-*.json` before sharing privately. Exit 2 marks incomplete or unexpected evidence. Exit 0 describes collection only. The automated boot field stays NOT TESTED. The manual result below remains FAIL. A missing panic marker cannot rule out a crash. Correlate a relevant earlier trace with the physical outcome and exact image provenance before changing the port.
 
+**20 December 2026 · second B tester · SM-A556B · A556BXXSABYI1 · FAIL (first-stage init), HOLD.** The maintainer relayed a private `last_kmsg` from another tester's phone with the same image, and does not know what else was flashed. Both boots stopped in first-stage init: the Samsung-signed top-level vbmeta had verification on, verity for `/system` could not be set up, and init panicked. No property file was read, so this report says nothing about product. The [analysis](A556B-BOOT-ROOT-CAUSE.md#second-kernel-log-20-december) has the lines. Ask the tester how the phone was installed. Do not change vbmeta, init_boot or vendor_boot to collect evidence.
+
 ## Previous kernel panic
 
 **17 December 2026 · SM-A556B.** The returned BootCheck JSON reported OrangeFox on BYI1. Each of five reported byte counts and SHA-256 values was checked against the [frozen manifest](../references/eb-beta1.json). The manifest revision alone cannot identify installed files. These results describe the mappings at collection time.
@@ -92,7 +94,7 @@ The product check compares a BYI1-length prefix and the EROFS extent on the acti
 - `product_dzi3` or `product_sdk36` alone describes partition-scoped properties. These cannot directly overwrite `ro.build.version.*`.
 - `hints_only`, no markers, partial files and unreadable mappings leave the file source unconfirmed. A matching prefix cannot authenticate a longer partition.
 
-Do not write product on the strength of this check alone. The [product-only test](A556B-PRODUCT-ONLY-TEST.md) has its own read-only `check`, a verified backup, a typed confirmation and a byte-exact rollback. It runs only with the maintainer's approval, and only on the failed boot's chain: its `check` also reads the top-level vbmeta's flags. A 20 December kernel log showed another chain, where both boots stopped in first-stage init before product was read ([analysis](A556B-BOOT-ROOT-CAUSE.md#second-kernel-log-20-december)). Maintainers build its kit with `python tools/pack_eb_product.py DeathUI9-A556B-ProductRestore.zip`.
+Do not write product on the strength of this check alone. The [product-only test](A556B-PRODUCT-ONLY-TEST.md) has its own read-only `check`, a verified backup, a typed confirmation and a byte-exact rollback. It runs only with the maintainer's approval, and only on the failed boot's chain: its `check` also reads the top-level vbmeta's flags. A second tester's kernel log of 20 December showed another chain, where both boots stopped in first-stage init before product was read ([analysis](A556B-BOOT-ROOT-CAUSE.md#second-kernel-log-20-december)). Maintainers build its kit with `python tools/pack_eb_product.py DeathUI9-A556B-ProductRestore.zip`.
 
 ## Short low-light test
 
