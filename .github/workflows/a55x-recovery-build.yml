@@ -15,7 +15,19 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-24.04
+    outputs:
+      flavors: ${{ steps.matrix.outputs.flavors }}
     steps:
+      - name: Select recovery builds
+        id: matrix
+        env:
+          AERA_ONLY: ${{ contains(github.event.head_commit.message, '[aera-only]') }}
+        run: |
+          if [[ $AERA_ONLY == true ]]; then
+            echo 'flavors=["aera"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'flavors=["orangefox","twrp","hdeath","aera"]' >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
@@ -33,20 +45,12 @@ jobs:
       fail-fast: false
       matrix:
         model: [SM-A556B, SM-A556E]
-        flavor: [orangefox, twrp, hdeath, aera]
-        include:
-          - model: SM-A556B
-            stock-tag: stock-a556b-byi1
-          - model: SM-A556E
-            stock-tag: stock-a556e-byi4
-          - flavor: hdeath
-            device-commit: 0522ccde1e78dd6387edf790d6418f6f5c0eb730
-          - flavor: aera
-            device-commit: 30e4f6e2fd552d40d722ed9d43c3a11b958324f2
+        flavor: ${{ fromJSON(needs.tests.outputs.flavors) }}
     env:
       MODEL: ${{ matrix.model }}
       FLAVOR: ${{ matrix.flavor }}
-      DEVICE_COMMIT: ${{ matrix.device-commit }}
+      STOCK_TAG: ${{ matrix.model == 'SM-A556B' && 'stock-a556b-byi1' || 'stock-a556e-byi4' }}
+      DEVICE_COMMIT: ${{ matrix.flavor == 'hdeath' && '0522ccde1e78dd6387edf790d6418f6f5c0eb730' || '30e4f6e2fd552d40d722ed9d43c3a11b958324f2' }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -71,7 +75,6 @@ jobs:
       - name: Fetch and verify stock inputs
         env:
           GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
-          STOCK_TAG: ${{ matrix.stock-tag }}
         run: |
           set -euo pipefail
           download=$(mktemp -d)
@@ -100,8 +103,17 @@ jobs:
         if: matrix.flavor == 'aera'
         env:
           GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
-          STOCK_TAG: ${{ matrix.stock-tag }}
         run: bash recovery/a55x/fetch_aera_vendor.sh
+
+      - name: Add memory headroom for AERA
+        if: matrix.flavor == 'aera'
+        run: |
+          swap="$RUNNER_TEMP/aera.swap"
+          sudo fallocate -l 16G "$swap"
+          sudo chmod 600 "$swap"
+          sudo mkswap "$swap"
+          sudo swapon "$swap"
+          free -h
 
       - name: Compile recovery and verify its AVB footer
         run: bash recovery/a55x/build_ci.sh
