@@ -99,7 +99,9 @@ if [[ $FLAVOR == aera ]]; then
     mka -j2 adbd vendorbootimage
 else
     lunch twrp_a55x-eng
-    mka -j2 vendorbootimage
+    jobs=$(nproc)
+    if (( jobs > 4 )); then jobs=4; fi
+    mka "-j$jobs" vendorbootimage
 fi
 
 image=$output/vendor_boot.img
@@ -116,7 +118,7 @@ openssl genrsa -out "$key" 4096
 python3 "$avbtool" add_hash_footer --image "$image" --partition_name vendor_boot \
     --partition_size 67108864 --algorithm SHA256_RSA4096 --key "$key"
 python3 "$avbtool" info_image --image "$image" > "$output/avb-info.txt"
-rg -q '^Flags:[[:space:]]+0$' "$output/avb-info.txt"
+grep -Eq '^Flags:[[:space:]]+0$' "$output/avb-info.txt"
 python3 "$avbtool" verify_image --image "$image" --key "$key" | tee "$output/avb-verification.txt"
 openssl pkey -in "$key" -pubout -out "$output/ci-public-key.pem"
 rm -f "$key"
