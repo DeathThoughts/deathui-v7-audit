@@ -23,6 +23,12 @@
       "image_bytes": 67108864,
       "image_sha256": "7bbbc43691a63f70ee332ecffa01373e6a3b4e90f9dd656233e42983bf6efb65"
     },
+    "hdeath_2_5": {
+      "repository": "simplehima/h-death-recovery",
+      "tag": "v2.5",
+      "image_bytes": 67108864,
+      "image_sha256": "1e56a894f5c72e291dd9e8d4ddc00473c587aed0c109d794921aca53efb6063f"
+    },
     "aera_alpha11": {
       "repository": "simplehima/android_device_samsung_a55x-AERA",
       "tag": "v3.0-alpha11",

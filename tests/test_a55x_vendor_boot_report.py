@@ -103,6 +103,31 @@ class VendorBootReportTests(unittest.TestCase):
         self.assertIn('Present `system/bin/nuker.sh`', output)
         self.assertIn('Present `system/bin/decrypt` (runs `nuker.sh`)', output)
 
+    def test_lists_what_an_image_lacks_against_its_projects_release(self):
+        trailer = cpio_entry('TRAILER!!!')
+        platform = cpio_entry('init', b'platform') + trailer
+        published = cpio_entry('system/bin/recovery', b'release') + cpio_entry('FFiles/Magisk.zip', b'zip') + trailer
+        built = cpio_entry('system/bin/recovery', b'rebuilt') + cpio_entry('system/bin/new', b'tool') + trailer
+        with tempfile.TemporaryDirectory() as tempdir:
+            paths = {}
+            for name, recovery in (('release', published), ('built', built)):
+                paths[name] = Path(tempdir) / name
+                paths[name].write_bytes(image_fixture(platform, recovery))
+            document = report.run_report({}, [('CI', 'SM-A556B', paths['built']), ('CI', 'SM-A556E', paths['built']),
+                                              ('Release', 'SM-A556B', paths['release'])], {}, {'CI': 'Release'})
+        compared, unavailable, release = document['images']
+        self.assertEqual(compared['release'], {'label': 'Release', 'fragments': [
+            {'type': 'platform', 'name': '', 'added': [], 'removed': [], 'changed': []},
+            {'type': 'recovery', 'name': 'recovery', 'added': ['system/bin/new'],
+             'removed': ['FFiles/Magisk.zip'], 'changed': ['system/bin/recovery']}]})
+        self.assertIsNone(unavailable['release']['fragments'])
+        self.assertNotIn('release', release)
+        output = report.markdown(document)
+        self.assertIn('| CI | SM-A556B | Release | recovery | 1 | 1 | 1 |', output)
+        self.assertIn('Missing from CI (SM-A556B), recovery\n\n- `FFiles/Magisk.zip`', output)
+        self.assertIn('Added to CI (SM-A556B), recovery\n\n- `system/bin/new`', output)
+        self.assertIn('| CI | SM-A556E | Release (unavailable) | — | — | — | — |', output)
+
     def test_non_elf_module_leaves_error_and_keeps_fingerprint(self):
         record, imports, exports = report.module_record(b'malformed module')
         self.assertEqual(record['sha256'], report.sha(b'malformed module'))

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Offline comparison of the A55x recovery CI builds with stock B and E, the official
-# OrangeFox R12.0_8 and the published AERA alpha11, run by the compare job of
+# Offline comparison of the A55x recovery CI builds with stock B and E and with the published
+# OrangeFox R12.0_8, H-Death 2.5 and AERA alpha11, run by the compare job of
 # a55x-recovery-build.yml. It reads images only: nothing here touches a phone.
 #   stock       stock vendor_boot and scsc_wlan.ko of both models (GH_TOKEN reads the stock releases)
-#   references  R12.0_8 and alpha11, each found by its pinned SHA-256 or marked unavailable
+#   references  the published images, each found by its pinned SHA-256 or marked unavailable
 #   report      tools/a55x_vendor_boot_report.py over every image present
 #   smoke       each OrangeFox and TWRP selector under qemu, with the bank it must pick
 #   summary     the run summary
@@ -88,12 +88,13 @@ orangefox_r12() {
     rm -rf -- "${download:?}"
 }
 
-aera_alpha11() {
-    local repository tag bytes image_sha256 download name size assets=() image=$work/references/aera-alpha11.img
-    repository=$(pin .comparison.aera_alpha11.repository)
-    tag=$(pin .comparison.aera_alpha11.tag)
-    bytes=$(pin .comparison.aera_alpha11.image_bytes)
-    image_sha256=$(pin .comparison.aera_alpha11.image_sha256)
+# The image of a pinned GitHub release: github_release PIN LABEL NAME
+github_release() {
+    local label=$2 image=$work/references/$3.img repository tag bytes image_sha256 download name size assets=()
+    repository=$(pin ".comparison.$1.repository")
+    tag=$(pin ".comparison.$1.tag")
+    bytes=$(pin ".comparison.$1.image_bytes")
+    image_sha256=$(pin ".comparison.$1.image_sha256")
     download=$(mktemp -d)
     # The asset names are not pinned, only the image's own hash: every asset up to 512 MiB is
     # searched as it is and inside its archives.
@@ -108,10 +109,10 @@ aera_alpha11() {
     done < <(gh release view "$tag" -R "$repository" --json assets --jq '.assets[] | [.name, .size] | @tsv' || true)
     if ((${#assets[@]})) && python3 -I "$root/tools/a55x_find_image.py" --sha256 "$image_sha256" \
         --size "$bytes" --output "$image" "${assets[@]}"; then
-        record "$image_sha256  AERA alpha11 ($repository $tag)"
+        record "$image_sha256  $label ($repository $tag)"
     else
         rm -f -- "$image"
-        record "unavailable  AERA alpha11 ($repository $tag, image $image_sha256)"
+        record "unavailable  $label ($repository $tag, image $image_sha256)"
     fi
     rm -rf -- "${download:?}"
 }
@@ -119,7 +120,8 @@ aera_alpha11() {
 references() {
     mkdir -p "$work/references"
     orangefox_r12
-    aera_alpha11
+    github_release hdeath_2_5 'H-Death 2.5' hdeath-2.5
+    github_release aera_alpha11 'AERA alpha11' aera-alpha11
 }
 
 # Every CI artifact present, as "flavor model directory". A build that failed has none.
@@ -145,7 +147,7 @@ label() {
 }
 
 report() {
-    local args=() model flavor directory
+    local args=() model flavor directory name title
     for model in "${models[@]}"; do
         args+=(--stock "$model=$work/stock/$model/vendor_boot.img"
             --stock-wlan "$model=$work/stock/$model/scsc_wlan.ko")
@@ -155,12 +157,15 @@ report() {
         args+=(--image "$(label "$flavor"):$model=$directory/vendor_boot.img")
         record "$(sha256sum "$directory/vendor_boot.img" | cut -d ' ' -f 1)  $(label "$flavor") $model vendor_boot.img"
     done < <(built)
-    for model in "${models[@]}"; do
-        [[ -f $work/references/orangefox-r12.0_8.img ]] &&
-            args+=(--image "OrangeFox R12.0_8:$model=$work/references/orangefox-r12.0_8.img")
-        [[ -f $work/references/aera-alpha11.img ]] &&
-            args+=(--image "AERA alpha11:$model=$work/references/aera-alpha11.img")
-    done
+    while read -r name title; do
+        [[ -f $work/references/$name.img ]] || continue
+        for model in "${models[@]}"; do
+            args+=(--image "$title:$model=$work/references/$name.img")
+        done
+    done <<< $'orangefox-r12.0_8 OrangeFox R12.0_8\nhdeath-2.5 H-Death 2.5\naera-alpha11 AERA alpha11'
+    # What each CI image lacks or adds against its own project's release. TWRP has none for this phone.
+    args+=(--release 'OrangeFox CI=OrangeFox R12.0_8' --release 'H-Death CI=H-Death 2.5'
+        --release 'AERA CI=AERA alpha11')
     python3 -s -E "$root/tools/a55x_vendor_boot_report.py" "${args[@]}" --output "$output"
 }
 

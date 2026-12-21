@@ -158,6 +158,15 @@ def file_changes(files, stock_files):
     }
 
 
+def release_changes(files, published):
+    """Compare fragments with the project's own published image, by type: the names differ between trees."""
+    merged = {}
+    for (kind, _), entries in published.items():
+        merged.setdefault(kind, {}).update(entries)
+    return [{'type': TYPES.get(kind, 'unknown'), 'name': name, **file_changes(entries, merged[kind])}
+            for (kind, name), entries in files.items() if kind in merged]
+
+
 def inspect_content(image):
     files = {}
     indexes = {}
@@ -367,6 +376,34 @@ def markdown_row(*cells):
     return '| ' + ' | '.join(markdown_value(cell) for cell in cells) + ' |'
 
 
+def release_markdown(rows):
+    if not rows:
+        return []
+    lines = ['', '## Compared with the published image of the same project', '',
+             'A missing file is in the published image and not in this one; an added file is only in this '
+             'one. Every rebuilt program counts as changed, so `report.json` names those.', '',
+             '| Image | Model | Published image | Fragment | Missing | Added | Changed |',
+             '| --- | --- | --- | --- | ---: | ---: | ---: |']
+    details = []
+    for row in rows:
+        release = row['release']
+        if release['fragments'] is None:
+            lines.append(markdown_row(row['label'], row['model'], f"{release['label']} (unavailable)", *'————'))
+            continue
+        for fragment in release['fragments']:
+            lines.append(markdown_row(row['label'], row['model'], release['label'], fragment['type'],
+                                      *(len(fragment[key]) for key in ('removed', 'added', 'changed'))))
+            for key, title in (('removed', 'Missing from'), ('added', 'Added to')):
+                paths = fragment[key]
+                if not paths:
+                    continue
+                details.extend(['', f"{title} {markdown_value(row['label'])} ({row['model']}), {fragment['type']}", ''])
+                details.extend(f'- `{markdown_value(path)}`' for path in paths[:60])
+                if len(paths) > 60:
+                    details.append(f'- {len(paths) - 60} more in `report.json`')
+    return lines + details
+
+
 def markdown(document):
     lines = [
         '# A55 vendor_boot comparison', '',
@@ -409,6 +446,7 @@ def markdown(document):
         lines.extend(['', '| Symbol with an ABI mismatch | Stock WLAN import CRC | Selected module export CRC |',
                       '| --- | --- | --- |'])
         lines.extend(markdown_row(*entry) for entry in sorted(mismatches))
+    lines.extend(release_markdown([row for row in document['images'] if row.get('release')]))
 
     for row in document['images']:
         model = markdown_value(row['model'])
@@ -493,16 +531,24 @@ def markdown(document):
     return '\n'.join(lines) + '\n'
 
 
-def run_report(stocks, images, stock_wlan_paths):
+def run_report(stocks, images, stock_wlan_paths, releases=None):
     stock = {model: snapshot(path, 'Stock', model, is_stock=True) for model, path in stocks.items()}
     wlans = {model: module_record(path.read_bytes()) for model, path in stock_wlan_paths.items()}
     rows = [compare(item, item, wlans.get(model, (None, None, None))[1]) for model, item in stock.items()]
+    contents = {}
     for label, model, path in images:
         try:
             candidate = snapshot(path, label, model)
             rows.append(compare(candidate, stock.get(model), wlans.get(model, (None, None, None))[1]))
         except (ValueError, OSError) as exc:
             raise ValueError(f'{label} ({model}): {exc}') from exc
+        contents[label, model] = candidate.files
+    for row in rows:
+        release = (releases or {}).get(row['label'])
+        if release:
+            published = contents.get((release, row['model']))
+            changes = release_changes(contents[row['label'], row['model']], published) if published else None
+            row['release'] = {'label': release, 'fragments': changes}
     stock_firmware = {}
     for model, item in stock.items():
         stock_firmware[model] = sorted(set(item.report['sgpu_firmware'].get('embedded', {}).values()))
@@ -515,6 +561,13 @@ def image_argument(argument):
     if not separator or not filename or not key:
         raise argparse.ArgumentTypeError('expected MODEL=FILE or LABEL:MODEL=FILE')
     return key, Path(filename)
+
+
+def release_argument(argument):
+    label, _, release = argument.partition('=')
+    if not label or not release:
+        raise argparse.ArgumentTypeError('expected LABEL=PUBLISHED_LABEL')
+    return label, release
 
 
 def model_arguments(parser, arguments):
@@ -531,6 +584,8 @@ def main():
     parser.add_argument('--stock', action='append', default=[], type=image_argument, metavar='MODEL=FILE')
     parser.add_argument('--image', action='append', default=[], type=image_argument, metavar='LABEL:MODEL=FILE')
     parser.add_argument('--stock-wlan', action='append', default=[], type=image_argument, metavar='MODEL=FILE')
+    parser.add_argument('--release', action='append', default=[], type=release_argument, metavar='LABEL=PUBLISHED_LABEL',
+                        help="list what an --image lacks or adds against its project's published --image")
     parser.add_argument('--output', type=Path, required=True, metavar='DIR')
     args = parser.parse_args()
     stocks = model_arguments(parser, args.stock)
@@ -544,7 +599,7 @@ def main():
     if not stocks and not images:
         parser.error('provide at least one --stock or --image')
     try:
-        result = run_report(stocks, images, wlans)
+        result = run_report(stocks, images, wlans, dict(args.release))
         output = markdown(result)
         args.output.mkdir(parents=True, exist_ok=True)
         (args.output / 'report.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
