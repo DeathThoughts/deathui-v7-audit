@@ -20,7 +20,7 @@ checkout() {
 case "$FLAVOR" in
     orangefox)
         checkout "$RUNNER_TEMP/fox-sync" https://gitlab.com/OrangeFox/sync.git d13bd8f021bb3c5223fc354e9e623dd01619f380
-        bash "$RUNNER_TEMP/fox-sync/orangefox_sync.sh" --branch 12.1 --path "$src"
+        (cd "$RUNNER_TEMP/fox-sync" && bash ./orangefox_sync.sh --branch 12.1 --path "$src")
         ;;
     twrp|hdeath)
         cd "$src"
