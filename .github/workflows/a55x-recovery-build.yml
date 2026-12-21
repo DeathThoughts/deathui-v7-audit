@@ -1,0 +1,98 @@
+name: A55x recovery builds
+on:
+  push:
+    branches: [recovery/a55x-test]
+    paths:
+      - .github/workflows/a55x-recovery-build.yml
+      - recovery/a55x/**
+      - tests/test_a55x_*.py
+      - tools/a55x_vendor_boot.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          bash -n recovery/a55x/build_ci.sh
+          python3 -m py_compile recovery/a55x/build_image.py
+          python3 -m unittest discover -s tests -p 'test_a55x_selector.py'
+          python3 -m unittest discover -s tests -p 'test_a55x_profiles_validator.py'
+
+  build:
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [SM-A556B, SM-A556E]
+        flavor: [orangefox, twrp, hdeath, aera]
+        include:
+          - model: SM-A556B
+            stock-tag: stock-a556b-byi1
+          - model: SM-A556E
+            stock-tag: stock-a556e-byi4
+          - flavor: hdeath
+            device-commit: 0522ccde1e78dd6387edf790d6418f6f5c0eb730
+          - flavor: aera
+            device-commit: 30e4f6e2fd552d40d722ed9d43c3a11b958324f2
+    env:
+      MODEL: ${{ matrix.model }}
+      FLAVOR: ${{ matrix.flavor }}
+      DEVICE_COMMIT: ${{ matrix.device-commit }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare Android build runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker image prune --all --force
+          df -h .
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential ccache curl erofs-utils flex \
+            g++-multilib gcc-multilib git git-lfs jq lib32z1-dev libelf-dev \
+            libncurses-dev libssl-dev libxml2-utils lz4 openjdk-17-jdk-headless openssl unzip xsltproc zip zstd
+          mkdir -p "$RUNNER_TEMP/repo-bin"
+          curl -fsSL --retry 3 https://storage.googleapis.com/git-repo-downloads/repo -o "$RUNNER_TEMP/repo-bin/repo"
+          chmod 755 "$RUNNER_TEMP/repo-bin/repo"
+          printf '%s\n' "$RUNNER_TEMP/repo-bin" >> "$GITHUB_PATH"
+          git config --global user.name 'A55x build CI'
+          git config --global user.email 'actions@users.noreply.github.com'
+          git lfs install --skip-repo
+
+      - name: Fetch and verify stock inputs
+        env:
+          GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+          STOCK_TAG: ${{ matrix.stock-tag }}
+        run: |
+          set -euo pipefail
+          download=$(mktemp -d)
+          trap 'rm -rf "$download"' EXIT
+          gh release download "$STOCK_TAG" -R DeathThoughts/deathui-a55-integration -p '*.zip' -D "$download"
+          expected=$(jq -er --arg model "$MODEL" '.profiles[$model].stock_archive_sha256' references/eb-beta1.json)
+          archive=
+          for candidate in "$download"/*.zip; do
+            [[ $(sha256sum "$candidate" | cut -d ' ' -f 1) == "$expected" ]] || continue
+            archive=$candidate
+            break
+          done
+          test -n "$archive"
+          python3 recovery/a55x/build_image.py unpack "$MODEL" "$FLAVOR" "$RUNNER_TEMP/a55x-stock" /dev/null "$archive"
+
+      - name: Compile recovery and verify its AVB footer
+        run: bash recovery/a55x/build_ci.sh
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: a55x-${{ matrix.flavor }}-${{ matrix.model }}-offline
+          path: a55x-build/
+          if-no-files-found: error
+          retention-days: 30
