@@ -113,6 +113,9 @@ def main():
         partitions = ["vendor_boot"]
         if flavor == "aera":
             partitions.append("vendor")
+        elif flavor == "compare":
+            # The comparison reads the stock scsc_wlan.ko, which lives in vendor_dlkm.
+            partitions.append("vendor_dlkm")
         unpack_stock(image, profile, stock_dir, partitions)
         return
     stock = parse_image((stock_dir / "vendor_boot.img").read_bytes())

@@ -14,5 +14,24 @@
     "image_path": "Image",
     "image_sha256": "d9d57f2959eba346beb5dd3e76edc3088716a348881d335b492d895a402a4dd3",
     "uname_release": "6.1.177-Thanatos"
+  },
+  "comparison": {
+    "orangefox_r12_0_8": {
+      "url": "https://dl.orangefox.download/6afef21903bb942da5556a5a",
+      "sha256": "9a1628251a9fe87a683ff3d6e5872a8fb72df7c537313977ef4104048ff2da22",
+      "image_path": "recovery.img",
+      "image_bytes": 67108864,
+      "image_sha256": "7bbbc43691a63f70ee332ecffa01373e6a3b4e90f9dd656233e42983bf6efb65"
+    },
+    "aera_alpha11": {
+      "repository": "simplehima/android_device_samsung_a55x-AERA",
+      "tag": "v3.0-alpha11",
+      "image_bytes": 67108864,
+      "image_sha256": "c64a7cc7a6c6f7ec1b0f231bc97f0137cd8fcc8b8743de1555d62aa64e5273fe"
+    },
+    "stock_scsc_wlan_sha256": {
+      "SM-A556B": "2cfa767451c8ae577a305f04a6c11a670f1c2ef808b3490cd5436d44686c02c7",
+      "SM-A556E": "a4eff729482bf59edd029645fa70f9958fed374c16f10f387e93f19302ba3fad"
+    }
   }
 }
