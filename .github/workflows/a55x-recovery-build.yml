@@ -140,6 +140,7 @@ jobs:
           path: |
             ${{ runner.temp }}/a55x-android/out/error.log
             /mnt/aera-build/error.log
+            a55x-build/
           if-no-files-found: ignore
           retention-days: 7
 

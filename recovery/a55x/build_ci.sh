@@ -99,9 +99,6 @@ esac
 
 cd "$src"
 repo manifest -r > "$output/sources.xml"
-if [[ $FLAVOR == hdeath || $FLAVOR == aera ]]; then
-    git -C bootable/recovery rev-parse HEAD > "$output/recovery-commit.txt"
-fi
 case "$FLAVOR" in
     orangefox|twrp)
         checkout "$device" "$(jq -r .orangefox_device.url "$pins")" "$(jq -r .orangefox_device.commit "$pins")"
@@ -137,7 +134,20 @@ case "$FLAVOR" in
 esac
 replace_once "$device/twrp_a55x.mk" '^PRODUCT_MODEL := .*$' "PRODUCT_MODEL := $MODEL"
 python3 "$audit/recovery/a55x/build_image.py" prepare "$MODEL" "$FLAVOR" "$stock" "$device" /dev/null | tee "$output/prepared-files.sha256"
-git -C "$device" rev-parse HEAD > "$output/device-commit.txt"
+# orangefox_sync.sh clones some projects outside the manifest, so sources.xml alone misses them.
+for project in device/samsung/a55x bootable/recovery vendor/recovery vendor/twrp \
+    system/vold system/update_engine external/zstd; do
+    if [[ -e $project/.git ]]; then
+        printf '%s  %s\n' "$(git -C "$project" rev-parse HEAD)" "$project"
+    fi
+done > "$output/source-commits.txt"
+# What the CI changed in the two trees it edits, before any build output. Binary and new files are only named.
+for project in device/samsung/a55x bootable/recovery; do
+    {
+        git -C "$project" diff HEAD -- . ':(exclude)docs'
+        git -C "$project" ls-files --others --exclude-standard | sed 's/^/new file: /'
+    } > "$output/${project##*/}.diff"
+done
 
 if [[ $FLAVOR == aera ]]; then
     rm -rf "$stock/vendor-files"
@@ -190,7 +200,10 @@ cp "${OUT_DIR:-out}/target/product/a55x/vendor_boot.img" "$image"
 test -s "$image"
 avbtool=$src/external/avb/avbtool.py
 if [[ $FLAVOR == aera || $FLAVOR == hdeath ]]; then
-    python3 "$audit/recovery/a55x/build_image.py" repack "$MODEL" "$FLAVOR" "$stock" "$device" "$image"
+    # Removed at the end: if the repack or the footer fails, the failure log keeps what was compiled.
+    cp "$image" "$output/tree-vendor_boot.img"
+    python3 "$audit/recovery/a55x/build_image.py" repack "$MODEL" "$FLAVOR" "$stock" "$device" "$image" |
+        tee "$output/replaced-files.txt"
 else
     python3 "$avbtool" erase_footer --image "$image"
 fi
@@ -202,7 +215,7 @@ python3 "$avbtool" info_image --image "$image" > "$output/avb-info.txt"
 grep -Eq '^Flags:[[:space:]]+0$' "$output/avb-info.txt"
 python3 "$avbtool" verify_image --image "$image" --key "$key" | tee "$output/avb-verification.txt"
 openssl pkey -in "$key" -pubout -out "$output/ci-public-key.pem"
-rm -f "$key"
+rm -f "$key" "$output/tree-vendor_boot.img"
 # Odin flashes a tar whose member is named after the partition.
 (cd "$output" &&
     tar -H ustar --owner=0 --group=0 --numeric-owner --mode=0644 --mtime=@0 -cf vendor_boot.img.tar vendor_boot.img &&

@@ -84,6 +84,30 @@ def stage_aera(stock, vendor, device):
     return staged
 
 
+def replaced_files(stock, built):
+    """List what the tree's own platform and DLKM fragments held that the stock fragments replace."""
+    originals = {}
+    for fragment in stock.fragments:
+        if fragment.kind != 2:
+            originals.update(fragment_files(fragment))
+    lines = []
+    for fragment in built.fragments:
+        if fragment.kind == 2:
+            continue
+        label = fragment.name or "platform"
+        try:
+            entries = fragment_files(fragment)
+        except ValueError as exc:
+            # The list is only information: it must not fail a build that compiled.
+            lines.append(f"not listed  {label}: {exc}")
+            continue
+        for path, entry in sorted(entries.items()):
+            if originals.get(path) != entry:
+                state = "differs from stock" if path in originals else "not in stock"
+                lines.append(f"{state}  {label}:{path}")
+    return lines
+
+
 def assemble(stock, new_recovery):
     def padded(data):
         return data + bytes(-len(data) % stock.page_size)
@@ -133,7 +157,8 @@ def main():
     if command != "repack" or flavor not in ("aera", "hdeath"):
         raise ValueError("unknown operation")
     recovery_fragment(stock)
-    replacement = recovery_fragment(parse_image(image.read_bytes()))
+    built = parse_image(image.read_bytes())
+    replacement = recovery_fragment(built)
     entries = fragment_files(replacement)
     # build_ci.sh removes nuker.sh and its callers; this catches a tree change that brings one back.
     if "system/bin/recovery" not in entries or any(
@@ -145,6 +170,8 @@ def main():
     actual_stock = {f.name: f.data for f in result.fragments if f.kind != 2}
     if (actual_stock, result.dtb, result.bootconfig) != (expected_stock, stock.dtb, stock.bootconfig):
         raise ValueError("repacking altered stock components")
+    for line in replaced_files(stock, built):
+        print(line)
     image.write_bytes(data)
 
 
