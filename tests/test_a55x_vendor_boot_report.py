@@ -55,6 +55,8 @@ class VendorBootReportTests(unittest.TestCase):
             cpio_entry('prop.default', b'ro.product.system.model=SM-A556E\nro.build.flavor=aera_a55x-eng\n')
             + cpio_entry(target, b'/other/path', stat.S_IFLNK | 0o777)
             + cpio_entry('system/bin/nuker.sh', b'synthetic example')
+            + cpio_entry('system/bin/decrypt', b'#!/system/bin/sh\n/system/bin/nuker.sh\n')
+            + cpio_entry('system/bin/caller-link', b'/system/bin/nuker.sh', stat.S_IFLNK | 0o777)
             + cpio_entry('cache/recovery/openrecoveryscript', b'synthetic example') + trailer
         )
         with tempfile.TemporaryDirectory() as tempdir:
@@ -73,11 +75,13 @@ class VendorBootReportTests(unittest.TestCase):
         self.assertEqual(row['shadowed_files'], [{'path': target, 'recovery_fragment': 'recovery',
                                                  'base_fragment': '', 'base_type': 'platform',
                                                  'same': False, 'firmware_or_module': True}])
-        self.assertEqual({item['path'] for item in row['scripts']},
-                         {'system/bin/nuker.sh', 'cache/recovery/openrecoveryscript'})
+        self.assertEqual({item['path']: item['calls_nuker'] for item in row['scripts']},
+                         {'system/bin/nuker.sh': False, 'system/bin/decrypt': True,
+                          'cache/recovery/openrecoveryscript': False})
         output = report.markdown(document)
         self.assertIn('Changed `first_stage_ramdisk/dpolicy`', output)
         self.assertIn('Present `system/bin/nuker.sh`', output)
+        self.assertIn('Present `system/bin/decrypt` (runs `nuker.sh`)', output)
 
     def test_non_elf_module_leaves_error_and_keeps_fingerprint(self):
         record, imports, exports = report.module_record(b'malformed module')

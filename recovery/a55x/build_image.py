@@ -122,7 +122,9 @@ def main():
     recovery_fragment(stock)
     replacement = recovery_fragment(parse_image(image.read_bytes()))
     entries = fragment_files(replacement)
-    if "system/bin/recovery" not in entries or any(Path(path).name == "nuker.sh" for path in entries):
+    # build_ci.sh removes nuker.sh and its callers; this catches a tree change that brings one back.
+    if "system/bin/recovery" not in entries or any(
+            Path(path).name == "nuker.sh" or b"nuker.sh" in entry.data for path, entry in entries.items()):
         raise ValueError("unexpected recovery ramdisk contents")
     data = assemble(stock, replacement)
     result = parse_image(data)

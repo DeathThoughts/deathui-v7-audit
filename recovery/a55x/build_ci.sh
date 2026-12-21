@@ -29,6 +29,18 @@ replace_once() {
     sed -i -E "s|$pattern|$replacement|" "$file"
 }
 
+# nuker.sh (third party, in the H-Death and AERA trees and in the published AERA alpha11) formats
+# userdata and rewrites vendor in super. The trees also carry two callers of it: system/bin/decrypt,
+# which a user can type in the recovery terminal, and a cache openrecoveryscript. All three stay out.
+remove_nuker() {
+    local root=$1/recovery/root
+    rm -f "$root/system/bin/nuker.sh" "$root/system/bin/decrypt" "$root/cache/recovery/openrecoveryscript"
+    if grep -rlF nuker.sh "$root"; then
+        echo "a file in $root still calls nuker.sh" >&2
+        return 1
+    fi
+}
+
 variant=${MODEL#SM-A556}
 variant=${variant,,}
 [[ $variant == b || $variant == e ]]
@@ -88,7 +100,7 @@ case "$FLAVOR" in
         ;;
     hdeath)
         checkout "$device" https://github.com/simplehima/h-death-recovery.git "$DEVICE_COMMIT"
-        rm -f "$device/recovery/root/system/bin/nuker.sh"
+        remove_nuker "$device"
         rm -rf "$device/docs"
         replace_once "$device/BoardConfig.mk" '^TW_DEVICE_VERSION := H-Death_1\.0$' "TW_DEVICE_VERSION := H-Death_1.0-ci-$variant"
         # The theme prints the model on the main screen; install_theme.sh copies it.
@@ -99,7 +111,7 @@ case "$FLAVOR" in
         ;;
     aera)
         checkout "$device" https://github.com/simplehima/android_device_samsung_a55x-AERA.git "$DEVICE_COMMIT"
-        rm -f "$device/recovery/root/system/bin/nuker.sh"
+        remove_nuker "$device"
         replace_once "$device/BoardConfig.mk" '^AERA_DEVICE_VERSION := H-Death_2\.6$' "AERA_DEVICE_VERSION := H-Death_2.6-ci-$variant"
         git -C bootable/recovery apply --check "$device/patches/aera-reboot-download.patch"
         git -C bootable/recovery apply "$device/patches/aera-reboot-download.patch"

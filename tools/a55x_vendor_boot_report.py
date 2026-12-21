@@ -173,8 +173,10 @@ def inspect_content(image):
             filename = path.rsplit('/', 1)[-1]
             if filename in ('prop.default', 'profiles.tsv', 'a55x_module_init', 'scsc_mx.ko', 'scsc_wlan.ko', 'sgpu.ko'):
                 indexes[(key, path)] = entry.data
-            if filename in ('openrecoveryscript', 'nuker.sh'):
-                scripts[(key, path)] = files[key][path][1]
+            # The H-Death and AERA trees ship system/bin/decrypt, whose only command runs nuker.sh.
+            calls_nuker = stat.S_ISREG(entry.mode) and b'nuker.sh' in entry.data
+            if filename in ('openrecoveryscript', 'nuker.sh') or calls_nuker:
+                scripts[(key, path)] = (files[key][path][1], calls_nuker)
     return files, indexes, scripts
 
 
@@ -300,8 +302,8 @@ def snapshot(path, label, model, is_stock=False):
                               if key.startswith('ro.product.') and key.endswith('.model')
                               and key != 'ro.product.model'},
         'shadowed_files': shadowed_files(files),
-        'scripts': [{'fragment': frag[1], 'path': filename, 'sha256': digest}
-                    for (frag, filename), digest in scripts.items()],
+        'scripts': [{'fragment': frag[1], 'path': filename, 'sha256': digest, 'calls_nuker': calls_nuker}
+                    for (frag, filename), (digest, calls_nuker) in scripts.items()],
         'selectors': selectors, 'profiles': profiles, 'banks': banks,
     }
     return Snapshot(image, report, files, exports, wlan)
@@ -420,9 +422,11 @@ def markdown(document):
         for key, value in {**row['namespaced_models'], **row['version_properties']}.items():
             lines.append(f'- `{key}` `{markdown_value(value)}`')
         for script in row['scripts']:
-            lines.append(f"- Present `{markdown_value(script['path'])}`")
+            calls = ' (runs `nuker.sh`)' if script['calls_nuker'] else ''
+            lines.append(f"- Present `{markdown_value(script['path'])}`{calls}")
         if not row['scripts']:
-            lines.append('- Neither `nuker.sh` nor `openrecoveryscript` was present in the inspected fragments')
+            lines.append('- No `nuker.sh`, `openrecoveryscript` or file that runs `nuker.sh` was present '
+                         'in the inspected fragments')
         for selector in row['selectors']:
             lines.append(f"- Module selector `{markdown_value(selector['path'])}` SHA-256 `{selector['sha256']}`")
         if row['profiles'] is not None:
