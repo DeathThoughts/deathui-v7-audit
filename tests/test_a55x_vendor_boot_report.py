@@ -45,6 +45,26 @@ class VendorBootReportTests(unittest.TestCase):
         self.assertEqual(report.wifi_pair(imports, stock, stock)['status'], 'match')
         self.assertEqual(report.wifi_pair({}, stock, stock)['status'], 'unavailable')
 
+    def test_kernel_support_follows_the_selected_bank_not_the_recovery_name(self):
+        def support(profiles):
+            return {row['kernel']: row['kernel_support'] for row in report.kernel_matrix(profiles, {}, {}, {})}
+
+        # No selector: the stock set serves every kernel, so LineageOS is unsupported whatever the
+        # recovery calls itself (the H-Death CI build reads as TWRP).
+        embedded = support(None)
+        self.assertEqual(embedded['LineageOS 6.1.177'], 'unsupported')
+        self.assertEqual(embedded['Thanatos 1.2'], 'unverified')
+        self.assertEqual(embedded['Unknown'], 'unverified')
+        selector = support(report.read_profiles(
+            b'6.1.93-android14-11\t*\tstock\n6.1.177-g8037df8b3a8c\t*\t6.1.177-g8037df8b3a8c\n'
+        ))
+        self.assertEqual(selector['Stock B'], 'unverified')
+        self.assertEqual(selector['LineageOS 6.1.177'], 'unverified')
+        self.assertEqual(selector['Unknown'], 'unsupported')
+        fallback = support(report.read_profiles(b'6.1.93-android14-11\t*\tstock\n*\t*\tstock\n'))
+        self.assertEqual(fallback['LineageOS 6.1.177'], 'unsupported')
+        self.assertEqual(fallback['Unknown'], 'unverified')
+
     def test_tracks_fragment_differences_shadowing_and_scripts(self):
         target = 'lib/modules/test.ko'
         trailer = cpio_entry('TRAILER!!!')

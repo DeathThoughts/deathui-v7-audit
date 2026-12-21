@@ -253,15 +253,26 @@ def wifi_pair(imports, provider, stock_provider):
             'checked': len(required), 'missing': missing, 'mismatched': mismatch}
 
 
-def kernel_matrix(profiles, exports, stock_imports, stock_exports, recovery):
+def kernel_support(kernel, release, bank):
+    # No profile row matches: the selector stops the boot (the R12.0_8 smoke test shows it).
+    if bank is None:
+        return 'unsupported'
+    # The LineageOS kernel needs the modules built for it. An image without a selector carries the
+    # stock set only, whichever recovery it is: the H-Death CI build reads as TWRP by its
+    # properties, so the recovery name cannot decide this.
+    if kernel.startswith('LineageOS') and bank != release:
+        return 'unsupported'
+    return 'unverified'
+
+
+def kernel_matrix(profiles, exports, stock_imports, stock_exports):
     result = []
     for kernel, release, version in KERNELS:
         bank = select_bank(profiles, release, version) if profiles is not None else 'embedded'
         provider = exports.get(bank, {})
         comparison = wifi_pair(stock_imports, provider, stock_exports) if provider else {'status': 'unavailable'}
-        support = 'unsupported' if kernel.startswith('LineageOS') and recovery in ('AERA', 'H-Death', 'stock') else 'unverified'
         result.append({'kernel': kernel, 'evaluated_release': release, 'bank': bank,
-                       'kernel_support': support, 'wifi_pair': comparison})
+                       'kernel_support': kernel_support(kernel, release, bank), 'wifi_pair': comparison})
     return result
 
 
@@ -342,8 +353,7 @@ def compare(candidate, stock, stock_wlan):
                                          for kind, name in sorted(reference.keys() - candidate.files.keys())]
     stock_exports = stock.exports.get('embedded', {}) if stock else {}
     stock_imports = stock_wlan or (stock.wlan.get('embedded', {}) if stock else {})
-    report['kernel_matrix'] = kernel_matrix(report['profiles'], candidate.exports, stock_imports, stock_exports,
-                                           report['recovery'])
+    report['kernel_matrix'] = kernel_matrix(report['profiles'], candidate.exports, stock_imports, stock_exports)
     return report
 
 
@@ -375,7 +385,11 @@ def markdown(document):
     lines.extend(['', '## Module selector and WLAN ABI', '',
                   'The Wi-Fi column describes the CRC check against the stock WLAN module for the model '
                   'under comparison. A mismatch predicts a load failure with that WLAN module. A match '
-                  'establishes compatibility for this dependency only.', '',
+                  'establishes compatibility for this dependency only. Kernel support reads unsupported '
+                  'where no profile row matches, so the selector stops the boot, or where a LineageOS '
+                  'kernel would get modules built for another kernel; an image without a selector carries '
+                  'the stock set only. Unverified means nothing here rules the kernel out; none was booted '
+                  'on a phone.', '',
                   '| Reference | Model | Kernel | Bank selected | Wi-Fi (`scsc_wlan` pair) | Kernel support |',
                   '| --- | --- | --- | --- | --- | --- |'])
     mismatches = set()
