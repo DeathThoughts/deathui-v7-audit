@@ -162,7 +162,9 @@ if [[ $FLAVOR == aera ]]; then
     else
         # Android builds consume the checked-out files. Retain the manifest
         # and Git metadata, and free the duplicated Git blob pack storage.
-        find "$src/.repo/project-objects" -type f \( -name '*.pack' -o -name '*.idx' -o -name '*.rev' \) -delete
+        # AERA reads the date and commit it shows as its codebase from the history of bootable/recovery.
+        find "$src/.repo/project-objects" -type f ! -path '*/android_bootable_recovery.git/*' \
+            \( -name '*.pack' -o -name '*.idx' -o -name '*.rev' \) -delete
     fi
     df -h "$src" "${OUT_DIR:-$src}"
 fi
