@@ -2,6 +2,14 @@
 
 This audit covers the OrangeFox and TWRP module selector and the published SM-A556B, SM-A556E, OrangeFox R12.0_8 and AERA alpha11 reference images. The selector was compiled and tested offline. Device boot, recovery decryption and Wi-Fi runtime remain untested.
 
+## AVB verification and hardware status
+
+AOSP's AVB integration treats verification errors as fatal on a `LOCKED` device. In `UNLOCKED` mode, the bootloader can treat certain errors as nonfatal, including key rejection, verification failure and rollback index errors. The device's bootloader supplies the verification policy, trusted keys and rollback indexes. Acceptance of a particular `vendor_boot` on SM-A556B or SM-A556E remains a device-specific result. [AOSP AVB device integration](https://android.googlesource.com/platform/external/avb/+/android17-release/README.md#locked-and-unlocked-mode) · [Android device state](https://source.android.com/docs/security/features/verifiedboot/device-state)
+
+`avbtool verify_image` checks a VBMeta signature against its embedded key and checks the applicable descriptors using local image files. With `--key`, it also compares the embedded key against the supplied key. A standalone `vendor_boot` footer that passes these checks establishes consistency with the key and descriptors used in that offline check. Hardware acceptance depends on the bootloader's treatment of the active VBMeta chain, including any descriptor that covers `vendor_boot` and the keys the bootloader accepts. [AOSP `avbtool` verification](https://android.googlesource.com/platform/external/avb/+/android17-release/README.md#using-avbtool)
+
+Use **Experimental, not tested on hardware** for an offline-only build. Record image verification, bootloader acceptance, recovery startup, userdata decryption and Wi-Fi with stock and Thanatos kernels as distinct results for each model. The current audit has test results for the selector and published reference images.
+
 ## Thanatos 1.2
 
 The pinned Thanatos ZIP and its `Image` match the SHA-256 values in the source pins. The image banner gives `6.1.177-Thanatos`. Both stock boot images report `6.1.93-android14-11`. [Source and archive pins](../recovery/a55x/pins.json)
