@@ -108,12 +108,18 @@ jobs:
       - name: Add memory headroom for AERA
         if: matrix.flavor == 'aera'
         run: |
+          sudo rm -rf /opt/hostedtoolcache /usr/share/swift /usr/local/.ghcup /usr/local/share/boost
           swap="$RUNNER_TEMP/aera.swap"
+          if [[ $(stat -c %d /mnt) != $(stat -c %d "$RUNNER_TEMP") ]] &&
+             (( $(df -Pm /mnt | awk 'NR==2 { print $4 }') >= 24000 )); then
+            swap=/mnt/aera-ci.swap
+          fi
           sudo fallocate -l 16G "$swap"
           sudo chmod 600 "$swap"
           sudo mkswap "$swap"
           sudo swapon "$swap"
           free -h
+          df -h "$RUNNER_TEMP" /mnt
 
       - name: Compile recovery and verify its AVB footer
         run: bash recovery/a55x/build_ci.sh
