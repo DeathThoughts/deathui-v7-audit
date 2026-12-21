@@ -139,6 +139,9 @@ fi
 
 if [[ $FLAVOR == orangefox ]]; then
     export FOX_BUILD_DEVICE=a55x
+    # The published Stable builds keep ADB and MTP off until the recovery is unlocked, and OrangeFox
+    # sets this by itself only for that build type. An Unofficial label must not open them earlier.
+    export OF_ADVANCED_SECURITY=1
 fi
 # Android's setup scripts use standalone condition probes while defining build helpers.
 set +e
