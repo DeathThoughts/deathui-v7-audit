@@ -90,13 +90,12 @@ case "$FLAVOR" in
             [[ $(git -C "$device" hash-object "$path") == "$expected" ]]
             cp "$audit/recovery/a55x/overlay/$path" "$device/$path"
         done < <(jq -r '.orangefox_device.overlay_base_blobs | to_entries[] | [.key,.value] | @tsv' "$pins")
-        replace_once "$device/BoardConfig.mk" '^BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS \+= --flags 3$' '# vbmeta flags removed by the A55x CI'
         # The tree puts its maintainer's name in the version, and a CI build is not the maintainer's release.
+        # The FRP addon stays out of the menu: it discards the whole block device in ro.frp.pst.
         replace_once "$device/BoardConfig.mk" '^TW_DEVICE_VERSION := EgaschNSK$' "TW_DEVICE_VERSION := unofficial-$MODEL"
         replace_once "$device/vendorsetup.sh" '^export OF_MAINTAINER=.*$' 'export OF_MAINTAINER="A55x CI"'
         replace_once "$device/vendorsetup.sh" '^export FOX_BUILD_TYPE=.*$' 'export FOX_BUILD_TYPE=Unofficial'
         replace_once "$device/vendorsetup.sh" '^export OF_ENABLE_FRP_ADDON=.*$' 'export OF_ENABLE_FRP_ADDON=0'
-        replace_once "$device/vendorsetup.sh" '^export FOX_MOVE_MAGISK_INSTALLER_TO_RAMDISK=.*$' 'export FOX_MOVE_MAGISK_INSTALLER_TO_RAMDISK=0'
         ;;
     hdeath)
         checkout "$device" https://github.com/simplehima/h-death-recovery.git "$DEVICE_COMMIT"
