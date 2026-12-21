@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Local manifest for the A55x AERA builds. AERA-Recovery/android_manifest at aabd43b2 leaves these
+     projects on moving branches; the other projects are on the android-16.0.0_r1 tag. Each line holds
+     the head of the project's branch on 21 December 2026. -->
+<manifest>
+  <extend-project name="android_bionic" path="bionic" revision="33fcbd9974be3b3b2899a484f8c0cb8dfa2d5e82"/>
+  <extend-project name="android_bootable_recovery" path="bootable/recovery" revision="1cabc50919d2587ba986f679f946f52963130fc1"/>
+  <extend-project name="android_build_make" path="build/make" revision="ee2c190b1387f8db94c958ce0aea81773294688c"/>
+  <extend-project name="android_build_soong" path="build/soong" revision="6dc77879464584ef3f178cae622134ed0bf19e1e"/>
+  <extend-project name="android_cts" path="cts" revision="b0dca6045d7b3d794699cea10a49ef1fa0358cfb"/>
+  <extend-project name="android_device_qcom_twrp-common" path="device/qcom/twrp-common" revision="98506f7919102378c8d52ee7d6a94a867f1b4c55"/>
+  <extend-project name="android_external_aera_qrtr" path="external/aera_qrtr" revision="ab243b82023ad2b8d5d12e22a6492da01167bca3"/>
+  <extend-project name="android_external_aera_rmtfs" path="external/aera_rmtfs" revision="e94ab29abeb8d4a944938f269a77cf5bcda7f79f"/>
+  <extend-project name="android_external_aera_tqftpserv" path="external/aera_tqftpserv" revision="d9fec51d1a2e0ee277a5a5a8743591467849cc6e"/>
+  <extend-project name="android_external_aeracli" path="external/aeracli" revision="7ad3df32d2ac3bf25853448c80bb3d8a241a68e1"/>
+  <extend-project name="android_external_bash" path="external/bash" revision="1094f161361ad75af92c968da680f2f5b3cf752b"/>
+  <extend-project name="android_external_icu" path="external/icu" revision="6fefff4e125c1b1a332fbce6d0d2da323b203865"/>
+  <extend-project name="android_external_json-c" path="external/json-c" revision="9afbabfc696cff9d04e4232239fb5a482c4c7163"/>
+  <extend-project name="android_external_libchrome" path="external/libchrome" revision="ea5e82b2c1b9e741903be0dcdaf66af60b23c951"/>
+  <extend-project name="android_external_libfuse" path="external/libfuse" revision="d367922df665acde347e3824d22cbde2aedf4139"/>
+  <extend-project name="android_external_libncurses" path="external/libncurses" revision="cf8d1a3f3b0ab6f9385c3361e1aada7ecc635ad6"/>
+  <extend-project name="android_external_libsmb2" path="external/libsmb2" revision="d2e53b65d3c19775f3651b30dd4cad582a4c6f2b"/>
+  <extend-project name="android_external_libssh2" path="external/libssh2" revision="c9a3659ff79e540ea767357a29d7574976e9c5a9"/>
+  <extend-project name="android_external_libuv" path="external/libuv" revision="7c3aedb62ef4b369d41b91d8a6712ebb8fe427a2"/>
+  <extend-project name="android_external_libvterm" path="external/libvterm" revision="19d04214c6f276f5eae6f7bcdc1794b7dccf84bd"/>
+  <extend-project name="android_external_libwebsockets" path="external/libwebsockets" revision="54fcad4800229f4d75cc74a3254fdb62e2a4b4c8"/>
+  <extend-project name="android_external_libxml2" path="external/libxml2" revision="4d33dd4f7f03568c09c7886a6a6d07512daa8374"/>
+  <extend-project name="phhusson/vendor_lptools" path="external/lptools" revision="c8be7de57b80eab61a6f94ec86464a01fb9056f2"/>
+  <extend-project name="android_external_lvgl" path="external/lvgl" revision="626794146201c14eb70e030ae188fcaa6c7d376f"/>
+  <extend-project name="external_magisk-prebuilt" path="external/magisk-prebuilt" revision="1e91763f0e216c2a674d018811967e0837b27e0e"/>
+  <extend-project name="android_external_nano" path="external/nano" revision="690d0aee2b55c3648e4e6d0d70313e6d3bbb97af"/>
+  <extend-project name="android_external_ntfs-3g" path="external/ntfs-3g" revision="e2415df401538976fb89aa20370903e0c46e51ff"/>
+  <extend-project name="android_external_rclone" path="external/rclone" revision="de5ab07087a9132f3f027bedcf698856a1d37d29"/>
+  <extend-project name="android_external_se_omapi" path="external/se_omapi" revision="34ba4880a85c935cf311eaf03180a2069408856e"/>
+  <extend-project name="android_external_sqlite" path="external/sqlite" revision="28e3f5878182658a5c34d3ce0859e950f2885aba"/>
+  <extend-project name="android_external_ttyd" path="external/ttyd" revision="30aa1f9fc7d8500244d125ae0b3338aeb63eb498"/>
+  <extend-project name="android_external_xz-embedded" path="external/xz-embedded" revision="53e09b39b4afde91edee232bba912609692f41e0"/>
+  <extend-project name="android_external_zstd" path="external/zstd" revision="a375e4fc85612babf34c8221f825a86036175ac0"/>
+  <extend-project name="android_frameworks_hardware_interfaces" path="frameworks/hardware/interfaces" revision="51d97a046f77b7dc3531cc6bb99407539d4e29b6"/>
+  <extend-project name="android_hardware_interfaces" path="hardware/interfaces" revision="bdefb2a8bce20dc15882d4ab668fb628c427e26b"/>
+  <extend-project name="android_packages_modules_Connectivity" path="packages/modules/Connectivity" revision="3f1120bc84f0d88620cabed67a49f3d939b736d7"/>
+  <extend-project name="android_packages_modules_adb" path="packages/modules/adb" revision="4a449e9803a41735728de2f04292e97120dc8c0b"/>
+  <extend-project name="android_prebuilts_tools-lineage" path="prebuilts/tools-lineage" revision="6122a667053a09ca0663fcf2486276bf13814080"/>
+  <extend-project name="android_system_core" path="system/core" revision="245ef44aed792314f45f58421a6c5c5fb7c06909"/>
+  <extend-project name="android_system_extras" path="system/extras" revision="6698de71dc02d8b25c379ab51f074cf79aa50e92"/>
+  <extend-project name="android_system_libhidl" path="system/libhidl" revision="9bb79519173ff86773dfd144172bcd789fc88e01"/>
+  <extend-project name="android_system_security" path="system/security" revision="d614e274b585a67e80d3d3fbc3a6e9f695998f78"/>
+  <extend-project name="android_system_sepolicy" path="system/sepolicy" revision="9641d92817ae79b2d4cd02dfe5c24de7de2014b4"/>
+  <extend-project name="android_system_update_engine" path="system/update_engine" revision="39a7093447f6cb955742f7019976a8f7dcd781c7"/>
+  <extend-project name="android_system_vold" path="system/vold" revision="991a8f982acee148e333ed6622978fa0f1a35d1f"/>
+  <extend-project name="android_vendor_recovery" path="vendor/recovery" revision="0a060cf8c9d07961f3c468adb913b2997e7a390a"/>
+  <extend-project name="android_vendor_twrp" path="vendor/twrp" revision="f2833af6d4bc986865979b2e7bd2da874bb9f0c1"/>
+</manifest>

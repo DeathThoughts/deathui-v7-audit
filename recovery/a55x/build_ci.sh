@@ -66,15 +66,12 @@ case "$FLAVOR" in
             -b aabd43b2478f3e6dcd0330e7cd5839746c0bf9a7 --manifest-upstream-branch refs/heads/aera-16.0 --depth=1
         test "$(grep -c 'path="external/curl"' .repo/manifests/remove-minimal.xml)" = 1
         sed -i '/path="external\/curl"/d' .repo/manifests/remove-minimal.xml
+        mkdir -p .repo/local_manifests
+        cp "$audit/recovery/a55x/aera_lock.xml" .repo/local_manifests/
         repo sync -c -j4 --no-tags --no-clone-bundle --no-manifest-update
-        for spec in \
-            bootable/recovery:android_bootable_recovery:1cabc50919d2587ba986f679f946f52963130fc1 \
-            vendor/recovery:android_vendor_recovery:0a060cf8c9d07961f3c468adb913b2997e7a390a \
-            vendor/twrp:android_vendor_twrp:f2833af6d4bc986865979b2e7bd2da874bb9f0c1; do
-            IFS=: read -r project upstream revision <<< "$spec"
-            git -C "$project" fetch --depth=1 "https://github.com/AERA-Recovery/$upstream.git" "$revision"
-            git -C "$project" checkout --detach FETCH_HEAD
-        done
+        while read -r project revision; do
+            [[ $(git -C "$project" rev-parse HEAD) == "$revision" ]]
+        done < <(sed -nE 's/.*path="([^"]+)" revision="([0-9a-f]{40})".*/\1 \2/p' .repo/local_manifests/aera_lock.xml)
         ;;
 esac
 
