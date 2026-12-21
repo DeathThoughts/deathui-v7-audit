@@ -62,9 +62,11 @@ def stage_aera(stock, vendor, device):
     output = vendor.parent / "vendor-files"
     subprocess.run(["fsck.erofs", f"--extract={output}", str(vendor)], check=True)
     recovery = fragment_files(recovery_fragment(stock))
+    staged = []
     for line in (device / "proprietary-files.txt").read_text().splitlines():
         if not line or line.startswith("#") or line.endswith("/nuker.sh"):
             continue
+        staged.append(line)
         target = device / line
         target.parent.mkdir(parents=True, exist_ok=True)
         if line == "prebuilt/dtb.img":
@@ -80,6 +82,7 @@ def stage_aera(stock, vendor, device):
             entry = recovery[name]
             target.write_bytes(entry.data)
             target.chmod(entry.mode & 0o777)
+    return staged
 
 
 def assemble(stock, new_recovery):
@@ -109,13 +112,18 @@ def main():
         return
     stock = parse_image((stock_dir / "vendor_boot.img").read_bytes())
     if command == "prepare":
+        staged = []
         if flavor == "aera":
-            stage_aera(stock, stock_dir / "vendor.img", device)
+            staged = stage_aera(stock, stock_dir / "vendor.img", device)
         elif flavor in ("orangefox", "twrp"):
             target = device / "prebuilt/module-sets/6.1.93-android14-11/lib/modules/scsc_mx.ko"
             if not target.is_file():
                 raise FileNotFoundError(target)
             target.write_bytes(stock_module(stock))
+            staged = [str(target.relative_to(device))]
+        # The list shows which stock file each build took, so the B and E builds can be compared.
+        for name in staged:
+            print(f"{digest(device / name)}  {name}")
         return
     if command != "repack" or flavor not in ("aera", "hdeath"):
         raise ValueError("unknown operation")

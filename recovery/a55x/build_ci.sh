@@ -118,7 +118,7 @@ case "$FLAVOR" in
         ;;
 esac
 replace_once "$device/twrp_a55x.mk" '^PRODUCT_MODEL := .*$' "PRODUCT_MODEL := $MODEL"
-python3 "$audit/recovery/a55x/build_image.py" prepare "$MODEL" "$FLAVOR" "$stock" "$device" /dev/null
+python3 "$audit/recovery/a55x/build_image.py" prepare "$MODEL" "$FLAVOR" "$stock" "$device" /dev/null | tee "$output/prepared-files.sha256"
 git -C "$device" rev-parse HEAD > "$output/device-commit.txt"
 
 if [[ $FLAVOR == aera ]]; then
