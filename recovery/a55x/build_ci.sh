@@ -83,6 +83,23 @@ sed -i -E "s/^PRODUCT_MODEL := .*/PRODUCT_MODEL := $MODEL/" "$device/twrp_a55x.m
 python3 "$audit/recovery/a55x/build_image.py" prepare "$MODEL" "$FLAVOR" "$stock" "$device" /dev/null
 git -C "$device" rev-parse HEAD > "$output/device-commit.txt"
 
+if [[ $FLAVOR == aera ]]; then
+    rm -rf "$stock/vendor-files"
+    rm -f "$stock/vendor.img"
+    # The checkout is complete and the source revisions are recorded. If the
+    # runner has a separate data disk, give Soong that disk for its outputs.
+    if [[ $(stat -c %d /mnt) != $(stat -c %d "$src") ]] &&
+       (( $(df -Pm /mnt | awk 'NR==2 { print $4 }') >= 38000 )); then
+        export OUT_DIR=/mnt/aera-build
+        sudo install -d -o "$(id -u)" -g "$(id -g)" "$OUT_DIR"
+    else
+        # Android builds consume the checked-out files. Retain the manifest
+        # and Git metadata, and free the duplicated Git blob pack storage.
+        find "$src/.repo/project-objects" -type f \( -name '*.pack' -o -name '*.idx' -o -name '*.rev' \) -delete
+    fi
+    df -h "$src" "${OUT_DIR:-$src}"
+fi
+
 if [[ $FLAVOR == orangefox ]]; then
     export FOX_BUILD_DEVICE=a55x
 fi
@@ -105,7 +122,7 @@ else
 fi
 
 image=$output/vendor_boot.img
-cp out/target/product/a55x/vendor_boot.img "$image"
+cp "${OUT_DIR:-out}/target/product/a55x/vendor_boot.img" "$image"
 test -s "$image"
 avbtool=$src/external/avb/avbtool.py
 if [[ $FLAVOR == aera || $FLAVOR == hdeath ]]; then
