@@ -23,6 +23,8 @@ def unpack_stock(archive, profile, destination, needs_vendor):
         for partition in partitions:
             name = partition + ".img"
             matches = [entry for entry in source.infolist() if Path(entry.filename).name == name]
+            if not matches and partition == "vendor":
+                continue
             if len(matches) != 1:
                 raise ValueError(f"expected one {name} in the stock archive")
             pin = profile["stock"][partition]

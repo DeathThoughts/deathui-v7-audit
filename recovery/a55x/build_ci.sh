@@ -24,10 +24,9 @@ case "$FLAVOR" in
         ;;
     twrp|hdeath)
         cd "$src"
-        repo init -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-12.1 --depth=1
-        git -C .repo/manifests fetch --depth=1 origin 6dc117d9cbd08430daa16db2013560e1c4017fa8
-        git -C .repo/manifests checkout --detach FETCH_HEAD
-        repo sync -c -j4 --no-tags --no-clone-bundle
+        repo init -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git \
+            -b 6dc117d9cbd08430daa16db2013560e1c4017fa8 --manifest-upstream-branch refs/heads/twrp-12.1 --depth=1
+        repo sync -c -j4 --no-tags --no-clone-bundle --no-manifest-update
         if [[ $FLAVOR == hdeath ]]; then
             git -C bootable/recovery fetch --depth=1 https://github.com/TeamWin/android_bootable_recovery.git 5c3d206a5eeb3d446bcda8248a405a4b278bab5c
             git -C bootable/recovery checkout --detach FETCH_HEAD
@@ -35,12 +34,11 @@ case "$FLAVOR" in
         ;;
     aera)
         cd "$src"
-        repo init -u https://github.com/AERA-Recovery/android_manifest.git -b aera-16.0 --depth=1
-        git -C .repo/manifests fetch --depth=1 origin aabd43b2478f3e6dcd0330e7cd5839746c0bf9a7
-        git -C .repo/manifests checkout --detach FETCH_HEAD
+        repo init -u https://github.com/AERA-Recovery/android_manifest.git \
+            -b aabd43b2478f3e6dcd0330e7cd5839746c0bf9a7 --manifest-upstream-branch refs/heads/aera-16.0 --depth=1
         test "$(grep -c 'path="external/curl"' .repo/manifests/remove-minimal.xml)" = 1
         sed -i '/path="external\/curl"/d' .repo/manifests/remove-minimal.xml
-        repo sync -c -j4 --no-tags --no-clone-bundle
+        repo sync -c -j4 --no-tags --no-clone-bundle --no-manifest-update
         for spec in \
             bootable/recovery:android_bootable_recovery:1cabc50919d2587ba986f679f946f52963130fc1 \
             vendor/recovery:android_vendor_recovery:0a060cf8c9d07961f3c468adb913b2997e7a390a \

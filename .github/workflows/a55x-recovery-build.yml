@@ -57,9 +57,9 @@ jobs:
           sudo docker image prune --all --force
           df -h .
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl erofs-utils flex \
+          sudo apt-get install -y android-sdk-libsparse-utils bc bison build-essential ccache curl erofs-utils flex \
             g++-multilib gcc-multilib git git-lfs jq lib32z1-dev libelf-dev \
-            libncurses-dev libssl-dev libxml2-utils lz4 openjdk-17-jdk-headless openssl unzip xsltproc zip zstd
+            libncurses-dev libssl-dev libxml2-utils lz4 openjdk-17-jdk-headless openssl p7zip-full unzip xsltproc zip zstd
           mkdir -p "$RUNNER_TEMP/repo-bin"
           curl -fsSL --retry 3 https://storage.googleapis.com/git-repo-downloads/repo -o "$RUNNER_TEMP/repo-bin/repo"
           chmod 755 "$RUNNER_TEMP/repo-bin/repo"
@@ -86,6 +86,22 @@ jobs:
           done
           test -n "$archive"
           python3 recovery/a55x/build_image.py unpack "$MODEL" "$FLAVOR" "$RUNNER_TEMP/a55x-stock" /dev/null "$archive"
+
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: matrix.flavor == 'aera'
+        with:
+          repository: neguinmaisbrabo-design/deathui-a55-integration
+          ref: f45dc90ce48e9a11a92b4503dbf9c6c91841eeb8
+          token: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+          persist-credentials: false
+          path: integration-source
+
+      - name: Extract stock vendor for AERA
+        if: matrix.flavor == 'aera'
+        env:
+          GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+          STOCK_TAG: ${{ matrix.stock-tag }}
+        run: bash recovery/a55x/fetch_aera_vendor.sh
 
       - name: Compile recovery and verify its AVB footer
         run: bash recovery/a55x/build_ci.sh
