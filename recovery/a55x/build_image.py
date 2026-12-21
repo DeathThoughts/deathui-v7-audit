@@ -22,11 +22,8 @@ def unpack_stock(archive, profile, destination, partitions):
         for partition in partitions:
             name = partition + ".img"
             # The stock archives name slotted partitions after slot a (vendor_a.img, vendor_dlkm_a.img).
-            # Their bytes match the frozen pins, so AERA need not unpack vendor from the super image.
             names = (name, partition + "_a.img")
             matches = [entry for entry in source.infolist() if Path(entry.filename).name in names]
-            if not matches and partition == "vendor":
-                continue
             if len(matches) != 1:
                 raise ValueError(f"expected one {name} in the stock archive")
             pin = profile["stock"][partition]

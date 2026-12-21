@@ -99,22 +99,7 @@ jobs:
           test -n "$archive"
           python3 recovery/a55x/build_image.py unpack "$MODEL" "$FLAVOR" "$RUNNER_TEMP/a55x-stock" /dev/null "$archive"
 
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        if: matrix.flavor == 'aera'
-        with:
-          repository: neguinmaisbrabo-design/deathui-a55-integration
-          ref: f45dc90ce48e9a11a92b4503dbf9c6c91841eeb8
-          token: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
-          persist-credentials: false
-          path: integration-source
-
-      - name: Extract stock vendor for AERA
-        if: matrix.flavor == 'aera'
-        env:
-          GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
-        run: bash recovery/a55x/fetch_aera_vendor.sh
-
-      - name: Add memory headroom for AERA
+      - name: Add memory and disk headroom for AERA
         if: matrix.flavor == 'aera'
         run: |
           sudo rm -rf /opt/hostedtoolcache /usr/share/swift /usr/local/.ghcup /usr/local/share/boost
