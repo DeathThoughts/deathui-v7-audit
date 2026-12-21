@@ -133,6 +133,15 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      # The projects' own installer zips, for flashing from a recovery that is already installed.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: matrix.flavor == 'orangefox' || matrix.flavor == 'hdeath'
+        with:
+          name: a55x-${{ matrix.flavor }}-${{ matrix.model }}-installer
+          path: a55x-installer/
+          if-no-files-found: error
+          retention-days: 30
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: failure()
         with:

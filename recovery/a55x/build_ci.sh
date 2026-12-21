@@ -6,6 +6,7 @@ src=$RUNNER_TEMP/a55x-android
 stock=$RUNNER_TEMP/a55x-stock
 device=$src/device/samsung/a55x
 output=$audit/a55x-build
+installer=$audit/a55x-installer
 pins=$audit/recovery/a55x/pins.json
 mkdir -p "$src" "$output"
 
@@ -207,6 +208,16 @@ if [[ $FLAVOR == aera || $FLAVOR == hdeath ]]; then
 else
     python3 "$avbtool" erase_footer --image "$image"
 fi
+if [[ $FLAVOR == orangefox ]]; then
+    # OrangeFox's build makes its installer zip with the tree's image. Ship it only if that image is
+    # this one; the bytes after it are the tree's own AVB footer.
+    installers=(out/target/product/a55x/OrangeFox-*.zip)
+    [[ ${#installers[@]} == 1 && -f ${installers[0]} ]]
+    unzip -p "${installers[0]}" recovery.img > "$RUNNER_TEMP/installer-recovery.img"
+    cmp --bytes="$(stat -c %s "$image")" "$image" "$RUNNER_TEMP/installer-recovery.img"
+    mkdir -p "$installer"
+    cp "${installers[0]}" "$installer/"
+fi
 key=$RUNNER_TEMP/recovery-ci-key.pem
 openssl genrsa -out "$key" 4096
 python3 "$avbtool" add_hash_footer --image "$image" --partition_name vendor_boot \
@@ -220,6 +231,15 @@ rm -f "$key" "$output/tree-vendor_boot.img"
 (cd "$output" &&
     tar -H ustar --owner=0 --group=0 --numeric-owner --mode=0644 --mtime=@0 -cf vendor_boot.img.tar vendor_boot.img &&
     sha256sum vendor_boot.img vendor_boot.img.tar > SHA256SUMS)
+if [[ $FLAVOR == hdeath ]]; then
+    # The project's own installer, made as its releases make it, around the finished image.
+    mkdir -p "$installer"
+    python3 "$device/tools/make-ota-zip.py" "$image" "2.5-ci-$variant" \
+        "$installer/H-Death_Recovery_2.5-ci-${variant}_installer.zip"
+fi
+if [[ -d $installer ]]; then
+    (cd "$installer" && sha256sum -- *.zip > SHA256SUMS)
+fi
 case "$FLAVOR" in
     orangefox) project=OrangeFox ;;
     twrp) project=TWRP ;;
