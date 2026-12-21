@@ -2,8 +2,8 @@ name: A55x AERA repack
 # Packages the AERA images that an earlier run compiled, with this commit's scripts, and compares them with
 # the other recoveries of that run. Compiling AERA takes about two hours, packaging it a few minutes.
 # COMPILED_RUN built commit 26ddde3, from before recovery/a55x/aera_left_out.txt: its AERA jobs compile and
-# then stop at the AVB footer, because the ramdisk does not fit 64 MiB. A failed build keeps what it
-# compiled for 7 days.
+# then stop at the AVB footer, because the ramdisk does not fit 64 MiB. What they compiled expires on
+# 28 December 2026. Its About screen names the maintainer of AERA's tree; later builds name the CI.
 on:
   push:
     branches: [recovery/a55x-test]
