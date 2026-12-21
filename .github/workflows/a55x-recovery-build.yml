@@ -6,7 +6,7 @@ on:
       - .github/workflows/a55x-recovery-build.yml
       - recovery/a55x/**
       - tests/test_a55x_*.py
-      - tools/a55x_vendor_boot.py
+      - tools/a55x_*.py
   workflow_dispatch:
 
 permissions:
@@ -15,6 +15,7 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     outputs:
       flavors: ${{ steps.matrix.outputs.flavors }}
     steps:
@@ -31,11 +32,19 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - run: |
-          bash -n recovery/a55x/build_ci.sh
-          python3 -m py_compile recovery/a55x/build_image.py
-          python3 -m unittest discover -s tests -p 'test_a55x_selector.py'
-          python3 -m unittest discover -s tests -p 'test_a55x_profiles_validator.py'
+      - name: Check the scripts and run the offline tests
+        run: |
+          set -euo pipefail
+          for script in recovery/a55x/*.sh; do
+            bash -n "$script"
+          done
+          if ! command -v shellcheck > /dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y shellcheck
+          fi
+          shellcheck -S warning recovery/a55x/*.sh
+          python3 -m py_compile recovery/a55x/*.py tools/a55x_*.py
+          python3 -m unittest discover -s tests -p 'test_a55x_*.py'
 
   build:
     needs: tests
@@ -124,9 +133,86 @@ jobs:
       - name: Compile recovery and verify its AVB footer
         run: bash recovery/a55x/build_ci.sh
 
+      - name: Show disk use
+        if: ${{ !cancelled() }}
+        run: |
+          df -h -x tmpfs -x devtmpfs -x squashfs
+          sudo du -sh "$RUNNER_TEMP/a55x-android/.repo" "$RUNNER_TEMP/a55x-android/out" /mnt/aera-build 2> /dev/null || true
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: a55x-${{ matrix.flavor }}-${{ matrix.model }}-offline
           path: a55x-build/
+          if-no-files-found: error
+          retention-days: 30
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: failure()
+        with:
+          name: a55x-${{ matrix.flavor }}-${{ matrix.model }}-failure-log
+          path: |
+            ${{ runner.temp }}/a55x-android/out/error.log
+            /mnt/aera-build/error.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Ready before the eight builds finish: the testers flash it before any recovery image.
+  vbmeta:
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Make the verification-disabled vbmeta
+        run: bash recovery/a55x/make_vbmeta_disabled.sh a55x-vbmeta-disabled
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: a55x-vbmeta-disabled
+          path: a55x-vbmeta-disabled/
+          if-no-files-found: error
+          retention-days: 30
+
+  # Runs with whichever builds finished: a failed build only drops its rows from the report.
+  compare:
+    needs: [tests, build]
+    if: ${{ !cancelled() && needs.tests.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare the comparison runner
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y erofs-utils lz4 qemu-user-static zstd
+          df -h -x tmpfs -x devtmpfs -x squashfs
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: a55x-*-offline
+          path: ${{ runner.temp }}/a55x-artifacts
+      - name: Fetch and verify the stock images
+        env:
+          GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+        run: bash recovery/a55x/compare_ci.sh stock
+      - name: Fetch the published references
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash recovery/a55x/compare_ci.sh references
+      - name: Compare the images
+        run: bash recovery/a55x/compare_ci.sh report
+      - name: Run the module selector smoke test
+        if: ${{ !cancelled() }}
+        run: bash recovery/a55x/compare_ci.sh smoke
+      - name: Write the run summary
+        if: ${{ !cancelled() }}
+        run: bash recovery/a55x/compare_ci.sh summary
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !cancelled() }}
+        with:
+          name: a55x-recovery-comparison
+          path: a55x-comparison/
           if-no-files-found: error
           retention-days: 30
