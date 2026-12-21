@@ -45,7 +45,7 @@ OrangeFox and H-Death also get `a55x-<flavor>-<model>-installer`, the zip each p
 
 Space used of the 64 MiB, in MiB: OrangeFox 53.0, TWRP 42.1, H-Death 56.1.
 
-Every label edit must match exactly one line of the tree, or the job fails: a CI image shows an `unofficial` or `-ci-` version instead of the maintainer's name or a release version. `PRODUCT_MODEL` is the model of the build. The stock inputs come from the stock releases and are checked against the frozen pins in [`references/eb-beta1.json`](../references/eb-beta1.json); the stock `vendor` comes from the archive's `vendor_a.img`.
+Every label edit must match exactly one line of the tree, or the job fails: a CI image shows an `unofficial` or `-ci-` version, and AERA `A55x CI` as its maintainer, instead of the maintainer's name or a release version. `PRODUCT_MODEL` is the model of the build. The stock inputs come from the stock releases and are checked against the frozen pins in [`references/eb-beta1.json`](../references/eb-beta1.json); the stock `vendor` comes from the archive's `vendor_a.img`.
 
 The H-Death and AERA images keep the model's stock header, board string, command line, DTB, bootconfig, platform and DLKM fragments byte for byte. Only the recovery fragment changes, with the ramdisk and table sizes in the header. They carry no LineageOS modules, so the LineageOS 6.1.177 kernel is unsupported with them; for that kernel use the OrangeFox or TWRP build. On the SM-A556E that runs AERA alpha11 day to day, these two builds also swap alpha11's platform and DLKM fragments for the stock E ones; that change was not tried on that phone.
 

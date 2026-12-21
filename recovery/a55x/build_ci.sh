@@ -127,7 +127,8 @@ case "$FLAVOR" in
     aera)
         checkout "$device" https://github.com/simplehima/android_device_samsung_a55x-AERA.git "$DEVICE_COMMIT"
         remove_nuker "$device"
-        replace_once "$device/BoardConfig.mk" '^AERA_DEVICE_VERSION := H-Death_2\.6$' "AERA_DEVICE_VERSION := H-Death_2.6-ci-$variant"
+        # AERA shows the maintainer on its About screen, and AERA_DEVICE_VERSION nowhere.
+        replace_once "$device/aera_a55x.mk" '^AERA_MAINTAINER := simplehima$' "AERA_MAINTAINER := A55x CI ($MODEL)"
         git -C bootable/recovery apply --check "$device/patches/aera-reboot-download.patch"
         git -C bootable/recovery apply "$device/patches/aera-reboot-download.patch"
         ;;
