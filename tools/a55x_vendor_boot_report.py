@@ -167,6 +167,16 @@ def release_changes(files, published):
             for (kind, name), entries in files.items() if kind in merged]
 
 
+# Default properties that only say when, where and by whom an image was built.
+BUILD_STAMP = re.compile(r'\.date(\.|$)|\.(fingerprint|description|host|user|incremental)$|\.display\.id$|_id$')
+
+
+def property_changes(properties, published):
+    """The default properties that differ: the published value, then the one of this image."""
+    return {key: [published.get(key), properties.get(key)] for key in sorted(properties.keys() | published.keys())
+            if properties.get(key) != published.get(key) and not BUILD_STAMP.search(key)}
+
+
 def inspect_content(image):
     files = {}
     indexes = {}
@@ -289,6 +299,7 @@ def kernel_matrix(profiles, exports, stock_imports, stock_exports):
 class Snapshot:
     image: VendorBoot
     report: dict
+    properties: dict
     files: dict
     exports: dict
     wlan: dict
@@ -326,7 +337,7 @@ def snapshot(path, label, model, is_stock=False):
                     for (frag, filename), (digest, calls_nuker) in scripts.items()],
         'selectors': selectors, 'profiles': profiles, 'banks': banks,
     }
-    return Snapshot(image, report, files, exports, wlan)
+    return Snapshot(image, report, properties, files, exports, wlan)
 
 
 def compare(candidate, stock, stock_wlan):
@@ -401,6 +412,14 @@ def release_markdown(rows):
                 details.extend(f'- `{markdown_value(path)}`' for path in paths[:60])
                 if len(paths) > 60:
                     details.append(f'- {len(paths) - 60} more in `report.json`')
+        name = f"{markdown_value(row['label'])} ({row['model']})"
+        if not release['properties']:
+            details.extend(['', f"The default properties of {name} are those of {release['label']}, but for build dates, "
+                                'hosts and fingerprints.'])
+            continue
+        details.extend(['', f'Default properties of {name}, other than build dates, hosts and fingerprints', '',
+                        markdown_row('Property', release['label'], row['label']), '| --- | --- | --- |'])
+        details.extend(markdown_row(key, *values) for key, values in release['properties'].items())
     return lines + details
 
 
@@ -542,13 +561,15 @@ def run_report(stocks, images, stock_wlan_paths, releases=None):
             rows.append(compare(candidate, stock.get(model), wlans.get(model, (None, None, None))[1]))
         except (ValueError, OSError) as exc:
             raise ValueError(f'{label} ({model}): {exc}') from exc
-        contents[label, model] = candidate.files
+        contents[label, model] = candidate.files, candidate.properties
     for row in rows:
         release = (releases or {}).get(row['label'])
         if release:
+            files, properties = contents[row['label'], row['model']]
             published = contents.get((release, row['model']))
-            changes = release_changes(contents[row['label'], row['model']], published) if published else None
-            row['release'] = {'label': release, 'fragments': changes}
+            row['release'] = {'label': release,
+                              'fragments': release_changes(files, published[0]) if published else None,
+                              'properties': property_changes(properties, published[1]) if published else None}
     stock_firmware = {}
     for model, item in stock.items():
         stock_firmware[model] = sorted(set(item.report['sgpu_firmware'].get('embedded', {}).values()))

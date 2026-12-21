@@ -106,8 +106,10 @@ class VendorBootReportTests(unittest.TestCase):
     def test_lists_what_an_image_lacks_against_its_projects_release(self):
         trailer = cpio_entry('TRAILER!!!')
         platform = cpio_entry('init', b'platform') + trailer
-        published = cpio_entry('system/bin/recovery', b'release') + cpio_entry('FFiles/Magisk.zip', b'zip') + trailer
-        built = cpio_entry('system/bin/recovery', b'rebuilt') + cpio_entry('system/bin/new', b'tool') + trailer
+        published = (cpio_entry('system/bin/recovery', b'release') + cpio_entry('FFiles/Magisk.zip', b'zip')
+                     + cpio_entry('prop.default', b'ro.build.date.utc=1\nro.product.system.model=Galaxy A55\n') + trailer)
+        built = (cpio_entry('system/bin/recovery', b'rebuilt') + cpio_entry('system/bin/new', b'tool')
+                 + cpio_entry('prop.default', b'ro.build.date.utc=2\nro.product.system.model=SM-A556B\nro.new=1\n') + trailer)
         with tempfile.TemporaryDirectory() as tempdir:
             paths = {}
             for name, recovery in (('release', published), ('built', built)):
@@ -119,11 +121,14 @@ class VendorBootReportTests(unittest.TestCase):
         self.assertEqual(compared['release'], {'label': 'Release', 'fragments': [
             {'type': 'platform', 'name': '', 'added': [], 'removed': [], 'changed': []},
             {'type': 'recovery', 'name': 'recovery', 'added': ['system/bin/new'],
-             'removed': ['FFiles/Magisk.zip'], 'changed': ['system/bin/recovery']}]})
+             'removed': ['FFiles/Magisk.zip'], 'changed': ['prop.default', 'system/bin/recovery']}],
+            'properties': {'ro.new': [None, '1'], 'ro.product.system.model': ['Galaxy A55', 'SM-A556B']}})
         self.assertIsNone(unavailable['release']['fragments'])
         self.assertNotIn('release', release)
         output = report.markdown(document)
-        self.assertIn('| CI | SM-A556B | Release | recovery | 1 | 1 | 1 |', output)
+        self.assertIn('| CI | SM-A556B | Release | recovery | 1 | 1 | 2 |', output)
+        self.assertIn('| ro.product.system.model | Galaxy A55 | SM-A556B |', output)
+        self.assertNotIn('ro.build.date.utc', output)
         self.assertIn('Missing from CI (SM-A556B), recovery\n\n- `FFiles/Magisk.zip`', output)
         self.assertIn('Added to CI (SM-A556B), recovery\n\n- `system/bin/new`', output)
         self.assertIn('| CI | SM-A556E | Release (unavailable) | — | — | — | — |', output)
