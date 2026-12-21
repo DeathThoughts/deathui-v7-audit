@@ -1,8 +1,16 @@
 # Galaxy A55 recovery source audit
 
-This audit covers the OrangeFox and TWRP module selector and the published SM-A556B, SM-A556E, OrangeFox R12.0_8 and AERA alpha11 reference images. The selector was compiled and tested offline. Device boot, recovery decryption and Wi-Fi runtime remain untested.
+This audit covers the OrangeFox and TWRP module selector and the published SM-A556B, SM-A556E, OrangeFox R12.0_8 and AERA alpha11 reference images. The selector was compiled and tested offline, and then one image was tried on a phone: see [Hardware results](#hardware-results).
 
-The [A55x recovery builds workflow](../.github/workflows/a55x-recovery-build.yml) builds unofficial OrangeFox, TWRP, H-Death and AERA test images for each model and compares them with these references. Every result below was compiled and checked offline; none of these images was tested on a phone.
+The [A55x recovery builds workflow](../.github/workflows/a55x-recovery-build.yml) builds unofficial OrangeFox, TWRP, H-Death and AERA test images for each model and compares them with these references. Apart from the hardware results, every result below was compiled and checked offline.
+
+## Hardware results
+
+| Date | Phone | Image | Kernel | Result |
+| --- | --- | --- | --- | --- |
+| 21 December 2026 | The second tester's SM-A556B | OrangeFox CI for the SM-A556B, run 50893555318 (`c7e1103838aa…`) | Thanatos | The tester flashed `vendor_boot.img`, Android started and Wi-Fi works. On 20 December the same phone had no `wlan0` with Thanatos. |
+
+This is the tester's report, without a log or a hash read back from the phone. Nothing was reported yet on userdata decryption in this recovery, the stock kernel with this image, the SM-A556E or the other seven images.
 
 ## AVB verification and hardware status
 
