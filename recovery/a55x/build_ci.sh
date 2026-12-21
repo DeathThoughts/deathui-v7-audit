@@ -30,8 +30,8 @@ replace_once() {
     sed -i -E "s|$pattern|$replacement|" "$file"
 }
 
-# nuker.sh (third party, in the H-Death and AERA trees and in the published AERA alpha11) formats
-# userdata and rewrites vendor in super. The trees also carry two callers of it: system/bin/decrypt,
+# nuker.sh (third party, in the H-Death tree and in the published AERA alpha11) formats userdata and
+# rewrites vendor in super. The H-Death and AERA trees both carry two callers of it: system/bin/decrypt,
 # which a user can type in the recovery terminal, and a cache openrecoveryscript. All three stay out.
 remove_nuker() {
     local root=$1/recovery/root
