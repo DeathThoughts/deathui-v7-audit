@@ -177,6 +177,11 @@ def property_changes(properties, published):
             if properties.get(key) != published.get(key) and not BUILD_STAMP.search(key)}
 
 
+def identity(entry):
+    # Linux ignores the permission bits of a link, and the archivers of these images write different ones.
+    return stat.S_IFLNK if stat.S_ISLNK(entry.mode) else entry.mode, sha(entry.data)
+
+
 def inspect_content(image):
     files = {}
     indexes = {}
@@ -184,8 +189,7 @@ def inspect_content(image):
     for fragment in image.fragments:
         key = (fragment.kind, fragment.name)
         entries = fragment_files(fragment)
-        files[key] = {path: (entry.mode, sha(entry.data)) for path, entry in entries.items()
-                      if not stat.S_ISDIR(entry.mode)}
+        files[key] = {path: identity(entry) for path, entry in entries.items() if not stat.S_ISDIR(entry.mode)}
         for path, entry in entries.items():
             if stat.S_ISDIR(entry.mode):
                 continue
