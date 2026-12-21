@@ -1,0 +1,91 @@
+from pathlib import Path
+import stat
+import struct
+import tempfile
+import unittest
+
+from test_a55x_vendor_boot import cpio_entry, pad
+import a55x_vendor_boot_report as report
+
+
+def image_fixture(platform, recovery):
+    page = 4096
+    ramdisk = platform + recovery
+    dtb = b'shared device tree'
+    header = struct.pack('<8s5I2048sI16sIIQ4I', b'VNDRBOOT', 4, page, 0, 0,
+                         len(ramdisk), b'cmdline', 0, b'board', 2128, len(dtb), 0,
+                         2 * 108, 2, 108, 0)
+    board_ids = [0] * 16
+    table = struct.pack('<III32s16I', len(platform), 0, 1, b'', *board_ids) + struct.pack(
+        '<III32s16I', len(recovery), len(platform), 2, b'recovery', *board_ids)
+    return b''.join(pad(data, page) for data in (header, ramdisk, dtb, table))
+
+
+class VendorBootReportTests(unittest.TestCase):
+    def test_profile_precedence_and_no_matching_row(self):
+        profiles = report.read_profiles(
+            b'6.1.177\t*\tlineage\n6.1.177-Thanatos\t*\tstock\n6.1.177-Thanatos\t#1 PREEMPT\texact\n'
+        )
+        self.assertEqual(report.select_bank(profiles, '6.1.177-Thanatos', '#1 PREEMPT'), 'exact')
+        self.assertEqual(report.select_bank(profiles, '6.1.177-Thanatos', '#2 PREEMPT'), 'stock')
+        self.assertEqual(report.select_bank(profiles, '6.1.177-g123', None), 'lineage')
+        self.assertIsNone(report.select_bank(profiles, '7.99.0', None))
+        profiles += report.read_profiles(b'*\t*\tfallback\n')
+        self.assertEqual(report.select_bank(profiles, '7.99.0', None), 'fallback')
+
+    def test_wifi_pair_measures_stock_dependency_and_detects_missing_export(self):
+        imports = {'correct': 1, 'wrong': 2, 'missing': 3, 'unrelated': 4}
+        stock = {'correct': 1, 'wrong': 2, 'missing': 3}
+        provider = {'correct': 1, 'wrong': 7, 'unrelated': 8}
+        result = report.wifi_pair(imports, provider, stock)
+        self.assertEqual(result['checked'], 3)
+        self.assertEqual(result['missing'], ['missing'])
+        self.assertEqual(result['mismatched'], {'wrong': {'expected': '0x00000002', 'provided': '0x00000007'}})
+        self.assertEqual(result['status'], 'mismatch')
+        self.assertEqual(report.wifi_pair(imports, stock, stock)['status'], 'match')
+        self.assertEqual(report.wifi_pair({}, stock, stock)['status'], 'unavailable')
+
+    def test_tracks_fragment_differences_shadowing_and_scripts(self):
+        target = 'lib/modules/test.ko'
+        trailer = cpio_entry('TRAILER!!!')
+        stock_platform = cpio_entry('first_stage_ramdisk/dpolicy', b'original') + cpio_entry(target, b'first') + trailer
+        candidate_platform = cpio_entry('first_stage_ramdisk/dpolicy', b'changed') + cpio_entry(target, b'first') + trailer
+        stock_recovery = cpio_entry('prop.default', b'ro.product.model=SM-A556E\n') + trailer
+        candidate_recovery = (
+            cpio_entry('prop.default', b'ro.product.system.model=SM-A556E\nro.build.flavor=aera_a55x-eng\n')
+            + cpio_entry(target, b'/other/path', stat.S_IFLNK | 0o777)
+            + cpio_entry('system/bin/nuker.sh', b'synthetic example')
+            + cpio_entry('cache/recovery/openrecoveryscript', b'synthetic example') + trailer
+        )
+        with tempfile.TemporaryDirectory() as tempdir:
+            stock_path = Path(tempdir) / 'stock.img'
+            candidate_path = Path(tempdir) / 'recovery.img'
+            stock_path.write_bytes(image_fixture(stock_platform, stock_recovery))
+            candidate_path.write_bytes(image_fixture(candidate_platform, candidate_recovery))
+            document = report.run_report({'SM-A556E': stock_path}, [('Example', 'SM-A556E', candidate_path)], {})
+        row = document['images'][1]
+        self.assertEqual(row['recovery'], 'AERA')
+        self.assertIsNone(row['ro_product_model'])
+        self.assertEqual(row['namespaced_models'], {'ro.product.system.model': 'SM-A556E'})
+        self.assertTrue(row['same_as_stock']['dtb'])
+        self.assertEqual(row['fragments'][0]['stock_comparison'], 'different')
+        self.assertEqual(row['fragments'][0]['file_changes']['changed'], ['first_stage_ramdisk/dpolicy'])
+        self.assertEqual(row['shadowed_files'], [{'path': target, 'recovery_fragment': 'recovery',
+                                                 'base_fragment': '', 'base_type': 'platform',
+                                                 'same': False, 'firmware_or_module': True}])
+        self.assertEqual({item['path'] for item in row['scripts']},
+                         {'system/bin/nuker.sh', 'cache/recovery/openrecoveryscript'})
+        output = report.markdown(document)
+        self.assertIn('Changed `first_stage_ramdisk/dpolicy`', output)
+        self.assertIn('Present `system/bin/nuker.sh`', output)
+
+    def test_non_elf_module_leaves_error_and_keeps_fingerprint(self):
+        record, imports, exports = report.module_record(b'malformed module')
+        self.assertEqual(record['sha256'], report.sha(b'malformed module'))
+        self.assertIsNone(record['build_id'])
+        self.assertIn('abi_error', record)
+        self.assertEqual((imports, exports), ({}, {}))
+
+
+if __name__ == '__main__':
+    unittest.main()
