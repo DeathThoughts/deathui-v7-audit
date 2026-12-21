@@ -41,6 +41,28 @@ remove_nuker() {
     fi
 }
 
+# GitHub names a starved runner as the likely cause when it loses one, and the log goes with it. Hold
+# 2 GiB back from the build: at its limit it swaps its own pages, not those of the runner agent.
+hold_back_memory() {
+    local group=/sys/fs/cgroup/a55x-build limit
+    limit=$(awk '/^MemTotal:/ { printf "%d", ($2 - 2 * 1024 * 1024) * 1024 }' /proc/meminfo)
+    if sudo mkdir "$group" && sudo tee "$group/memory.max" <<< "$limit" &&
+       sudo tee "$group/cgroup.procs" <<< "$$" && grep -q a55x-build "/proc/$$/cgroup"; then
+        echo "The build runs in $group with at most $limit bytes of memory"
+    else
+        echo "This runner refused the cgroup: the build has no memory limit" >&2
+    fi
+}
+
+# One line a minute, so that the log of a failed build shows what ran out.
+log_headroom() {
+    while sleep 60; do
+        awk '/^MemAvailable:/ { memory = $2 } /^SwapFree:/ { swap = $2 }
+            END { printf "headroom: memory %d MiB, swap %d MiB", memory / 1024, swap / 1024 }' /proc/meminfo
+        df -Pm "${OUT_DIR:-$src}" | awk 'NR == 2 { print ", disk " $4 " MiB" }'
+    done
+}
+
 variant=${MODEL#SM-A556}
 variant=${variant,,}
 [[ $variant == b || $variant == e ]]
@@ -148,6 +170,12 @@ declare -F lunch mka >/dev/null
 export ALLOW_MISSING_DEPENDENCIES=true
 export FOX_VARIANT="$MODEL"
 if [[ $FLAVOR == aera ]]; then
+    # Android 16's object files filled the runner's disk at a third of the build, mostly with debug
+    # information. The recovery ramdisk takes stripped binaries, so compile without it.
+    export CLANG_DEFAULT_DEBUG_LEVEL=debug_level_0
+    hold_back_memory
+    log_headroom &
+    trap 'kill %1 2> /dev/null || true' EXIT
     lunch twrp_a55x-bp2a-eng
     mka -j2 adbd vendorbootimage
 else

@@ -102,7 +102,9 @@ jobs:
       - name: Add memory and disk headroom for AERA
         if: matrix.flavor == 'aera'
         run: |
-          sudo rm -rf /opt/hostedtoolcache /usr/share/swift /usr/local/.ghcup /usr/local/share/boost
+          sudo rm -rf /opt/hostedtoolcache /usr/share/swift /usr/local/.ghcup /usr/local/share/boost \
+            /usr/local/lib/node_modules /usr/local/share/powershell /usr/local/share/chromium \
+            /opt/az /opt/microsoft /opt/google /usr/share/miniconda /usr/lib/google-cloud-sdk
           swap="$RUNNER_TEMP/aera.swap"
           if [[ $(stat -c %d /mnt) != $(stat -c %d "$RUNNER_TEMP") ]] &&
              (( $(df -Pm /mnt | awk 'NR==2 { print $4 }') >= 24000 )); then
