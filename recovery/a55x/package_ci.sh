@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Turns the compiled vendor_boot.img in a55x-build/ into the files to ship: the recovery repacked on the
 # stock image (H-Death and AERA), the AVB footer, the Odin tar, the checksums and the project's installer.
-# build_ci.sh runs it after compiling.
+# build_ci.sh runs it after compiling. a55x-aera-repack.yml runs it on an image an earlier run compiled.
 set -euo pipefail
 
 audit=$GITHUB_WORKSPACE

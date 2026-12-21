@@ -1,0 +1,108 @@
+name: A55x AERA repack
+# Packages the AERA images that an earlier run compiled, with this commit's scripts, and compares them with
+# the other recoveries of that run. Compiling AERA takes about two hours, packaging it a few minutes.
+# COMPILED_RUN built commit 26ddde3, from before recovery/a55x/aera_left_out.txt: its AERA jobs compile and
+# then stop at the AVB footer, because the ramdisk does not fit 64 MiB. A failed build keeps what it
+# compiled for 7 days.
+on:
+  push:
+    branches: [recovery/a55x-test]
+    paths: [.github/workflows/a55x-aera-repack.yml]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+env:
+  COMPILED_RUN: "50893555318"
+
+jobs:
+  repack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare the runner
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y erofs-utils lz4 qemu-user-static zstd
+          df -h -x tmpfs -x devtmpfs -x squashfs
+      - name: Fetch the finished images of the earlier run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: a55x-*-offline
+          path: ${{ runner.temp }}/a55x-artifacts
+          run-id: ${{ env.COMPILED_RUN }}
+          github-token: ${{ github.token }}
+      - name: Fetch what its AERA builds compiled
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: a55x-aera-*-failure-log
+          path: ${{ runner.temp }}/a55x-compiled
+          run-id: ${{ env.COMPILED_RUN }}
+          github-token: ${{ github.token }}
+      - name: Fetch and verify the stock images
+        env:
+          GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+        run: bash recovery/a55x/compare_ci.sh stock
+
+      - name: Package the AERA images
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FLAVOR: aera
+        run: |
+          set -euo pipefail
+          compiled_commit=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$COMPILED_RUN" --jq .head_sha)
+          for MODEL in SM-A556B SM-A556E; do
+              export MODEL
+              compiled=$(find "$RUNNER_TEMP/a55x-compiled/a55x-aera-$MODEL-failure-log" -type d -name a55x-build)
+              mkdir a55x-build
+              cp "$compiled"/{sources.xml,source-commits.txt,prepared-files.sha256,a55x.diff,recovery.diff} a55x-build/
+              cp "$compiled/tree-vendor_boot.img" a55x-build/vendor_boot.img
+              # package_ci.sh takes avbtool from the source tree: fetch the revision that tree was synced at.
+              avb=$RUNNER_TEMP/a55x-android/external/avb
+              revision=$(sed -nE 's/.* path="external\/avb" [^>]*revision="([0-9a-f]{40})".*/\1/p' a55x-build/sources.xml)
+              git init -q "$avb"
+              git -C "$avb" fetch -q --depth=1 https://android.googlesource.com/platform/external/avb "$revision"
+              git -C "$avb" checkout -q --detach FETCH_HEAD
+              ln -sfn "$RUNNER_TEMP/a55x-compare/stock/$MODEL" "$RUNNER_TEMP/a55x-stock"
+              bash recovery/a55x/package_ci.sh
+              printf '%s\n' "Compiled by run $COMPILED_RUN at commit $compiled_commit." \
+                  "Packaged by run $GITHUB_RUN_ID at commit $GITHUB_SHA." > a55x-build/compiled-by.txt
+              mv a55x-build "$RUNNER_TEMP/a55x-artifacts/a55x-aera-$MODEL-offline"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: a55x-aera-SM-A556B-offline
+          path: ${{ runner.temp }}/a55x-artifacts/a55x-aera-SM-A556B-offline/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: a55x-aera-SM-A556E-offline
+          path: ${{ runner.temp }}/a55x-artifacts/a55x-aera-SM-A556E-offline/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Fetch the published references
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash recovery/a55x/compare_ci.sh references
+      - name: Compare the images
+        run: bash recovery/a55x/compare_ci.sh report
+      - name: Run the module selector smoke test
+        if: ${{ !cancelled() }}
+        run: bash recovery/a55x/compare_ci.sh smoke
+      - name: Write the run summary
+        if: ${{ !cancelled() }}
+        run: bash recovery/a55x/compare_ci.sh summary
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !cancelled() }}
+        with:
+          name: a55x-recovery-comparison
+          path: a55x-comparison/
+          if-no-files-found: error
+          retention-days: 30

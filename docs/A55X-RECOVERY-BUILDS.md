@@ -53,6 +53,8 @@ AERA does not fit as it is compiled. `vendor_boot` is 64 MiB, and `avbtool` leav
 
 Read in the sources, an AERA user loses what alpha11 users already lack: opening and making archives in the file manager (`7za`), OTA zips that install through `update_engine_sideload`, the options that repack a boot or recovery image (`magiskboot`), and the Chinese, Japanese, Korean, Hindi and Bengali glyphs. Without `aera-otaripper`, AERA extracts a payload with its built-in code. `lpdump`, `lpmake`, `lpunpack`, `mkfs.erofs` and `extract.erofs64` only served `nuker.sh`, described at the end of this page.
 
+A build that fails keeps what it compiled for 7 days in `a55x-<flavor>-<model>-failure-log`. The [AERA repack workflow](../.github/workflows/a55x-aera-repack.yml) packages the AERA images of the run it names with the current scripts, in minutes instead of a new two-hour build, and compares them with the other images of that run; `compiled-by.txt` in its artifacts names both runs. The [inventory workflow](../.github/workflows/a55x-release-inventory.yml) lists every file of the published R12.0_8, H-Death 2.5 and alpha11 with its size and hash.
+
 The H-Death build keeps the project's Updates screen. It follows the official `a55x-recovery` channel, whose releases are SM-A556E builds: do not install updates from it on an SM-A556B.
 
 ## What the projects document and what the images hold
