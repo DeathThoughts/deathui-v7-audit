@@ -2,20 +2,29 @@
 # 64 MiB has to hold the ramdisk together with Samsung's platform and DLKM ones, and AERA's README ("Known
 # size limit") says that its release leaves out tools and the CJK font to fit. These are the files of the
 # pinned sources that the published alpha11 lacks. build_image.py stops if one of them is not in the ramdisk.
-# system/bin/magiskboot is a link to sbin/magiskboot, which alpha11 keeps without its target.
+
+# Repacking a boot or recovery image. The second path is a link, which alpha11 keeps without its target.
 sbin/magiskboot
+system/bin/magiskboot
+
+# Archives in the file manager (7za) and in the terminal.
 sbin/zip
 sbin/zstd
 system/bin/7za
+
+# OTA zips that carry a payload. Without aera-otaripper, AERA extracts one with its built-in code.
 system/bin/aera-otaripper
+system/bin/update_engine_sideload
+
+# Used by nuker.sh alone, which the CI builds do not carry either.
 system/bin/extract.erofs64
 system/bin/lpdump
 system/bin/lpmake
 system/bin/lpunpack
-system/bin/magiskboot
 system/bin/mkfs.erofs
-system/bin/update_engine_sideload
-twres/fonts/NotoSansBengaliUI-VF.ttf
-twres/fonts/NotoSansCJKjp-Regular.ttf
-twres/fonts/NotoSansDevanagariUI-VF.ttf
+
+# Chinese and Korean, Japanese, Bengali, Hindi.
 twres/fonts/wqy-microhei.ttf
+twres/fonts/NotoSansCJKjp-Regular.ttf
+twres/fonts/NotoSansBengaliUI-VF.ttf
+twres/fonts/NotoSansDevanagariUI-VF.ttf
