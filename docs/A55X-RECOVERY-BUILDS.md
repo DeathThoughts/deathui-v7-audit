@@ -14,7 +14,7 @@ Use **Experimental, not tested on hardware** for an offline-only build. Record i
 
 ## Thanatos 1.2
 
-The pinned Thanatos ZIP and its `Image` match the SHA-256 values in the source pins. The image banner gives `6.1.177-Thanatos`. Both stock boot images report `6.1.93-android14-11`. [Source and archive pins](../recovery/a55x/pins.json)
+The pinned Thanatos ZIP and its `Image` match the SHA-256 values in the source pins. The image banner gives `6.1.177-Thanatos`; the workflow's `compare` job reads it again from the pinned kernel on every run. Both stock boot images report `6.1.93-android14-11`. [Source and archive pins](../recovery/a55x/pins.json)
 
 The overlay adds a full-release rule to the OrangeFox board tree for Thanatos 1.2. A release and build version match first, followed by a full release with any build version, then a base release and the wildcard fallback. The runtime rejects two matches at the same priority. The build-time validator rejects duplicate keys and requires an explicit fallback.
 
@@ -33,19 +33,41 @@ On B and E, the stock bank's `scsc_mx` provides matching CRCs for all 47 shared 
 
 ## CI builds
 
-Each build job writes `a55x-<flavor>-<model>-offline`: `vendor_boot.img`, the Odin tar `vendor_boot.img.tar`, `SHA256SUMS`, a README, the AVB footer report with the run's public key, the source manifest and commits, and the hashes of the stock files staged into the tree.
+Each build job writes `a55x-<flavor>-<model>-offline`: `vendor_boot.img`, the Odin tar `vendor_boot.img.tar`, `SHA256SUMS`, a README, the AVB footer report with the run's public key, the source manifest and commits, what the CI changed in the device tree and in `bootable/recovery` (`a55x.diff` and `recovery.diff`), and the hashes of the stock files staged into the tree. For H-Death and AERA, `replaced-files.txt` lists the platform and DLKM files of the compiled tree that gave way to the stock ones.
+
+OrangeFox and H-Death also get `a55x-<flavor>-<model>-installer`, the zip each project publishes for flashing from an installed recovery. OrangeFox's own build makes its zip, and the job checks that the image inside is the one in the `offline` artifact, whose AVB footer differs. H-Death's `tools/make-ota-zip.py` packs the finished image. Both zips write `vendor_boot` in both slots, so no slot keeps the old one, and neither can tell an SM-A556B from an SM-A556E: take the zip of the phone's model.
 
 | Flavor | Tree | What the CI changes |
 | --- | --- | --- |
-| OrangeFox, TWRP | OrangeFox `device/a55x` at `55a10875` (`feature/my-changes`), synced with the OrangeFox 12.1 or minimal TWRP 12.1 sources | The selector overlay above; the stock `scsc_mx.ko` of the model in the `6.1.93-android14-11` bank; `OF_ENABLE_FRP_ADDON=0` and `FOX_MOVE_MAGISK_INSTALLER_TO_RAMDISK=0`, where the tree sets 1; unofficial labels. The DTB stays OrangeFox's. |
+| OrangeFox, TWRP | OrangeFox `device/a55x` at `55a10875` (`feature/my-changes`), synced with the OrangeFox 12.1 or minimal TWRP 12.1 sources | The selector overlay above; the stock `scsc_mx.ko` of the model in the `6.1.93-android14-11` bank; `OF_ENABLE_FRP_ADDON=0`, where the tree sets 1; unofficial labels, with `OF_ADVANCED_SECURITY=1` set by hand because OrangeFox sets it only for its Stable label. The DTB stays OrangeFox's. |
 | H-Death | `simplehima/h-death-recovery` at `0522ccde`, minimal TWRP 12.1 sources, `bootable/recovery` at `5c3d206a` | The project's theme and GUI patches; the recovery fragment repacked into the model's stock `vendor_boot`; unofficial labels. |
-| AERA | `simplehima/android_device_samsung_a55x-AERA` at `30e4f6e2`, `AERA-Recovery/android_manifest` at `aabd43b2` with `bootable/recovery`, `vendor/recovery` and `vendor/twrp` pinned | The blobs and DTB from the model's stock images; the recovery fragment repacked into the model's stock `vendor_boot`; unofficial labels. |
+| AERA | `simplehima/android_device_samsung_a55x-AERA` at `30e4f6e2`, `AERA-Recovery/android_manifest` at `aabd43b2`, with the 47 projects it leaves on moving branches pinned by [`aera_lock.xml`](../recovery/a55x/aera_lock.xml) | The blobs and DTB from the model's stock images; the recovery fragment repacked into the model's stock `vendor_boot`; no debug information in the object files, which filled the runner's disk; unofficial labels. |
 
 Every label edit must match exactly one line of the tree, or the job fails: a CI image shows an `unofficial` or `-ci-` version instead of the maintainer's name or a release version. `PRODUCT_MODEL` is the model of the build. The stock inputs come from the stock releases and are checked against the frozen pins in [`references/eb-beta1.json`](../references/eb-beta1.json); the stock `vendor` comes from the archive's `vendor_a.img`.
 
 The H-Death and AERA images keep the model's stock header, board string, command line, DTB, bootconfig, platform and DLKM fragments byte for byte. Only the recovery fragment changes, with the ramdisk and table sizes in the header. They carry no LineageOS modules, so the LineageOS 6.1.177 kernel is unsupported with them; for that kernel use the OrangeFox or TWRP build. On the SM-A556E that runs AERA alpha11 day to day, these two builds also swap alpha11's platform and DLKM fragments for the stock E ones; that change was not tried on that phone.
 
 The H-Death build keeps the project's Updates screen. It follows the official `a55x-recovery` channel, whose releases are SM-A556E builds: do not install updates from it on an SM-A556B.
+
+## What the projects document and what the images hold
+
+Checked on 21 December 2026 against each project's own pages and releases, and against the files in the published images.
+
+| Item | What the project documents | CI image |
+| --- | --- | --- |
+| Magisk | OrangeFox keeps its Magisk addon in the ramdisk (`FOX_MOVE_MAGISK_INSTALLER_TO_RAMDISK=1` in the a55x tree); R12.0_8 carries v31.1. It is an installer that the user runs, so the image itself is not rooted. The wiki warns that a full ramdisk stops the recovery from booting while the build still succeeds: compare the ramdisk size with R12.0_8's in the report. TWRP, H-Death and AERA document no Magisk. | OrangeFox: `FFiles/OF_Magisk/Magisk.zip` and `uninstall.zip`, as in R12.0_8. The images of run 50865253933 (6c72945) lack both. |
+| vbmeta | It is a partition of its own, so no recovery image can hold it, and no page or release read for these recoveries asks for one with verification disabled. OrangeFox's wiki lists two optional settings that patch vbmeta, both experimental and off by default, and the a55x tree sets neither. That tree does build a vbmeta with flags 3, which the R12.0_8 zip does not carry. | A separate artifact, `a55x-vbmeta-disabled` (flags 2). |
+| FRP addon | OrangeFox's wiki calls the addon, which removes factory reset protection, very highly experimental and leaves it off by default. The a55x tree and R12.0_8 turn it on. | Off on purpose, so the entry is missing from the menu. `FFiles/OF_DelFRP/OF_DelFRP.zip` is there, as in R12.0_8. |
+| ADB and MTP before the password | OrangeFox's Stable builds keep both off until the recovery is unlocked (`OF_ADVANCED_SECURITY`). | OrangeFox: the same. |
+| Installer zip | OrangeFox and H-Death publish one. | The `installer` artifacts. |
+
+[OrangeFox build variables](https://wiki.orangefox.tech/dev/build_vars) · [H-Death 2.5](https://github.com/simplehima/h-death-recovery/releases/tag/v2.5) · [AERA alpha11](https://github.com/simplehima/android_device_samsung_a55x-AERA/releases/tag/v3.0-alpha11) · [Magisk installation](https://topjohnwu.github.io/Magisk/install.html) · [AVB flags](https://android.googlesource.com/platform/external/avb/+/android17-release/libavb/avb_vbmeta_image.h). TeamWin publishes no TWRP for this phone, so the TWRP images have no release to compare with.
+
+Three programs are missing or incomplete because of the sources, not of the CI:
+
+- TWRP and H-Death have no `openaes`. TeamWin's `Android.mk` at `5c3d206a` builds it only when `TW_EXCLUDE_ENCRYPTED_BACKUPS` has a value, and otherwise compiles the recovery without encrypted backups.
+- H-Death has no `debuggerd`. Its `BoardConfig.mk` lists it in `TW_RECOVERY_ADDITIONAL_RELINK_FILES`, a name that those sources do not read.
+- OrangeFox's `openaes` needs `libopenaes.so`, which R12.0_8 does not carry either.
 
 ## Flashing and rollback
 
@@ -60,7 +82,7 @@ Check on the phone, for each model and kernel: the recovery starts and decrypts 
 
 ## Compare existing images offline
 
-The workflow's `compare` job runs this comparison on every CI image that was built, the stock images of both models, R12.0_8 and alpha11, and writes `a55x-recovery-comparison` with `report.md`, `report.json`, the selector smoke results and the SHA-256 of every input. [`tools/a55x_find_image.py`](../tools/a55x_find_image.py) finds a reference image inside its release archive by its pinned size and SHA-256; a reference it cannot fetch is listed as unavailable.
+The workflow's `compare` job runs this comparison on every CI image that was built, the stock images of both models, OrangeFox R12.0_8, H-Death 2.5 and AERA alpha11, and writes `a55x-recovery-comparison` with `report.md`, `report.json`, the selector smoke results and the SHA-256 of every input. [`tools/a55x_find_image.py`](../tools/a55x_find_image.py) finds a reference image inside its release archive by its pinned size and SHA-256; a reference it cannot fetch is listed as unavailable. With `--release LABEL=PUBLISHED_LABEL`, the report also lists what each image lacks, adds and changes against the published image of its own project.
 
 Use `python3 tools/a55x_vendor_boot.py inspect IMAGE` to view image and fragment metadata. `tools/a55x_vendor_boot_report.py` compares the reference images and writes `report.md` and `report.json`. Pass an optional `--stock-wlan MODEL=FILE` with that model's stock `scsc_wlan.ko` to calculate the shared CRCs. The contents readers use `lz4` for stock and alpha11 and `zstd` for the official OrangeFox reference. [Stock B BYI1](https://github.com/DeathThoughts/deathui-a55-integration/releases/tag/stock-a556b-byi1) · [Stock E BYI4](https://github.com/DeathThoughts/deathui-a55-integration/releases/tag/stock-a556e-byi4)
 
