@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Assemble a recovery vendor_boot for offline AVB verification."""
+import dataclasses
 import hashlib
 import json
 from pathlib import Path
+import posixpath
 import shutil
+import stat
 import struct
 import subprocess
 import sys
@@ -11,7 +14,9 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
-from a55x_vendor_boot import FRAGMENT, fragment_files, parse_image  # noqa: E402
+from a55x_vendor_boot import FRAGMENT, fragment_archive, fragment_files, parse_cpio, parse_image  # noqa: E402
+
+AERA_LEFT_OUT = Path(__file__).with_name("aera_left_out.txt")
 
 
 def unpack_stock(archive, profile, destination, partitions):
@@ -108,6 +113,72 @@ def replaced_files(stock, built):
     return lines
 
 
+def left_out_paths(path):
+    lines = path.read_text().splitlines()
+    return [line for line in lines if line and not line.startswith("#")]
+
+
+def trim(archive, left_out):
+    """Copy a newc archive without the given files, record by record, so that nothing else changes.
+
+    The recovery packs itself from the two lists it carries (ramdisk-files.txt and its checksums) when
+    the user reflashes it from its own menu, so the files leave those lists too.
+    """
+    left_out = set(left_out)
+    entries = parse_cpio(archive)  # it also checks every header read below
+    absent = sorted(left_out - entries.keys())
+    if absent:
+        raise ValueError(f"not in the recovery ramdisk: {absent}")
+    directories = sorted(path for path in left_out if stat.S_ISDIR(entries[path].mode))
+    if directories:
+        raise ValueError(f"only files and links can be left out: {directories}")
+    dangling = sorted(
+        path for path, entry in entries.items() if path not in left_out and stat.S_ISLNK(entry.mode) and
+        posixpath.normpath(posixpath.join("/", posixpath.dirname(path), entry.data.decode())).lstrip("/") in left_out)
+    if dangling:
+        raise ValueError(f"links to files that are left out: {dangling}")
+    replaced = {}
+    if "ramdisk-files.txt" in entries:
+        lines = entries["ramdisk-files.txt"].data.decode().splitlines(keepends=True)
+        names = "".join(line for line in lines if line.rstrip("\n").removeprefix("./") not in left_out).encode()
+        replaced["ramdisk-files.txt"] = names
+    if "ramdisk-files.sha256sum" in entries:
+        sums = []
+        for line in entries["ramdisk-files.sha256sum"].data.decode().splitlines(keepends=True):
+            name = line.rstrip("\n").partition("  ")[2].removeprefix("./")
+            if name in replaced:
+                line = hashlib.sha256(replaced[name]).hexdigest() + line[64:]
+            if name not in left_out:
+                sums.append(line)
+        replaced["ramdisk-files.sha256sum"] = "".join(sums).encode()
+
+    def aligned(offset):
+        return offset + -offset % 4
+
+    output, cursor, name = bytearray(), 0, ""
+    while name != "TRAILER!!!":
+        size, name_size = (int(archive[cursor + field:cursor + field + 8], 16) for field in (54, 94))
+        name = bytes(archive[cursor + 110:cursor + 109 + name_size]).decode().removeprefix("./")
+        body = aligned(cursor + 110 + name_size)
+        end = aligned(body + size)
+        if name in replaced:
+            if archive[cursor:cursor + 6] != b"070701":
+                raise ValueError("the ramdisk's own file list has a checksum in its CPIO header")
+            output += archive[cursor:cursor + 54] + b"%08x" % len(replaced[name]) + archive[cursor + 62:body]
+            output += replaced[name] + bytes(-len(replaced[name]) % 4)
+        elif name not in left_out:
+            output += archive[cursor:end]
+        cursor = end
+    if any(archive[cursor:]):
+        raise ValueError("the recovery ramdisk holds more than one CPIO archive")
+    return bytes(output) + bytes(-len(output) % 256)  # mkbootfs pads its archives to 256 bytes
+
+
+def lz4_legacy(data):
+    # AOSP adds --favor-decSpeed here, which makes the ramdisk larger.
+    return subprocess.run(["lz4", "-l", "-12", "-q", "-c"], input=data, stdout=subprocess.PIPE, check=True).stdout
+
+
 def assemble(stock, new_recovery):
     def padded(data):
         return data + bytes(-len(data) % stock.page_size)
@@ -164,6 +235,11 @@ def main():
     if "system/bin/recovery" not in entries or any(
             Path(path).name == "nuker.sh" or b"nuker.sh" in entry.data for path, entry in entries.items()):
         raise ValueError("unexpected recovery ramdisk contents")
+    if flavor == "aera":
+        paths = left_out_paths(AERA_LEFT_OUT)
+        replacement = dataclasses.replace(replacement, data=lz4_legacy(trim(fragment_archive(replacement), paths)))
+        for path in paths:
+            print(f"left out  recovery:{path} ({len(entries[path].data)} bytes)")
     data = assemble(stock, replacement)
     result = parse_image(data)
     expected_stock = {f.name: f.data for f in stock.fragments if f.kind != 2}

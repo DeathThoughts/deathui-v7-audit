@@ -4,6 +4,7 @@ import hashlib
 import io
 from pathlib import Path
 import shutil
+import stat
 import struct
 import sys
 import tempfile
@@ -94,19 +95,79 @@ class AssembleTests(unittest.TestCase):
             build_image.assemble(stock, recovery)
 
 
+def ramdisk(files):
+    """The CPIO archive of a recovery ramdisk that lists its own files, as AERA's build writes it."""
+    names = [*files, 'ramdisk-files.txt', 'ramdisk-files.sha256sum']
+    listed = ''.join(f'{name}\n' for name in names).encode()
+    sums = [(files | {'ramdisk-files.txt': listed}).get(name) for name in names]
+    sums = ''.join(f'{hashlib.sha256(data).hexdigest()}  ./{name}\n'
+                   for name, data in zip(names, sums) if data is not None).encode()
+    entries = [cpio_entry(name, data) for name, data in files.items()]
+    entries += [cpio_entry('ramdisk-files.txt', listed), cpio_entry('ramdisk-files.sha256sum', sums)]
+    return pad(b''.join(entries) + cpio_entry('TRAILER!!!'), 256)
+
+
+class TrimTests(unittest.TestCase):
+    FILES = {'system/bin/7za': b'archiver', 'system/bin/recovery': b'recovery!', 'twres/fonts/cjk.ttf': b'font',
+             'init.rc': b'service'}
+
+    def test_nothing_else_changes(self):
+        kept = {name: data for name, data in self.FILES.items() if name in ('system/bin/recovery', 'init.rc')}
+        self.assertEqual(build_image.trim(ramdisk(self.FILES), ['twres/fonts/cjk.ttf', 'system/bin/7za']), ramdisk(kept))
+        self.assertEqual(build_image.trim(ramdisk(self.FILES), []), ramdisk(self.FILES))
+
+    def test_owner_mode_and_padding_are_copied(self):
+        fields = [7, stat.S_IFREG | 0o755, 0, 2000, 1, 9, 5, 1, 2, 3, 4, len('system/bin/sh') + 1, 0]
+        entry = b'070701' + ''.join(f'{value:08x}' for value in fields).encode() + b'system/bin/sh\0'
+        entry = pad(entry, 4) + b'shell\0\0\0'
+        data = pad(cpio_entry('system/bin/7za', b'archiver') + entry + cpio_entry('TRAILER!!!'), 256)
+        self.assertEqual(build_image.trim(data, ['system/bin/7za']), pad(entry + cpio_entry('TRAILER!!!'), 256))
+
+    def test_refuse_a_list_that_does_not_fit_the_ramdisk(self):
+        # A file that is gone from the sources, or a link that would be left without its target.
+        with self.assertRaisesRegex(ValueError, "not in the recovery ramdisk: .'system/bin/zip'"):
+            build_image.trim(ramdisk(self.FILES), ['system/bin/7za', 'system/bin/zip'])
+        data = (cpio_entry('system', mode=stat.S_IFDIR | 0o755) + cpio_entry('sbin/magiskboot', b'tool') +
+                cpio_entry('system/bin/magiskboot', b'/sbin/magiskboot', stat.S_IFLNK | 0o777) +
+                cpio_entry('system/bin/mb', b'../../sbin/magiskboot', stat.S_IFLNK | 0o777) + cpio_entry('TRAILER!!!'))
+        for left_out in (['sbin/magiskboot'], ['sbin/magiskboot', 'system/bin/mb']):
+            with self.subTest(left_out=left_out), self.assertRaisesRegex(ValueError, 'links to files .*magiskboot'):
+                build_image.trim(data, left_out)
+        self.assertEqual(build_image.trim(data, ['sbin/magiskboot', 'system/bin/mb', 'system/bin/magiskboot']),
+                         pad(cpio_entry('system', mode=stat.S_IFDIR | 0o755) + cpio_entry('TRAILER!!!'), 256))
+        with self.assertRaisesRegex(ValueError, 'only files and links'):
+            build_image.trim(data, ['system'])
+
+    def test_refuse_a_second_archive(self):
+        # What follows the first archive would be dropped without a word.
+        with self.assertRaisesRegex(ValueError, 'more than one CPIO archive'):
+            build_image.trim(ramdisk(self.FILES) + ramdisk({'more': b'data'}), [])
+
+    def test_the_repository_list_names_only_programs_and_fonts(self):
+        # Leaving a library out would stop the programs linked to it.
+        paths = build_image.left_out_paths(build_image.AERA_LEFT_OUT)
+        self.assertTrue(paths)
+        self.assertEqual(len(paths), len(set(paths)))
+        for path in paths:
+            self.assertRegex(path, r'^(sbin|system/bin|twres/fonts)/[^/]+$')
+            self.assertNotIn(Path(path).name, ('recovery', 'init', 'sh', 'linker64', 'adbd', 'fastbootd', 'busybox'))
+
+
 @unittest.skipUnless(shutil.which('lz4'), 'lz4 executable is unavailable')
 class RepackTests(unittest.TestCase):
-    def repack(self, recovery, platform=None):
+    def repack(self, recovery, platform=None, flavor='hdeath', left_out=''):
         with tempfile.TemporaryDirectory() as work:
             work = Path(work)
             image = work / 'vendor_boot-build.img'
             (work / 'stock').mkdir()
             (work / 'stock/vendor_boot.img').write_bytes(stock_image(b'SignerVer03 example'))
             image.write_bytes(tree_image(recovery, platform))
+            (work / 'left_out.txt').write_text(left_out)
             output = io.StringIO()
-            argv = ['build_image.py', 'repack', 'SM-A556B', 'aera', str(work / 'stock'), '/dev/null', str(image)]
+            argv = ['build_image.py', 'repack', 'SM-A556B', flavor, str(work / 'stock'), '/dev/null', str(image)]
             try:
-                with mock.patch.object(sys, 'argv', argv), contextlib.redirect_stdout(output):
+                with mock.patch.object(sys, 'argv', argv), contextlib.redirect_stdout(output), \
+                        mock.patch.object(build_image, 'AERA_LEFT_OUT', work / 'left_out.txt'):
                     build_image.main()
             except ValueError:
                 # A refused recovery must not leave a repacked image behind.
@@ -121,6 +182,16 @@ class RepackTests(unittest.TestCase):
         self.assertEqual([f.data for f in result.fragments], [f.data for f in stock.fragments[:2]] + [recovery])
         self.assertEqual(lines, ['not in stock  platform:extra',
                                  'differs from stock  platform:first_stage_ramdisk/fstab'])
+
+    def test_aera_leaves_out_the_listed_files(self):
+        files = {'system/bin/recovery': b'CI recovery' * 99, 'system/bin/7za': b'archiver'}
+        result, lines = self.repack(lz4_legacy(ramdisk(files)), flavor='aera',
+                                    left_out='# why\n\nsystem/bin/7za\n')
+        self.assertEqual(vendor_boot.fragment_archive(result.fragments[2]),
+                         ramdisk({'system/bin/recovery': b'CI recovery' * 99}))
+        self.assertEqual(result.fragments[2].data[:4], vendor_boot.LZ4_LEGACY)
+        self.assertEqual(lines[0], 'left out  recovery:system/bin/7za (8 bytes)')
+        self.assertEqual(len(lines), 3)
 
     def test_a_fragment_that_cannot_be_listed_does_not_fail_the_repack(self):
         recovery = archive(**{'system/bin/recovery': b'CI recovery'})

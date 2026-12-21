@@ -284,16 +284,19 @@ def parse_cpio(data):
     raise ValueError('CPIO archive is missing its trailer')
 
 
-def fragment_files(fragment):
-    """Read a supported vendor ramdisk fragment's CPIO inventory."""
+def fragment_archive(fragment):
+    """Return the CPIO archive of a supported vendor ramdisk fragment."""
     encoding = compression(fragment.data)
     if encoding == 'cpio':
-        data = fragment.data
-    elif encoding in ('lz4-legacy', 'zstd'):
-        data = _decompress('lz4' if encoding == 'lz4-legacy' else 'zstd', fragment.data)
-    else:
-        raise ValueError(f'unrecognized compression for fragment {fragment.name!r}')
-    return parse_cpio(data)
+        return fragment.data
+    if encoding in ('lz4-legacy', 'zstd'):
+        return _decompress('lz4' if encoding == 'lz4-legacy' else 'zstd', fragment.data)
+    raise ValueError(f'unrecognized compression for fragment {fragment.name!r}')
+
+
+def fragment_files(fragment):
+    """Read a supported vendor ramdisk fragment's CPIO inventory."""
+    return parse_cpio(fragment_archive(fragment))
 
 
 def _summary(data):
