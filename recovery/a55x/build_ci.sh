@@ -17,6 +17,22 @@ checkout() {
     [[ $(git -C "$target" rev-parse HEAD) == "$commit"* ]]
 }
 
+# A label edit must match exactly one line. A plain sed that matches nothing
+# would leave the maintainer's or the project's official label on a CI build.
+replace_once() {
+    local file=$1 pattern=$2 replacement=$3 count
+    count=$(grep -cE -- "$pattern" "$file" || true)
+    if [[ $count != 1 ]]; then
+        echo "expected one line matching '$pattern' in $file, found ${count:-0}" >&2
+        return 1
+    fi
+    sed -i -E "s|$pattern|$replacement|" "$file"
+}
+
+variant=${MODEL#SM-A556}
+variant=${variant,,}
+[[ $variant == b || $variant == e ]]
+
 case "$FLAVOR" in
     orangefox)
         checkout "$RUNNER_TEMP/fox-sync" https://gitlab.com/OrangeFox/sync.git d13bd8f021bb3c5223fc354e9e623dd01619f380
@@ -62,24 +78,34 @@ case "$FLAVOR" in
             [[ $(git -C "$device" hash-object "$path") == "$expected" ]]
             cp "$audit/recovery/a55x/overlay/$path" "$device/$path"
         done < <(jq -r '.orangefox_device.overlay_base_blobs | to_entries[] | [.key,.value] | @tsv' "$pins")
-        sed -i '/^BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS.*--flags 3$/d' "$device/BoardConfig.mk"
-        sed -i -E 's/^export OF_MAINTAINER=.*/export OF_MAINTAINER="A55x CI"/; s/^export FOX_BUILD_TYPE=.*/export FOX_BUILD_TYPE=Unofficial/; s/^export OF_ENABLE_FRP_ADDON=.*/export OF_ENABLE_FRP_ADDON=0/; s/^export FOX_MOVE_MAGISK_INSTALLER_TO_RAMDISK=.*/export FOX_MOVE_MAGISK_INSTALLER_TO_RAMDISK=0/' "$device/vendorsetup.sh"
+        replace_once "$device/BoardConfig.mk" '^BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS \+= --flags 3$' '# vbmeta flags removed by the A55x CI'
+        # The tree puts its maintainer's name in the version, and a CI build is not the maintainer's release.
+        replace_once "$device/BoardConfig.mk" '^TW_DEVICE_VERSION := EgaschNSK$' "TW_DEVICE_VERSION := unofficial-$MODEL"
+        replace_once "$device/vendorsetup.sh" '^export OF_MAINTAINER=.*$' 'export OF_MAINTAINER="A55x CI"'
+        replace_once "$device/vendorsetup.sh" '^export FOX_BUILD_TYPE=.*$' 'export FOX_BUILD_TYPE=Unofficial'
+        replace_once "$device/vendorsetup.sh" '^export OF_ENABLE_FRP_ADDON=.*$' 'export OF_ENABLE_FRP_ADDON=0'
+        replace_once "$device/vendorsetup.sh" '^export FOX_MOVE_MAGISK_INSTALLER_TO_RAMDISK=.*$' 'export FOX_MOVE_MAGISK_INSTALLER_TO_RAMDISK=0'
         ;;
     hdeath)
         checkout "$device" https://github.com/simplehima/h-death-recovery.git "$DEVICE_COMMIT"
         rm -f "$device/recovery/root/system/bin/nuker.sh"
         rm -rf "$device/docs"
+        replace_once "$device/BoardConfig.mk" '^TW_DEVICE_VERSION := H-Death_1\.0$' "TW_DEVICE_VERSION := H-Death_1.0-ci-$variant"
+        # The theme prints the model on the main screen; install_theme.sh copies it.
+        replace_once "$device/theme/bootable/recovery/gui/theme/common/portrait.xml" \
+            'Recovery 2\.5  ·  SM-A556E' "Recovery 2.5-ci  ·  $MODEL"
         sh "$device/theme/install_theme.sh" "$src/bootable/recovery"
         python3 "$device/tools/twrp-patches/apply_gui_patches.py" "$src/bootable/recovery"
         ;;
     aera)
         checkout "$device" https://github.com/simplehima/android_device_samsung_a55x-AERA.git "$DEVICE_COMMIT"
         rm -f "$device/recovery/root/system/bin/nuker.sh"
+        replace_once "$device/BoardConfig.mk" '^AERA_DEVICE_VERSION := H-Death_2\.6$' "AERA_DEVICE_VERSION := H-Death_2.6-ci-$variant"
         git -C bootable/recovery apply --check "$device/patches/aera-reboot-download.patch"
         git -C bootable/recovery apply "$device/patches/aera-reboot-download.patch"
         ;;
 esac
-sed -i -E "s/^PRODUCT_MODEL := .*/PRODUCT_MODEL := $MODEL/" "$device/twrp_a55x.mk"
+replace_once "$device/twrp_a55x.mk" '^PRODUCT_MODEL := .*$' "PRODUCT_MODEL := $MODEL"
 python3 "$audit/recovery/a55x/build_image.py" prepare "$MODEL" "$FLAVOR" "$stock" "$device" /dev/null
 git -C "$device" rev-parse HEAD > "$output/device-commit.txt"
 
@@ -109,7 +135,6 @@ source build/envsetup.sh
 set -e
 declare -F lunch mka >/dev/null
 export ALLOW_MISSING_DEPENDENCIES=true
-export TW_DEVICE_VERSION="unofficial-$MODEL"
 export FOX_VARIANT="$MODEL"
 if [[ $FLAVOR == aera ]]; then
     lunch twrp_a55x-bp2a-eng
