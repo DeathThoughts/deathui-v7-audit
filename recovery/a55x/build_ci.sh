@@ -83,7 +83,14 @@ sed -i -E "s/^PRODUCT_MODEL := .*/PRODUCT_MODEL := $MODEL/" "$device/twrp_a55x.m
 python3 "$audit/recovery/a55x/build_image.py" prepare "$MODEL" "$FLAVOR" "$stock" "$device" /dev/null
 git -C "$device" rev-parse HEAD > "$output/device-commit.txt"
 
+if [[ $FLAVOR == orangefox ]]; then
+    export FOX_BUILD_DEVICE=a55x
+fi
+# Android's setup scripts use standalone condition probes while defining build helpers.
+set +e
 source build/envsetup.sh
+set -e
+declare -F lunch mka >/dev/null
 export ALLOW_MISSING_DEPENDENCIES=true
 export TW_DEVICE_VERSION="unofficial-$MODEL"
 export FOX_VARIANT="$MODEL"
