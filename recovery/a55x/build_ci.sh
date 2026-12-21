@@ -176,6 +176,20 @@ grep -Eq '^Flags:[[:space:]]+0$' "$output/avb-info.txt"
 python3 "$avbtool" verify_image --image "$image" --key "$key" | tee "$output/avb-verification.txt"
 openssl pkey -in "$key" -pubout -out "$output/ci-public-key.pem"
 rm -f "$key"
-(cd "$output" && sha256sum vendor_boot.img > SHA256SUMS)
-printf '%s\n' 'Experimental recovery. AVB footer checked offline with the included CI public key.' \
-    'The device bootloader trust chain and boot behavior have not been validated.' > "$output/README.txt"
+# Odin flashes a tar whose member is named after the partition.
+(cd "$output" &&
+    tar -H ustar --owner=0 --group=0 --numeric-owner --mode=0644 --mtime=@0 -cf vendor_boot.img.tar vendor_boot.img &&
+    sha256sum vendor_boot.img vendor_boot.img.tar > SHA256SUMS)
+case "$FLAVOR" in
+    orangefox) project=OrangeFox ;;
+    twrp) project=TWRP ;;
+    hdeath) project=H-Death ;;
+    aera) project=AERA ;;
+esac
+printf '%s\n' "Unofficial $project test build for the $MODEL from the A55x CI. It is not a release of the $project project." \
+    'Compiled and checked offline only; not tested on a phone.' \
+    'AVB footer checked offline with the included CI public key. The bootloader does not trust that key:' \
+    'the phone needs a vbmeta with verification disabled (flags 2), as in the a55x-vbmeta-disabled artifact.' \
+    'Flash vendor_boot.img.tar in the AP slot of Odin, or vendor_boot.img with fastboot from a recovery'"'"'s' \
+    'fastbootd (Samsung phones have no bootloader fastboot). vendor_boot starts every boot, normal and recovery:' \
+    'keep the vendor_boot that works on the phone now ready to flash back with Odin.' > "$output/README.txt"
