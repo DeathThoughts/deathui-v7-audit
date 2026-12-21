@@ -1,0 +1,18 @@
+{
+  "orangefox_device": {
+    "url": "https://gitlab.com/OrangeFox/device/a55x.git",
+    "commit": "55a10875b73ebd48250c5594b5572c800d607d3e",
+    "overlay_base_blobs": {
+      "vendor_ramdisk/module_selector.c": "fa178bbbbf3e052c9f357367e364ab11a93093ca",
+      "vendor_ramdisk/order_module_ramdisk.py": "42dde54abd8624dfe8ef808122ddabc81990159e",
+      "vendor_ramdisk/profiles.tsv": "2d029872fd3cc0b7c2c635f9ccadcf41e34dd711"
+    }
+  },
+  "thanatos_1_2": {
+    "url": "https://github.com/simplehima/thanatos-kernel/releases/download/v1.2/Thanatos-v1.2-6.1.177-SukiSU-A55-20261206.zip",
+    "sha256": "452c4295ef09118c0cc6903596e8e02a73d90aecab8731f7965f89d9e9f874f0",
+    "image_path": "Image",
+    "image_sha256": "d9d57f2959eba346beb5dd3e76edc3088716a348881d335b492d895a402a4dd3",
+    "uname_release": "6.1.177-Thanatos"
+  }
+}
