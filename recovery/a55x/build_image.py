@@ -14,15 +14,17 @@ sys.path.insert(0, str(ROOT / "tools"))
 from a55x_vendor_boot import FRAGMENT, fragment_files, parse_image  # noqa: E402
 
 
-def unpack_stock(archive, profile, destination, needs_vendor):
+def unpack_stock(archive, profile, destination, partitions):
     if digest(archive) != profile["stock_archive_sha256"]:
         raise ValueError("stock archive SHA-256 differs from the pin")
-    partitions = ["vendor_boot", "vendor"] if needs_vendor else ["vendor_boot"]
     destination.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(archive) as source:
         for partition in partitions:
             name = partition + ".img"
-            matches = [entry for entry in source.infolist() if Path(entry.filename).name == name]
+            # The stock archives name slotted partitions after slot a (vendor_a.img, vendor_dlkm_a.img).
+            # Their bytes match the frozen pins, so AERA need not unpack vendor from the super image.
+            names = (name, partition + "_a.img")
+            matches = [entry for entry in source.infolist() if Path(entry.filename).name in names]
             if not matches and partition == "vendor":
                 continue
             if len(matches) != 1:
@@ -108,7 +110,10 @@ def main():
     stock_dir, device, image = map(Path, (stock_dir, device_dir, image))
     profile = json.loads((ROOT / "references/eb-beta1.json").read_text())["profiles"][model]
     if command == "unpack":
-        unpack_stock(image, profile, stock_dir, flavor == "aera")
+        partitions = ["vendor_boot"]
+        if flavor == "aera":
+            partitions.append("vendor")
+        unpack_stock(image, profile, stock_dir, partitions)
         return
     stock = parse_image((stock_dir / "vendor_boot.img").read_bytes())
     if command == "prepare":
