@@ -3,7 +3,8 @@
 # OrangeFox R12.0_8, H-Death 2.5 and AERA alpha11, run by the compare job of
 # a55x-recovery-build.yml. It reads images only: nothing here touches a phone.
 #   stock       stock vendor_boot and scsc_wlan.ko of both models (GH_TOKEN reads the stock releases)
-#   references  the published images, each found by its pinned SHA-256 or marked unavailable
+#   references  the published images, each found by its pinned SHA-256 or marked unavailable,
+#               and the release string of the pinned Thanatos kernel
 #   report      tools/a55x_vendor_boot_report.py over every image present
 #   smoke       each OrangeFox and TWRP selector under qemu, with the bank it must pick
 #   summary     the run summary
@@ -117,11 +118,37 @@ github_release() {
     rm -rf -- "${download:?}"
 }
 
+# The selector's Thanatos row and the smoke test both rest on this release string, so it is read
+# from the pinned kernel itself. A changed file fails the job; an unreachable one is only noted.
+thanatos() {
+    local url sha256 member image_sha256 release download
+    url=$(pin .thanatos_1_2.url)
+    sha256=$(pin .thanatos_1_2.sha256)
+    member=$(pin .thanatos_1_2.image_path)
+    image_sha256=$(pin .thanatos_1_2.image_sha256)
+    release=$(pin .thanatos_1_2.uname_release)
+    download=$(mktemp -d)
+    if curl -fsSL --retry 3 -o "$download/thanatos.zip" "$url"; then
+        if ! check_sha256 "$download/thanatos.zip" "$sha256" ||
+            ! unzip -p "$download/thanatos.zip" "$member" > "$download/Image" ||
+            ! check_sha256 "$download/Image" "$image_sha256" ||
+            ! grep -aqF "Linux version $release " "$download/Image"; then
+            echo "Thanatos 1.2 does not match its pins ($url)" >&2
+            return 1
+        fi
+        record "$image_sha256  Thanatos 1.2 $member, Linux version $release (zip $sha256)"
+    else
+        record "unavailable  Thanatos 1.2 (zip $sha256 from $url)"
+    fi
+    rm -rf -- "${download:?}"
+}
+
 references() {
     mkdir -p "$work/references"
     orangefox_r12
     github_release hdeath_2_5 'H-Death 2.5' hdeath-2.5
     github_release aera_alpha11 'AERA alpha11' aera-alpha11
+    thanatos
 }
 
 # Every CI artifact present, as "flavor model directory". A build that failed has none.
