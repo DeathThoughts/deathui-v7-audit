@@ -13,6 +13,10 @@
 
 The review changes diagnostics, validation, tests, build safeguards and documentation. It leaves the frozen binaries, main, boot chain, firmware, security settings and live OTA untouched. No ROM has been rebuilt from this branch.
 
+## Known faults of the frozen system
+
+A report of 22 December 2026 led to two faults in the common system: online games fail on mobile data, and apps are closed while there is still room in swap. Both come from the donor and apply to E and B. The [record](GAME-DATA-AND-MEMORY.md) has the causes, the checks and a fix that changes 12 KiB of the image. Nothing was changed. Whether Beta 1 gets a new system image is the maintainer's decision.
+
 ## A556B boot report
 
 On 17 December the maintainer relayed a failed boot on a physical SM-A556B. The Android logo faded before the tester reached a usable UI. The subsequent BYI1 recovery readback matches the exact shared system and regional B vendor. **Do not distribute this candidate for B.**

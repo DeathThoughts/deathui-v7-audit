@@ -6,6 +6,8 @@ The system and both vendor images are the frozen ones of [`references/eb-beta1.j
 
 **The installer and the recoveries in the pack have not been tried on a phone.** The results at the end say what was tested instead.
 
+**The system image has two known faults,** on both models: online games fail on mobile data, and apps are closed while there is still room in swap. The fixes are ready and need a new system image: [game data and memory limits](GAME-DATA-AND-MEMORY.md).
+
 ## Contents
 
 | Folder | What is in it |

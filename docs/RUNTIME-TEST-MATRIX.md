@@ -178,6 +178,8 @@ The checker row requires its own explicit result. Even if the inventory matches,
 
 **SM-A556E follow-up, 17 December 2026.** The maintainer confirmed that Hima uses DeathUI 9 as their primary ROM. This strengthens the ordinary-use observation on the same handset. No duration, incident count or additional device was reported. On 21 December the maintainer added that this phone was installed with the same steps as the [working SM-A556B](#a556b-working-installation). Its partitions have not been read back.
 
+**SM-A556E report, 22 December 2026.** A report with captures came from an SM-A556E that runs the system images 1.0.10 and 1.0.11 of another build line. It does not say whether this is the phone above. If it is, its daily use no longer speaks for the frozen image, so read the installed `system` back before counting it. The report led to [two faults](GAME-DATA-AND-MEMORY.md) that the frozen image has too.
+
 **SM-A556B report, 17 December 2026.** The [B field report](#a556b-boot-investigation) blocks testing beyond boot.
 
 **SM-A556B follow-up, 21 December 2026.** The second tester's phone [runs the frozen pair](#a556b-working-installation), so the remaining checks can be done there. Wi-Fi works, with no band or traffic recorded. The camera works in normal and Night modes. Many normal shots in a row gave no crash and some lag, and the camera offers 4K60. The tester found no other bug besides a Google dialog about devices on the local network. Later that day the maintainer relayed that calls, mobile data, Bluetooth audio and recorded video work there too, without bugs. That report names no headset, codec, network or recording mode, so each stands only for its part of a row below.
@@ -203,6 +205,8 @@ In guided mode record each check separately as PASS, FAIL, WARNING or NOT TESTED
 | Wi-Fi client traffic on each permitted band and reconnect | NOT TESTED | NOT TESTED |
 | Hotspot on each permitted band, association, traffic and sharing | NOT TESTED | NOT TESTED |
 | Cellular data, app switching, handover, ordinary SMS and calls with consent | NOT TESTED | Mobile data and calls PASS (reported, second tester), the rest NOT TESTED |
+| Online game on mobile data ([known fault](GAME-DATA-AND-MEMORY.md)) | FAIL (reported, on another build with the same filter file) | NOT TESTED |
+| Several apps open, background apps and keyboard stay alive ([known fault](GAME-DATA-AND-MEMORY.md)) | FAIL (reported, on another build with the same `lmkd`) | NOT TESTED |
 | Harmless NFC tag, outdoor GNSS fix, orientation, proximity and brightness | NOT TESTED | NOT TESTED |
 | Existing fingerprint, AOD, wake, lock and unlock cycles | NOT TESTED | NOT TESTED |
 | GPU rendering, app switching, thermal behavior, service and SystemUI stability | NOT TESTED | NOT TESTED |
