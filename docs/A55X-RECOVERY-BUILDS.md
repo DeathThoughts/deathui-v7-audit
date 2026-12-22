@@ -2,7 +2,7 @@
 
 This audit covers the OrangeFox and TWRP module selector and the published SM-A556B, SM-A556E, OrangeFox R12.0_8 and AERA alpha11 reference images. The selector was compiled and tested offline, and then one image was tried on a phone: see [Hardware results](#hardware-results).
 
-The [A55x recovery builds workflow](../.github/workflows/a55x-recovery-build.yml) builds unofficial test images and compares them with these references: OrangeFox and TWRP as [one image for both models](#one-image-for-both-models), H-Death and AERA for each model. Apart from the hardware results, every result below was compiled and checked offline.
+The [A55x recovery builds workflow](../.github/workflows/a55x-recovery-build.yml) builds unofficial test images and compares them with these references: OrangeFox and TWRP as [one image for both models](#one-image-for-both-models), H-Death and AERA for each model. Apart from the hardware results, every result below was compiled and checked offline. The unified OrangeFox and TWRP are also in the [DeathUI 9 pack](DEATHUI9-PACK.md).
 
 ## Hardware results
 
@@ -149,6 +149,8 @@ The script checks neither the firmware nor the copy. This read-only command comp
 ```
 cd /dev/block/by-name; for a in *_a; do p=${a%_a}; case $p in boot|dtbo|init_boot|vbmeta|vbmeta_system|vendor_boot) continue;; esac; cmp -s $a ${p}_b && echo $p same || echo $p DIFFERENT; done
 ```
+
+The slot buttons of our OrangeFox and TWRP copy the firmware by themselves. Both images have the slot service of the pinned device tree (`boot_control/` at `55a10875`). Before it selects the other slot, it compares the same partitions, copies the ones that differ and reads them back, and it stops if the other slot's bootloader has a higher binary revision. `/vendor/bin/hw/android.hardware.boot@1.2-service.a55x --audit` only compares them. This was read in the source and never run. Android still starts only from the slot that DeathUI was installed in.
 
 ## Compare existing images offline
 
