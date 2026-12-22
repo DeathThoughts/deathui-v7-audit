@@ -5,7 +5,8 @@
     "overlay_base_blobs": {
       "vendor_ramdisk/module_selector.c": "fa178bbbbf3e052c9f357367e364ab11a93093ca",
       "vendor_ramdisk/order_module_ramdisk.py": "42dde54abd8624dfe8ef808122ddabc81990159e",
-      "vendor_ramdisk/profiles.tsv": "2d029872fd3cc0b7c2c635f9ccadcf41e34dd711"
+      "vendor_ramdisk/profiles.tsv": "2d029872fd3cc0b7c2c635f9ccadcf41e34dd711",
+      "recovery/root/system/bin/device/prepare_stock_tee.sh": "b614149f8ee83671191c95b4c93cbeea2b894ddb"
     }
   },
   "thanatos_1_2": {

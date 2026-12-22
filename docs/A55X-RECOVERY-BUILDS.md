@@ -39,6 +39,16 @@ The workflow's `compare` job runs the same check with [`tools/a55x_selector_smok
 
 On B and E, the stock bank's `scsc_mx` provides matching CRCs for all 47 shared symbols imported by the stock `scsc_wlan`. The LineageOS bank provides matching CRCs for 45, with differences in `scsc_service_register_observer` and `scsc_service_unregister_observer`. This checks the module-to-module dependency. It leaves kernel-to-module loading and Wi-Fi on the device for runtime validation.
 
+## Fastboot mode and the vendor partition
+
+On 20 December 2026 the second tester could not flash `vendor` in the fastboot mode of OrangeFox R12.0_8 on the SM-A556B. The phone answered `Writing 'vendor_a' FAILED (remote: 'No such file or directory')` and `partition-size:vendor_a FAILED (remote: 'Could not open partition')`, while the other logical partitions gave their sizes. An older TWRP flashed the same image.
+
+This is the cause as read in the sources, not yet confirmed on a phone. TWRP and OrangeFox map all logical partitions when they start. In fastboot mode they then unmap them once, because `fastbootd` maps a partition itself when it opens it and fails if the name is still mapped. The `prepare_stock_tee.sh` of the a55x tree runs in every recovery start, fastboot mode included, and mounts the phone's vendor for a moment to copy the TEE files that decryption needs. If that overlaps with the unmapping, vendor stays mapped and nothing tries again.
+
+The overlay makes the script read `ro.twrp.fastbootd`, which both recoveries set before they map the partitions, and stop there in fastboot mode, where nothing is decrypted. [`tests/test_a55x_stock_tee.py`](../tests/test_a55x_stock_tee.py) runs the script in both modes with stand-ins for the commands it calls. The images of run 50893555318 do not have this change.
+
+H-Death and AERA mount vendor in `hdeath-tee.sh` and keep it mounted, also in fastboot mode. To flash `vendor`, use TWRP or OrangeFox.
+
 ## CI builds
 
 Each build job writes `a55x-<flavor>-<model>-offline`: `vendor_boot.img`, the Odin tar `vendor_boot.img.tar`, `SHA256SUMS`, a README, the AVB footer report with the run's public key, the source manifest and commits, what the CI changed in the device tree and in `bootable/recovery` (`a55x.diff` and `recovery.diff`), and the hashes of the stock files staged into the tree. For H-Death and AERA, `replaced-files.txt` lists the platform and DLKM files of the compiled tree that gave way to the stock ones.
@@ -47,7 +57,7 @@ OrangeFox and H-Death also get `a55x-<flavor>-<model>-installer`, the zip each p
 
 | Flavor | Tree | What the CI changes |
 | --- | --- | --- |
-| OrangeFox, TWRP | OrangeFox `device/a55x` at `55a10875` (`feature/my-changes`), synced with the OrangeFox 12.1 or minimal TWRP 12.1 sources | The selector overlay above; the stock `scsc_mx.ko` of the model in the `6.1.93-android14-11` bank; `OF_ENABLE_FRP_ADDON=0`, where the tree sets 1; unofficial labels, with `OF_ADVANCED_SECURITY=1` set by hand because OrangeFox sets it only for its Stable label. The DTB stays OrangeFox's. |
+| OrangeFox, TWRP | OrangeFox `device/a55x` at `55a10875` (`feature/my-changes`), synced with the OrangeFox 12.1 or minimal TWRP 12.1 sources | The selector and fastboot overlays above; the stock `scsc_mx.ko` of the model in the `6.1.93-android14-11` bank; `OF_ENABLE_FRP_ADDON=0`, where the tree sets 1; unofficial labels, with `OF_ADVANCED_SECURITY=1` set by hand because OrangeFox sets it only for its Stable label. The DTB stays OrangeFox's. |
 | H-Death | `simplehima/h-death-recovery` at `0522ccde`, minimal TWRP 12.1 sources, `bootable/recovery` at `5c3d206a` | The project's theme and GUI patches; the recovery fragment repacked into the model's stock `vendor_boot`; unofficial labels. |
 | AERA | `simplehima/android_device_samsung_a55x-AERA` at `30e4f6e2`, `AERA-Recovery/android_manifest` at `aabd43b2`, with the 47 projects it leaves on moving branches pinned by [`aera_lock.xml`](../recovery/a55x/aera_lock.xml) | The blobs and DTB from the model's stock images; the files of [`aera_left_out.txt`](../recovery/a55x/aera_left_out.txt) out of the ramdisk; the recovery fragment repacked into the model's stock `vendor_boot`; no debug information in the object files, which filled the runner's disk; unofficial labels. |
 
