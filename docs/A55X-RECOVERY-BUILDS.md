@@ -9,8 +9,37 @@ The [A55x recovery builds workflow](../.github/workflows/a55x-recovery-build.yml
 | Date | Phone | Image | Kernel | Result |
 | --- | --- | --- | --- | --- |
 | 21 December 2026 | The second tester's SM-A556B | OrangeFox CI for the SM-A556B, run 50893555318 (`c7e1103838aa…`) | Thanatos | The tester flashed `vendor_boot.img`, Android started and Wi-Fi works. On 20 December the same phone had no `wlan0` with Thanatos. |
+| 22 December 2026 | The same phone | The same image | Thanatos | The recovery does not open. `adb reboot recovery` and the recovery option of KernelSU Next both end in Android. |
 
-This is the tester's report, without a log or a hash of the recovery read back from the phone. The phone's `system` and `vendor` were read back the same day and equal the frozen DeathUI 9 pair ([record](RUNTIME-TEST-MATRIX.md#a556b-working-installation)). Nothing was reported yet on userdata decryption in this recovery, the stock kernel with this image, the SM-A556E or the other seven images.
+The first row is only about Android. Until 22 December there was no report of anyone opening the recovery of a CI image on a phone. See [the recovery that does not open](#the-recovery-that-does-not-open).
+
+These are the tester's reports, without a log or a hash of the recovery read back from the phone. The phone's `system` and `vendor` were read back the same day and equal the frozen DeathUI 9 pair ([record](RUNTIME-TEST-MATRIX.md#a556b-working-installation)). Nothing was reported yet on userdata decryption in this recovery, the stock kernel with this image, the SM-A556E or the other seven images.
+
+### The recovery that does not open
+
+Open since 22 December 2026, and the cause is not known. The unified OrangeFox and TWRP share their source commits and driver banks with this image, so they can have the same fault. Until one of them opens on a phone, the known good pair for the SM-A556B is OrangeFox R12.0_8 with the stock kernel.
+
+What is known from that phone:
+
+- On 20 December R12.0_8 opened with the stock kernel.
+- The same day it hung at the Samsung logo with the boot image of the DeathUI 8 pack. That kernel is 6.1.155, and R12.0_8 stops on purpose with any kernel that is not 6.1.93 or 6.1.177. So that case says nothing about Thanatos.
+- Nothing is recorded about R12.0_8 with Thanatos, or about the CI image with the stock kernel.
+
+What was checked offline, against R12.0_8:
+
+- Compared by their strings, the two `init` programs differ only in build paths. The recovery program comes from a newer OrangeFox source (8d3349a9 instead of 8cd9df2b), and its strings differ in the options that the CI sets. None of the init files and scripts that differ restarts the phone.
+- In QEMU, with Thanatos 1.2.1 and the SM-A556B's own `init_boot`, both images start the recovery program. The driver lists were empty in that test. With the drivers, both stop at the same one, because the virtual machine has no Exynos hardware. The drivers, the display and the TEE are therefore not covered.
+- With Thanatos the CI image loads Samsung's drivers, and R12.0_8 loads the ones built for LineageOS. This is the largest difference between the two on that phone. Android runs with Samsung's drivers there.
+
+Three results from the phone would narrow it down:
+
+1. The hash of the flashed partition, to rule out a damaged write. It has to be `c7e1103838aa0865569ba156586fc50808f36a371cccc3d87f33b78ea50d2400`:
+
+   ```
+   su -c 'sha256sum /dev/block/by-name/vendor_boot$(getprop ro.boot.slot_suffix)'
+   ```
+2. `/proc/last_kmsg`, read in Android right after a failed try. It holds the kernel log of the start before, and the bootloader's lines in it say whether it chose the recovery. It can contain the serial number, so it stays private.
+3. The same image with the stock `boot.img`.
 
 ## AVB verification and hardware status
 

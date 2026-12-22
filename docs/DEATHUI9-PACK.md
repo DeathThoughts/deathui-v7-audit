@@ -116,6 +116,7 @@ Packs of earlier runs have an older system image and must not be used any more.
 Still open:
 
 - The first install on a phone, from the recovery and with the scripts.
+- The two recoveries in the pack. They share their source with an image whose recovery [did not open](A55X-RECOVERY-BUILDS.md#the-recovery-that-does-not-open) on an SM-A556B on 22 December 2026.
 - The system image of the pack: a start after a clean install, and one after an install over an older DeathUI 9 without a format.
 - The stock `product` of the SM-A556E. Its hash comes from an extracted BYI4 image and was never compared with a phone. If a phone with the full A556EXXSABYI4 has another one, the installer refuses it.
 - The modules on DeathUI 9.
