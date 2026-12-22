@@ -29,9 +29,9 @@ What was checked offline, against R12.0_8:
 
 - Compared by their strings, the two `init` programs differ only in build paths. The recovery program comes from a newer OrangeFox source (8d3349a9 instead of 8cd9df2b), and its strings differ in the options that the CI sets. None of the init files and scripts that differ restarts the phone.
 - In QEMU, with Thanatos 1.2.1 and the SM-A556B's own `init_boot`, both images start the recovery program. The driver lists were empty in that test. With the drivers, both stop at the same one, because the virtual machine has no Exynos hardware. The drivers, the display and the TEE are therefore not covered.
-- With Thanatos the CI image loads Samsung's drivers, and R12.0_8 loads the ones built for LineageOS. This is the largest difference between the two on that phone. Android runs with Samsung's drivers there.
+- With Thanatos the CI image loads Samsung's drivers, and R12.0_8 loads the ones built for LineageOS. This is the largest difference between the two on that phone. Android runs with Samsung's drivers there, and it loads the same list as the recovery: the bank has no separate list for the recovery, and the recovery program loads no drivers itself.
 
-Three results from the phone would narrow it down:
+Four results from the phone would narrow it down:
 
 1. The hash of the flashed partition, to rule out a damaged write. It has to be `c7e1103838aa0865569ba156586fc50808f36a371cccc3d87f33b78ea50d2400`:
 
@@ -39,7 +39,8 @@ Three results from the phone would narrow it down:
    su -c 'sha256sum /dev/block/by-name/vendor_boot$(getprop ro.boot.slot_suffix)'
    ```
 2. `/proc/last_kmsg`, read in Android right after a failed try. It holds the kernel log of the start before, and the bootloader's lines in it say whether it chose the recovery. It can contain the serial number, so it stays private.
-3. The same image with the stock `boot.img`.
+3. A start with the buttons: hold the Side key and Volume Down until the screen goes off, then hold the Side key and Volume Up at once. If the recovery opens this way, the image is fine, and the request to open it gets lost when Android restarts.
+4. The same image with the stock `boot.img`.
 
 ## AVB verification and hardware status
 
