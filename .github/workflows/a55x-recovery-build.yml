@@ -22,13 +22,14 @@ jobs:
       - name: Select recovery builds
         id: matrix
         env:
-          AERA_ONLY: ${{ contains(github.event.head_commit.message, '[aera-only]') }}
+          MESSAGE: ${{ github.event.head_commit.message }}
         run: |
-          if [[ $AERA_ONLY == true ]]; then
-            echo 'flavors=["aera"]' >> "$GITHUB_OUTPUT"
-          else
-            echo 'flavors=["orangefox","twrp","hdeath","aera"]' >> "$GITHUB_OUTPUT"
-          fi
+          # The pushed commit can name the recoveries it changes, as in "[only: twrp orangefox]".
+          set -euo pipefail
+          only=$(sed -nE 's/.*\[only: ([a-z ]+)\].*/\1/p' <<< "$MESSAGE" | head -n 1)
+          jq -nrc --arg only "${only:-orangefox twrp hdeath aera}" '($only | split(" ")) as $flavors
+            | if $flavors - ["orangefox", "twrp", "hdeath", "aera"] == [] then "flavors=\($flavors)"
+              else error("unknown recovery in: \($only)") end' >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
