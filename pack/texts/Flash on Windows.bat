@@ -36,7 +36,7 @@ if not defined model (
 )
 echo Phone: %model%, %firmware%
 
-rem Another ROM can have replaced this partition, and DeathUI does not start with a foreign one.
+rem Another ROM can have replaced this partition, and DeathUI may not start with a foreign one.
 call :read current-slot
 call :read partition-size:product_%value%
 if /i not "%value%"=="%stockproduct%" (

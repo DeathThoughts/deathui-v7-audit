@@ -45,7 +45,7 @@ case $firmware in
 esac
 echo "Phone: $model, $firmware"
 
-# Another ROM can have replaced this partition, and DeathUI does not start with a foreign one.
+# Another ROM can have replaced this partition, and DeathUI may not start with a foreign one.
 product=$(read_from_phone "partition-size:product_$(read_from_phone current-slot)" | tr A-F a-f)
 [[ $product == "$stock_product" ]] ||
     refuse "The product partition is not the one of $firmware. Install the full stock firmware with Odin first."
