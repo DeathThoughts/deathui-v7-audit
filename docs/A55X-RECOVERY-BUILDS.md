@@ -47,6 +47,13 @@ It is also the only file that differs between the DLKM ramdisks of BYI1 and BYI4
 
 The unified images keep the SM-A556E's file, which the tree and R12.0_8 already carry, so the CI changes no module. It has run on an SM-A556B: the first tester's kernel log of 17 December comes from a phone with R12.0_8. Its recovery boot prints driver release 12.23.0.147.26, and in the Android boot before it the phone's own `scsc_wlan` loaded and created `wlan0`.
 
+[Run 50971623374](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/50971623374) built both from the same source commits as run 50950502427, with the [fastboot change](#fastboot-mode-and-the-vendor-partition) below. Compared file by file with the per-model images of that run, each unified image differs from the SM-A556E one only in the model name, the version label, the build date and IDs and the ramdisk's list of hashes, and from the SM-A556B one also in `scsc_mx.ko`. In the workflow's `compare` job the selector picks the stock bank for the stock kernels, Thanatos and an unknown kernel, and that bank's `scsc_mx.ko` matches the `scsc_wlan` of both models. Neither image has been tried on a phone.
+
+| Image | `vendor_boot.img` SHA-256 | `vendor_boot.img.tar` SHA-256 |
+| --- | --- | --- |
+| OrangeFox | `368d0edfa5fabab23fd625d127cbcc627124f467c7f0659e8010ed981747b274` | `fa65d97aab0c634880717b91648c18457bf8bc1daee949571508a9ee6354ae94` |
+| TWRP | `e08c73045dff3ac2e905571f3d5727170c170e25d588cdb9477f457c1d929c0c` | `833060322ff45058e02fd60c5de6fd91f785dd13fc17f5e9aad7255f724ea56f` |
+
 ## Fastboot mode and the vendor partition
 
 On 20 December 2026 the second tester could not flash `vendor` in the fastboot mode of OrangeFox R12.0_8 on the SM-A556B. The phone answered `Writing 'vendor_a' FAILED (remote: 'No such file or directory')` and `partition-size:vendor_a FAILED (remote: 'Could not open partition')`, while the other logical partitions gave their sizes. An older TWRP flashed the same image on that phone.
