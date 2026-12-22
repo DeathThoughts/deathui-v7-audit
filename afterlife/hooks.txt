@@ -1,0 +1,46 @@
+# Afterlife hook rules
+# Format: rule METHOD [TARGET N] CLASS[.name]
+# Lines starting with # are comments; blank lines are ignored.
+
+[framework.jar]
+
+# --- SystemProperties override (Knox, ASKS, multi-user) ---
+take  Landroid/os/SystemProperties;->get(Ljava/lang/String;)Ljava/lang/String;                                                                 com.deathui.afterlife.hooks.PropOverride
+take  Landroid/os/SystemProperties;->get(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;                                               com.deathui.afterlife.hooks.PropOverride
+
+# --- SemCscFeature (call recording, caller ID) ---
+take  Lcom/samsung/android/feature/SemCscFeature;->get(Ljava/lang/String;)Ljava/lang/String;                                                   com.deathui.afterlife.hooks.CscHook
+
+# --- SemFloatingFeature (live blur, launcher animation) ---
+take  Lcom/samsung/android/feature/SemFloatingFeature;->getBoolean(Ljava/lang/String;)Z                                                        com.deathui.afterlife.hooks.FloatingHook
+take  Lcom/samsung/android/feature/SemFloatingFeature;->getString(Ljava/lang/String;)Ljava/lang/String;                                        com.deathui.afterlife.hooks.FloatingHook
+take  Lcom/samsung/android/feature/SemFloatingFeature;->getInt(Ljava/lang/String;)I                                                            com.deathui.afterlife.hooks.FloatingHook
+
+[services.jar]
+
+# --- Allow app downgrade ---
+take  Lcom/android/server/pm/PackageManagerServiceUtils;->isDowngradePermitted(IZ)Z                                                            com.deathui.afterlife.hooks.DowngradeHook
+
+# --- Don't tell apps about screenshots / screen recording ---
+take  Lcom/android/server/wm/WindowManagerService;->notifyScreenshotListeners(I)Ljava/util/List;                                               com.deathui.afterlife.hooks.ScreenshotHook
+take  Lcom/android/server/wm/WindowManagerService;->registerScreenRecordingCallback(Landroid/window/IScreenRecordingCallback;)Z                 com.deathui.afterlife.hooks.ScreenshotHook
+
+# --- Hide apps from non-system callers ---
+take  Lcom/android/server/pm/AppsFilterBase;->shouldFilterApplication(Lcom/android/server/pm/snapshot/PackageDataSnapshot;ILjava/lang/Object;Lcom/android/server/pm/pkg/PackageStateInternal;I)Z   com.deathui.afterlife.hooks.HideAppsHook
+
+# --- Knox: StorageManager ---
+take  Lcom/android/server/StorageManagerService;->isRootedDevice()Z                                                                            com.deathui.afterlife.hooks.KnoxHook
+
+# --- Knox: DarManager ---
+take  Lcom/android/server/knox/dar/DarManagerService;->checkDeviceIntegrity([Ljava/security/cert/Certificate;)Z                                com.deathui.afterlife.hooks.KnoxHook
+take  Lcom/android/server/knox/dar/DarManagerService;->isDeviceRootKeyInstalled()Z                                                             com.deathui.afterlife.hooks.KnoxHook
+take  Lcom/android/server/knox/dar/DarManagerService;->isKnoxKeyInstallable()Z                                                                 com.deathui.afterlife.hooks.KnoxHook
+
+# --- Guard: count starts, clear toggles on three failures ---
+start Lcom/android/server/SystemServer;->main([Ljava/lang/String;)V                                                                            com.deathui.afterlife.hooks.GuardHook.onBoot
+
+[knoxsdk.jar]
+
+# --- Knox: EnterpriseDeviceManager ---
+take  Lcom/samsung/android/knox/EnterpriseDeviceManager;->getAPILevel()I                                                                       com.deathui.afterlife.hooks.EdmHook
+take  Lcom/samsung/android/knox/EnterpriseDeviceManager;->getAPILevelForInternal()I                                                            com.deathui.afterlife.hooks.EdmHook
