@@ -40,9 +40,10 @@ for what; do
             done < <(jq -er '.recoveries[]' "$root/pack/pack.json")
             ;;
         downloads)
+            mkdir "$work/downloads"
             jq -er '.downloads[]' "$root/pack/pack.json" |
-                xargs -n 1 -P 4 sh -c 'curl -fsSL --retry 3 -o "$(mktemp -p "$0")" "$1"' "$work"
-            keep "$work"/tmp.*
+                (cd "$work/downloads" && xargs curl -fsSL --retry 3 --parallel --remote-name-all)
+            keep "$work"/downloads/*
             ;;
         *)
             echo "unknown input: $what" >&2

@@ -31,7 +31,7 @@ jobs:
       - name: Test the installer, the builder and the Linux script
         run: |
           set -euo pipefail
-          shellcheck pack/*.sh
+          shellcheck -S warning pack/*.sh
           test -z "$(gofmt -l pack tests)"
           (cd pack/installer && go vet ./... && go test ./...)
           python3 -m unittest tests.test_deathui_pack

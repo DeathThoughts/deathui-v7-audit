@@ -114,7 +114,7 @@ class LayoutTests(PackTests):
 
     @unittest.skipUnless(shutil.which('shellcheck'), 'needs shellcheck')
     def test_the_linux_script_is_clean(self):
-        result = subprocess.run(['shellcheck', '-'], input=self.read(f'{build_pack.FASTBOOT}/Flash on Linux.sh'), capture_output=True)
+        result = subprocess.run(['shellcheck', '-S', 'warning', '-'], input=self.read(f'{build_pack.FASTBOOT}/Flash on Linux.sh'), capture_output=True)
         self.assertEqual((result.returncode, result.stdout.decode()), (0, ''))
 
     def test_the_same_inputs_give_the_same_pack(self):

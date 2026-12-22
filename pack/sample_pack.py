@@ -38,7 +38,7 @@ def sample(pack, lock, inputs, stock, hole=0):
     def add(name, size, hole=0):
         path = inputs / 'new'
         entry = make_up(path, name, size, hole)
-        path.rename(inputs / entry['sha256'])
+        path.replace(inputs / entry['sha256'])
         return entry
 
     lock['system'] |= add('system', 9 * MIB + 4096, hole)
