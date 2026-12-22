@@ -1,0 +1,70 @@
+{
+  "_about": "Single source of truth for the Afterlife page: every toggle, which image file carries it, the lightest restart it needs, and whether its switch is already written. The page, the translation test, the boot guard and the docs all read this. Restart levels marked \"provisional\": true are a best guess from reading the code and must be confirmed on a phone (owner's rule: a restart level is not 'working' until tried). All switches default off; with everything off the build behaves like Beta 1.",
+  "property_prefix": "persist.sys.afterlife.",
+  "image": "Experimental 1",
+  "restart_levels": {
+    "none": "takes effect at once",
+    "app": "close the affected app (force-stop)",
+    "home": "restart the home screen (launcher force-stop)",
+    "systemui": "restart System UI (it is persistent, so it comes back)",
+    "systemui_home": "restart System UI and the home screen",
+    "phone": "restart the phone"
+  },
+  "where_values": {
+    "framework.jar": "hook in framework.jar",
+    "services.jar": "hook in services.jar",
+    "knoxsdk.jar": "hook in knoxsdk.jar",
+    "SecSettings.apk": "change inside the Settings app",
+    "MultiSoundSetting.apk": "change inside the separate-app-sound app",
+    "DAAgent.apk": "change inside the Dual Messenger agent",
+    "system_server": "handled in system_server",
+    "settings": "the page just writes an Android setting; no code change",
+    "init": "an init .rc trigger plus a shipped media file",
+    "page": "a page control (button or app picker), no persistent switch"
+  },
+  "categories": [
+    { "id": "apps",       "title_key": "afterlife_cat_apps" },
+    { "id": "privacy",    "title_key": "afterlife_cat_privacy" },
+    { "id": "calls",      "title_key": "afterlife_cat_calls" },
+    { "id": "display",    "title_key": "afterlife_cat_display" },
+    { "id": "games",      "title_key": "afterlife_cat_games" },
+    { "id": "integrity",  "title_key": "afterlife_cat_integrity" }
+  ],
+  "toggles": [
+    { "key": "downgrade",  "category": "apps",    "card": "install", "type": "switch", "where": "services.jar",        "restart": "none",          "implemented": true,  "dev": "Install an older version over an app, keeping its data (not APEX modules)." },
+    { "key": "oldapps",    "category": "apps",    "card": "install", "type": "switch", "where": "services.jar",        "restart": "none",          "implemented": true,  "dev": "Install an app built for an older Android (lift MIN_INSTALLABLE_TARGET_SDK)." },
+    { "key": "asks",       "category": "apps",    "card": "install", "type": "switch", "where": "services.jar",        "restart": "none",          "implemented": true,  "dev": "Turn off Samsung's ASKS unknown-source list." },
+    { "key": "dual",       "category": "apps",    "card": "accounts","type": "switch", "where": "DAAgent.apk",         "restart": "none",          "implemented": false, "provisional": true, "dev": "Dual Messenger for every app (widen the Dual Messenger whitelist)." },
+    { "key": "users",      "category": "apps",    "card": "accounts","type": "switch", "where": "framework.jar",       "restart": "phone",         "implemented": true,  "dev": "Allow several users (MultiUserSupportsHelper reads the characteristic once at boot)." },
+
+    { "key": "screenshots","category": "privacy", "card": "prints",  "type": "switch", "where": "services.jar",        "restart": "none",          "implemented": true,  "dev": "Screenshot in a protected (FLAG_SECURE) window; page also writes disable_secure_windows." },
+    { "key": "quietshots", "category": "privacy", "card": "prints",  "type": "switch", "where": "services.jar",        "restart": "none",          "implemented": true,  "dev": "Don't let an app learn a screenshot or screen recording happened." },
+    { "key": "hideapps",   "category": "privacy", "card": "hide",    "type": "picker", "where": "services.jar",        "restart": "none",          "implemented": false, "dev": "Hide chosen installed apps from other apps' package queries (needs an app picker)." },
+    { "key": "hideids",    "category": "privacy", "card": "hide",    "type": "switch", "where": "SecSettings.apk",     "restart": "none",          "implemented": false, "dev": "Show IMEI and serial as asterisks in Settings (SecDeviceInfoUtils)." },
+
+    { "key": "callrec",    "category": "calls",   "card": "calls",   "type": "switch", "where": "framework.jar",       "restart": "app",           "implemented": true,  "provisional": true, "dev": "Call-recording button (SemCscFeature)." },
+    { "key": "callerid",   "category": "calls",   "card": "calls",   "type": "switch", "where": "framework.jar",       "restart": "app",           "implemented": true,  "provisional": true, "dev": "Unknown-caller ID (SemCscFeature)." },
+    { "key": "appsound",   "category": "calls",   "card": "sound",   "type": "switch", "where": "MultiSoundSetting.apk","restart": "none",         "implemented": false, "dev": "Raise the separate-app-sound limit above 5." },
+    { "key": "bootsound",  "category": "calls",   "card": "sound",   "type": "switch", "where": "init",               "restart": "none",          "implemented": false, "dev": "Play a sound at boot (start the existing powersnd service, ship PowerOn.ogg)." },
+
+    { "key": "hz120",      "category": "display", "card": "screen",  "type": "switch", "where": "settings",           "restart": "none",          "implemented": false, "dev": "Hold 120 Hz (write min_refresh_rate)." },
+    { "key": "outdoor",    "category": "display", "card": "screen",  "type": "switch", "where": "SecSettings.apk",     "restart": "none",          "implemented": false, "dev": "Outdoor brightness mode (SecOutDoorModePreferenceController + display_outdoor_mode)." },
+    { "key": "glass",      "category": "display", "card": "look",    "type": "switch", "where": "SecSettings.apk",     "restart": "app",           "implemented": false, "provisional": true, "dev": "Translucent Settings." },
+    { "key": "noblur",     "category": "display", "card": "look",    "type": "switch", "where": "framework.jar",       "restart": "systemui_home", "implemented": true,  "provisional": true, "dev": "Turn off the live blur (part of it only changes on a phone restart)." },
+    { "key": "launcher",   "category": "display", "card": "look",    "type": "switch", "where": "framework.jar",       "restart": "home",          "implemented": true,  "provisional": true, "dev": "Lighter launcher animation (SemFloatingFeature)." },
+    { "key": "fonts",      "category": "display", "card": "look",    "type": "switch", "where": "SecSettings.apk",     "restart": "app",           "implemented": false, "provisional": true, "dev": "Allow third-party fonts." },
+
+    { "key": "games",      "category": "games",   "card": "games",   "type": "switch", "where": "framework.jar",       "restart": "app",           "implemented": false, "provisional": true, "dev": "Report a high-FPS-capable model to games (per-process Build spoof)." },
+    { "key": "battery",    "category": "games",   "card": "battery", "type": "switch", "where": "SecSettings.apk",     "restart": "app",           "implemented": false, "dev": "Show battery health and cycle count." },
+    { "key": "netspeed",   "category": "games",   "card": "net",     "type": "switch", "where": "settings",           "restart": "none",          "implemented": false, "dev": "Show the live network speed in the status bar (write network_speed)." },
+
+    { "key": "pif",        "category": "integrity","card": "pi",     "type": "switch", "where": "framework.jar",       "restart": "app",           "implemented": false, "provisional": true, "dev": "Play Integrity Fix: per-process fingerprint from the shipped pif.json." },
+    { "key": "pifupdate",  "category": "integrity","card": "pi",     "type": "action", "where": "page",               "restart": "none",          "implemented": false, "dev": "Refresh the fingerprint from the resources branch (falls back to the shipped copy offline)." },
+    { "key": "keybox",     "category": "integrity","card": "pi",     "type": "action", "where": "system_server",       "restart": "app",           "implemented": false, "provisional": true, "dev": "Use a keybox the user imports (readable only by system apps; none shipped)." },
+    { "key": "pifapps",    "category": "integrity","card": "pi",     "type": "picker", "where": "page",               "restart": "app",           "implemented": false, "dev": "Choose which apps the fingerprint applies to." },
+    { "key": "pifauto",    "category": "integrity","card": "pi",     "type": "switch", "where": "page",               "restart": "none",          "implemented": false, "provisional": true, "dev": "Turn the fix off by itself when a root integrity module is present." },
+    { "key": "knox",       "category": "integrity","card": "knox",   "type": "switch", "where": "services.jar",        "restart": "phone",         "implemented": true,  "provisional": true, "dev": "Pass the Knox device-integrity checks (service level; property spoofs come later)." },
+    { "key": "hidedev",    "category": "integrity","card": "knox",   "type": "switch", "where": "SecSettings.apk",     "restart": "none",          "implemented": false, "dev": "Hide developer options from chosen apps." }
+  ],
+  "restart_menu": ["systemui", "home", "phone", "recovery", "download", "fastboot"]
+}
