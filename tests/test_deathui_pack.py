@@ -2,6 +2,7 @@
 
 On Windows the flash script tests run the .bat, elsewhere the .sh.
 """
+import ctypes
 import hashlib
 import io
 import json
@@ -20,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'pack'))
 import build_pack
+import patch_system
 import sample_pack
 
 WINDOWS = sys.platform == 'win32'
@@ -123,7 +125,7 @@ class LayoutTests(PackTests):
         self.assertEqual(again.read_bytes(), self.path.read_bytes())
 
     def test_a_wrong_input_stops_the_build(self):
-        system = self.lock['system']['sha256']
+        system = self.pack['corrected_system']['sha256']
         vbmeta = self.pack['odin']['Odin Flashable Files/TWRP with Disabled VBMeta.tar']['vbmeta.img']
         for sha256 in (system, vbmeta, *self.pack['files'].values()):
             with self.subTest(sha256), tempfile.TemporaryDirectory() as directory:
@@ -155,12 +157,13 @@ class RealPackTests(unittest.TestCase):
             self.assertTrue(url.startswith('https://'), url)
             self.assertNotIn('Permissive', url)
 
-    def test_the_images_are_the_frozen_ones(self):
+    def test_the_vendors_are_the_frozen_ones_and_the_system_is_corrected(self):
         manifest = build_pack.install_manifest(REAL, LOCK)
-        self.assertEqual([image['sha256'] for image in manifest['images']], [
-            'eb898202efde34e749914689ea614fa3f51d7c93277b353552c1385a220d618e',
-            'e6b45278817f8ed541c729a6860ec87299da75237217bab0b16b2fe4f1708376',
-            'a77ef04ce0f0b490098b1e951a7f2ef2b8226df5db8f6ca95298dba7a9006081'])
+        self.assertEqual([(image['partition'], image['sha256']) for image in manifest['images']], [
+            ('vendor', 'eb898202efde34e749914689ea614fa3f51d7c93277b353552c1385a220d618e'),
+            ('vendor', 'e6b45278817f8ed541c729a6860ec87299da75237217bab0b16b2fe4f1708376'),
+            ('system', '1ddf719816dce1c1d474a12c19886773d74c51bcb8a4b5788b1c4c5d7fb81db2')])
+        self.assertEqual(manifest['images'][2]['size'], LOCK['system']['bytes'])
 
     def test_the_readme_names_files_of_the_pack(self):
         paths = [*REAL['images']['vendor'].values(), REAL['images']['system'], *REAL['odin'], *REAL['files'], 'SHA256SUMS.txt',
@@ -181,6 +184,77 @@ class RealPackTests(unittest.TestCase):
             project = {'mirrorbits.lineageos.org': 'wiki.lineageos.org', 'raw.githubusercontent.com': 'PerformanC/ReZygisk'}
             host, *path = url.removeprefix('https://').split('/')
             self.assertIn(project.get(host, '/'.join(path[:2])), text)
+
+
+def has_lz4():
+    try:
+        return bool(ctypes.CDLL('liblz4.so.1'))
+    except OSError:
+        return False
+
+
+@unittest.skipUnless(has_lz4(), 'needs liblz4')
+class SystemPatchTests(unittest.TestCase):
+    """Two files of the made-up image look like the real ones where the patch looks at them."""
+
+    def setUp(self):
+        self.lz4 = ctypes.CDLL('liblz4.so.1')
+        properties = b''.join(b'ro.made.up.%d=%d\n' % (n, n * 7919) for n in range(200))
+        self.build_prop = (properties + b'# The following backported fixes' + b' are explained here at some length' * 10 +
+                           b'\nro.build.backported_fixes.alias_bitset.long_list=\n' + properties)
+        # More than one block, also when it is compressed.
+        code = bytearray(sample_pack.random.Random('code').randbytes(5000) + bytes(5000))
+        code[0x6d0:0x6d8] = bytes.fromhex('b701000001000000')
+        self.files = (self.build_prop, bytes(code))
+        self.image = io.BytesIO(sample_pack.random.Random('image').randbytes(10 * 4096))
+        self.changes = []
+        for real, data, offset, room in zip(patch_system.CHANGES, self.files, (4096, 5 * 4096), (4096, 8192)):
+            self.image.seek(offset)
+            self.image.write(patch_system.pack(self.lz4, data, room))
+            self.changes.append(real._replace(offset=offset, room=room, size=len(data), before=hashlib.sha256(data).hexdigest(),
+                                              after=hashlib.sha256(real.edit(data)).hexdigest()))
+
+    def read(self, change):
+        self.image.seek(change.offset)
+        return patch_system.unpack(self.lz4, self.image.read(change.room), change.size)
+
+    def refuses(self, reason):
+        before = self.image.getvalue()
+        with self.assertRaisesRegex(ValueError, reason):
+            patch_system.patch(self.image, self.changes)
+        self.assertEqual(self.image.getvalue(), before)
+
+    def test_changes_the_two_files_and_nothing_else(self):
+        before = self.image.getvalue()
+        patch_system.patch(self.image, self.changes)
+        after = self.image.getvalue()
+        self.assertEqual(len(after), len(before))
+        changed = {n for n in range(len(before) // 4096) if before[n * 4096:][:4096] != after[n * 4096:][:4096]}
+        self.assertLessEqual(changed, {1, 5, 6})
+        properties, code = map(self.read, self.changes)
+        self.assertEqual(len(properties), len(self.build_prop))
+        old, new = ({line for line in text.decode().splitlines() if not line.startswith('#')} for text in (self.build_prop, properties))
+        self.assertEqual((old - new, new - old), (set(), {'ro.slmk.swap_free_low_percentage=15', 'ro.slmk.override.ro.product.first_api_level=36'}))
+        self.assertEqual([(n, a, b) for n, (a, b) in enumerate(zip(self.files[1], code)) if a != b], [(0x6d4, 1, 0)])
+
+    def test_refuses_another_file_without_a_write(self):
+        # The first file is right, so a write that came too early would show.
+        self.changes[1] = self.changes[1]._replace(before='0' * 64)
+        self.refuses('tosMarker.bpf is not the one of the frozen image')
+
+    def test_refuses_a_second_run(self):
+        patch_system.patch(self.image, self.changes)
+        self.refuses('build.prop is not the one of the frozen image')
+
+    def test_refuses_what_does_not_fit(self):
+        self.changes[1] = self.changes[1]._replace(edit=lambda old: sample_pack.random.Random('new').randbytes(len(old)))
+        self.refuses('do not fit')
+
+    def test_the_real_places(self):
+        self.assertEqual([(c.name, c.offset % 4096, c.room % 4096) for c in patch_system.CHANGES],
+                         [('/system/build.prop', 0, 0), ('/system/etc/bpf/tosMarker.bpf', 0, 0)])
+        for change in patch_system.CHANGES:
+            self.assertLess(change.offset + change.room, LOCK['system']['bytes'])
 
 
 @unittest.skipUnless(shutil.which('go'), 'needs Go for the stand-in for fastboot')
@@ -223,7 +297,7 @@ class FlashScriptTests(PackTests):
                     variables |= {'current-slot': slot, f'partition-size:product_{slot}': variables.pop('partition-size:product_a')}
                     code, output, flashed = self.flash(variables)
                     self.assertEqual(code, 0, output)
-                    self.assertEqual(flashed, [f'vendor {profile["vendor"]["sha256"]}', f'system {self.lock["system"]["sha256"]}'])
+                    self.assertEqual(flashed, [f'vendor {profile["vendor"]["sha256"]}', f'system {self.pack["corrected_system"]["sha256"]}'])
                     self.assertIn(f'Phone: {model}, {profile["firmware"]}', output)
                     self.assertIn('DeathUI is installed.', output)
 

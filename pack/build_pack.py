@@ -2,8 +2,9 @@
 """Build the DeathUI pack: one zip that a recovery installs, with the folders of the DeathUI 8 pack for everyone
 who extracts it on a PC and uses fastboot or Odin.
 
-pack.json names the files and pins their contents. The ROM images and the stock partitions keep the pins of the
-frozen lock, references/eb-beta1.json. Every input is a file named after its own SHA-256.
+pack.json names the files and pins their contents. The vendor images and the stock partitions keep the pins of the
+frozen lock, references/eb-beta1.json. The system image is the frozen one after patch_system.py, so pack.json pins it.
+Every input is a file named after its own SHA-256.
 """
 import argparse
 import hashlib
@@ -39,7 +40,7 @@ def install_manifest(pack, lock):
     images = [{'partition': 'vendor', 'models': [model], 'file': f'{pack["folder"]}/{file}', **pin(profiles[model]['vendor'])}
               for model, file in pack['images']['vendor'].items()]
     images.append({'partition': 'system', 'models': list(profiles),
-                   'file': f'{pack["folder"]}/{pack["images"]["system"]}', **pin(lock['system'])})
+                   'file': f'{pack["folder"]}/{pack["images"]["system"]}', **pin(pack['corrected_system'])})
     return {
         'name': pack['name'],
         'models': {model: {'firmware': p['firmware'], 'stock': {part: pin(p['stock'][part]) for part in STOCK}}
@@ -49,7 +50,7 @@ def install_manifest(pack, lock):
 
 
 def flash_script(name, pack, lock):
-    """One of the flash scripts, with the pins of the lock."""
+    """One of the flash scripts, with the pins of the images."""
     windows = name.endswith('.bat')
     line = ('if "%firmware%"=="{firmware}" set "model={model}" & set "vendor={vendor}" & set "vendorsum={sum}"'
             ' & set "stockproduct={product:#x}"' if windows else
@@ -65,7 +66,7 @@ def flash_script(name, pack, lock):
     for mark, value in {'@NAME@': pack['name'], '@MODELS@': '\n'.join(models),
                         '@FIRMWARE@': ' or '.join(profile['firmware'] for profile in lock['profiles'].values()),
                         '@SYSTEM@': pack['images']['system'].removeprefix(FASTBOOT + '/'),
-                        '@SYSTEM_SHA256@': lock['system']['sha256']}.items():
+                        '@SYSTEM_SHA256@': pack['corrected_system']['sha256']}.items():
         text = text.replace(mark, value)
     return text
 
@@ -102,7 +103,7 @@ def build(pack, lock, inputs, installer, output):
     texts = {name: (HERE / 'texts' / name).read_text() for name in ('ReadME.txt', 'Changelog.txt', 'Credits and Sources.txt')}
     texts |= {f'{FASTBOOT}/{name}': flash_script(name, pack, lock) for name in ('Flash on Windows.bat', 'Flash on Linux.sh')}
     texts |= {name: text + '\n' for name, text in pack['notes'].items()}
-    pinned = {pack['images']['system']: lock['system']['sha256'],
+    pinned = {pack['images']['system']: pack['corrected_system']['sha256'],
               **{file: lock['profiles'][model]['vendor']['sha256'] for model, file in vendors.items()}, **pack['files']}
     names = [*texts, *pinned, *pack['odin'], 'SHA256SUMS.txt']
     check_names([folder, pack['file'], pack['thanks'], *names])

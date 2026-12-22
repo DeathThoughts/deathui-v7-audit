@@ -1,7 +1,7 @@
 DeathUI 9: Revived - Beta 1
 One UI 9 and Android 17 for the Galaxy A55 5G, SM-A556B and SM-A556E.
 
-This is a test build. Its zip installer and its two recoveries have not been tried on a phone yet.
+This is a test build. Its zip installer, its two recoveries and the newest fixes in its system image have not been tried on a phone yet.
 
 
 BEFORE YOU START

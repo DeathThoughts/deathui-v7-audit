@@ -58,6 +58,8 @@ su -c 's=$(getprop ro.boot.slot_suffix); for p in system vendor; do blockdev --g
 su -c 's=$(getprop ro.boot.slot_suffix); for p in product odm vendor_dlkm system_dlkm; do blockdev --getsize64 /dev/block/mapper/$p$s; sha256sum /dev/block/mapper/$p$s; done; getprop ro.build.version.sdk; getprop ro.build.version.incremental'
 ```
 
+A phone installed from the Beta 1 [pack](DEATHUI9-PACK.md) has the [corrected system](GAME-DATA-AND-MEMORY.md#how-the-fixes-fit-in-the-image) instead: the same 6,429,159,424 bytes with the SHA-256 `1ddf719816dce1c1d474a12c19886773d74c51bcb8a4b5788b1c4c5d7fb81db2`. The older check tools compare with the frozen reference and report it as a different image.
+
 ## Previous kernel panic
 
 **17 December 2026 · SM-A556B.** The returned BootCheck JSON reported OrangeFox on BYI1. Each of five reported byte counts and SHA-256 values was checked against the [frozen manifest](../references/eb-beta1.json). The manifest revision alone cannot identify installed files. These results describe the mappings at collection time.

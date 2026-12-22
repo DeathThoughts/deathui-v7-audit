@@ -4,6 +4,10 @@
   "date": "2026-12-22",
   "folder": "DeathUI 9 Revived [Beta 1]",
   "thanks": "Thank you for using DeathUI.txt",
+  "corrected_system": {
+    "bytes": 6429159424,
+    "sha256": "1ddf719816dce1c1d474a12c19886773d74c51bcb8a4b5788b1c4c5d7fb81db2"
+  },
   "images": {
     "system": "Fastboot Flashable Files/DeathUI 9 Revived.img",
     "vendor": {

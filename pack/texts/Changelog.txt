@@ -3,6 +3,8 @@ The SM-A556B is supported now. Both models share one system image.
 Night mode works on both models.
 The camera has a 4K60 option.
 Video recording in WhatsApp and Telegram has a new fix. Please test it.
+Online games on mobile data have a new fix. Please test it.
+Background apps and the keyboard should stay open longer. Please test it.
 OrangeFox and TWRP are one file for both models now, and keep the Wi-Fi working with the Thanatos kernel.
 Fastboot mode in both recoveries can flash the vendor image.
 The whole ROM can be installed from the recovery with one zip.

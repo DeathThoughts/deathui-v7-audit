@@ -11,11 +11,11 @@
 | B · SM-A556B | Boot, Wi-Fi, calls, mobile data, Bluetooth audio, recorded video and Night PASS on the second tester's phone (reported), boot FAIL on the first's, HOLD | The frozen pair was read back on both phones. The [working one](RUNTIME-TEST-MATRIX.md#a556b-working-installation) had the full BYI1 firmware restored first: its other four logical partitions equal stock BYI1, and SDK 37 is in effect. Next there: the [device checks](RUNTIME-TEST-MATRIX.md#per-model-observations). On the failed phone an Android 16 identity replaces SDK 37 at init, most probably from its product, which is not yet confirmed ([analysis](A556B-BOOT-ROOT-CAUSE.md)). The [exact-image replay](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/50590403748) keeps SDK 37 with the stock BYI1 product. Next there: the read-only check, then the [product-only test](A556B-PRODUCT-ONLY-TEST.md), prepared and awaiting maintainer approval. It stops on any chain but the failed boot's. |
 | C · publication | HOLD | Maintainer approval, confirmed redistribution rights, trusted recovery, immutable downloads and independently verified checksums. A5560 remains unsupported. |
 
-The review changes diagnostics, validation, tests, build safeguards and documentation. It leaves the frozen binaries, main, boot chain, firmware, security settings and live OTA untouched. No ROM has been rebuilt from this branch.
+The review changes diagnostics, validation, tests, build safeguards and documentation. It leaves the frozen binaries, main, boot chain, firmware, security settings and live OTA untouched. No ROM has been rebuilt from this branch. The [pack](DEATHUI9-PACK.md) of 22 December has a copy of the frozen system with three blocks changed.
 
 ## Known faults of the frozen system
 
-A report of 22 December 2026 led to two faults in the common system: online games fail on mobile data, and apps are closed while there is still room in swap. Both come from the donor and apply to E and B. The [record](GAME-DATA-AND-MEMORY.md) has the causes, the checks and a fix that changes 12 KiB of the image. Nothing was changed. Whether Beta 1 gets a new system image is the maintainer's decision.
+A report of 22 December 2026 led to two faults in the common system: online games fail on mobile data, and apps are closed while there is still room in swap. Both come from the donor and apply to E and B. The [record](GAME-DATA-AND-MEMORY.md) has the causes, the checks and a fix that changes 12 KiB of the image. The maintainer approved it for Beta 1 the same day, and the [pack](DEATHUI9-PACK.md) carries the corrected system. No phone has run it yet. The frozen reference stays as it is.
 
 ## A556B boot report
 

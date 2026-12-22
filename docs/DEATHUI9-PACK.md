@@ -2,11 +2,11 @@
 
 One zip for the SM-A556B and the SM-A556E, with the folders of the DeathUI 8 pack. A recovery can install it as it is, and on a PC it extracts to images for fastboot, files for Odin, kernels, the root app and modules. The [workflow](../.github/workflows/deathui9-pack.yml) builds it from [`pack/pack.json`](../pack/pack.json), which names every file and pins it by SHA-256.
 
-The system and both vendor images are the frozen ones of [`references/eb-beta1.json`](../references/eb-beta1.json), byte for byte. Nothing in the pack rebuilds or changes them.
+Both vendor images are the frozen ones of [`references/eb-beta1.json`](../references/eb-beta1.json), byte for byte. The system image is the frozen one with two files corrected: [`pack/patch_system.py`](../pack/patch_system.py) changes three blocks of 4 KiB, and the result has to match the pin in `pack.json`.
 
 **The installer and the recoveries in the pack have not been tried on a phone.** The results at the end say what was tested instead.
 
-**The system image has two known faults,** on both models: online games fail on mobile data, and apps are closed while there is still room in swap. The fixes are ready and need a new system image: [game data and memory limits](GAME-DATA-AND-MEMORY.md).
+**No phone has run the corrected system image yet.** It fixes online games on mobile data, and a swap limit that closed apps too early. [Game data and memory limits](GAME-DATA-AND-MEMORY.md) says what was wrong and what was tested.
 
 ## Contents
 

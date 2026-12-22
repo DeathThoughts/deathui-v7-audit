@@ -1,13 +1,13 @@
 # Game data and memory limits in the frozen system
 
-The frozen system `a77ef04c…9006081` carries two faults that come from the donor. It is shared, so both models have them, and so does the [pack](DEATHUI9-PACK.md).
+The frozen system `a77ef04c…9006081` carries two faults that come from the donor. It is shared, so both models have them. The [pack](DEATHUI9-PACK.md) of Beta 1 has a corrected image.
 
 | Fault | What the user sees | Fix | State |
 | --- | --- | --- | --- |
 | Games on mobile data | An online game cannot log in or stays on its loading screen. Wi-Fi works. | One byte in `/system/etc/bpf/tosMarker.bpf` | Checked in the phone's kernel, in an emulator |
 | Swap limit too high | Lag, and background apps and the keyboard are closed while there is still room | Two lines in `/system/build.prop` | Checked by running the system's own `lmkd` code |
 
-**No image was changed, and neither fix has been on a phone.** A new system image needs the maintainer's decision.
+**Neither fix has been on a phone.** The maintainer approved the corrected image on 22 December 2026. [`pack/patch_system.py`](../pack/patch_system.py) makes it from the frozen one, which stays the reference.
 
 The faults came to light in a report with captures that the maintainer received on 22 December 2026. It describes an SM-A556E on A556EXXSABYI4 with Thanatos 6.1.177 and the system images 1.0.10 and 1.0.11, which come from another line of builds than the frozen one. Its logs show personal app use and stay private. Everything below was checked again on the frozen image, unless it says "reported".
 
@@ -74,13 +74,12 @@ Both files are stored compressed, in blocks of their own. Their new contents hav
 
 The two lines replace a comment in `build.prop`, and a line of `#` keeps its length.
 
-This was tried on a copy of the frozen image, which was deleted afterwards. The copy mounts, both files read back correctly, and all 7,537 entries keep their owner, mode, size, time and SELinux label. With liblz4 1.9.4 the copy has the SHA-256 `1ddf719816dce1c1d474a12c19886773d74c51bcb8a4b5788b1c4c5d7fb81db2`. Undoing the change means flashing the frozen system again.
+The corrected image has 6,429,159,424 bytes, like the frozen one, and the SHA-256 `1ddf719816dce1c1d474a12c19886773d74c51bcb8a4b5788b1c4c5d7fb81db2`. It mounts, both files read back correctly, and all 7,537 entries keep their owner, mode, size, time and SELinux label. The hash holds for liblz4 1.9.4, the version of Ubuntu 24.04. Undoing the change means flashing the frozen system again.
 
 ## Still open
 
-- The maintainer's decision on a new system image. With one, the pack gets new hashes and has to be tested again on both models.
-- Both faults on an SM-A556B. Nobody has tried a game on mobile data there.
-- On a phone with the fixes: an online game on mobile data, and the limit that `lmkd` prints with a kill. It should be near 1,258,000 kB with 8 GB of swap.
+- The corrected image on both models: it starts, Wi-Fi, calls and the camera work as before, and an online game connects on mobile data.
+- The limit that `lmkd` prints with a kill. It should be near 1,258,000 kB with 8 GB of swap.
 
   ```sh
   su -c 'logcat -d -s lmkd | grep -m3 "swap is low"'

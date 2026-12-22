@@ -41,7 +41,7 @@ def sample(pack, lock, inputs, stock, hole=0):
         path.replace(inputs / entry['sha256'])
         return entry
 
-    lock['system'] |= add('system', 9 * MIB + 4096, hole)
+    pack['corrected_system'] = add('system', 9 * MIB + 4096, hole)
     for model, profile in lock['profiles'].items():
         profile['vendor'] |= add(f'vendor {model}', 2 * MIB + 4096 * len(model))
         (stock / model).mkdir(parents=True)

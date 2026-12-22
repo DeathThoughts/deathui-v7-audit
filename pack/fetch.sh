@@ -30,6 +30,7 @@ for what; do
             python3 "$root/tools/eb_release.py" --package "$work/artifact.zip"
             unzip -q "$work/artifact.zip" '*-OFFLINE.*' -d "$work/images"
             rm "$work/artifact.zip"
+            python3 "$root/pack/patch_system.py" "$work/images/system-OFFLINE.img"
             keep "$work"/images/*
             ;;
         recoveries)
