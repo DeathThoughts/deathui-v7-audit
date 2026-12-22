@@ -101,13 +101,15 @@ A push to `recovery/a55x-test` that touches the pack runs the tests with made-up
 
 ## Test results
 
-[Run 50992546979](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/50992546979) on 22 December 2026, commit 6d2b9e3. None of this was on a phone.
+[Run 51050454865](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/51050454865) on 22 December 2026, commit 872e4b6. None of this was on a phone.
 
 - **Install with made-up images,** the system larger than 4 GiB, in chroots of both recoveries on an arm64 machine. The recovery's own `unzip` took the installer out of the pack. The partitions were mapped as on the phone, read-only and in two pieces, with guard areas around them. Both models and both slots read back correctly, and neither the guard areas nor the vendor of the other slot changed. The installer also refused, without writing, another phone, another firmware, the product of the other model, partitions that are too small, an unfinished update and a vendor that a service keeps mounted.
-- **Install of the real pack,** downloaded as a user gets it, over the stock `product`, ODM and DLKMs of the SM-A556B. It took 148 seconds in OrangeFox and 137 in TWRP on that machine, and `system` and `vendor` read back with the hashes of the frozen images.
+- **Install of the real pack,** downloaded as a user gets it, over the stock `product`, ODM and DLKMs of the SM-A556B. It took 149 seconds in OrangeFox and 140 in TWRP on that machine, and `system` and `vendor` read back with the hashes of the images in the pack.
 - **Flash scripts** against a stand-in for `fastboot`: the `.bat` in `cmd` on Windows, the `.sh` in bash on Ubuntu.
 
-That run's pack is [`DeathUI-9-Revived-Beta-1.zip`](https://nightly.link/neguinmaisbrabo-design/deathui-v7-audits/actions/artifacts/17519349783.zip), 6,970,070,216 bytes, SHA-256 `c677447b9acd5396c323917aca4add77833861ff1c6c9e7294ef88163326e35a`. GitHub keeps it until 22 March 2027.
+That run's pack is [`DeathUI-9-Revived-Beta-1.zip`](https://nightly.link/neguinmaisbrabo-design/deathui-v7-audits/actions/artifacts/17545186511.zip), 6,970,073,558 bytes, SHA-256 `048694ea59281044897f9da9751d0caacb5a8f3fbc793294791c5e3613e503fb`. GitHub keeps it until 22 March 2027. It was downloaded from that link and read to the end: all files match its `SHA256SUMS.txt`, and its system image differs from the frozen one in the four blocks above and nowhere else.
+
+Packs of earlier runs have an older system image and must not be used any more.
 
 Still open:
 
