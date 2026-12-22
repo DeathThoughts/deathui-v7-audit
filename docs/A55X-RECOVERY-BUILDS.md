@@ -134,6 +134,22 @@ The CI footers are signed with a key made for each run, which no bootloader trus
 
 Check on the phone, for each model and kernel: the recovery starts and decrypts userdata, Android boots, and Wi-Fi works. With Thanatos, `su -c 'dmesg | grep -iE "a55x_module_init|scsc_release|disagrees"'` can show the bank in use and any module the kernel rejected.
 
+### The other slot
+
+TWRP and OrangeFox can change the active slot. In the logs of two SM-A556B phones the bootloader's own table marks slot B as not bootable, with no tries left, so the phone would not pick it by itself. A slot changed by hand, by another ROM or by an OTA starts with that slot's bootloader, and LineageOS warns that the inactive slot can be empty or hold a much older firmware, up to a hard brick.
+
+LineageOS's [`copy-partitions-20261011-signed.zip`](https://mirrorbits.lineageos.org/tools/copy-partitions-20261011-signed.zip) (SHA-256 `98634a47553f4424642e269fd0e47713358266cd23e5797b4b27b8325be91103`) copies the running slot's firmware to the other slot. Run it once per phone, after stock BYI1 or BYI4 has started.
+
+- By the partition list of an SM-A556B it copies 15 partitions: `bootloader`, `cp_debug`, `drm_plugin`, `fld`, `harx`, `keystorage`, `ldfw`, `optics`, `prism`, `radio`, `sld`, `tzar`, `tzsw`, `uh` and `up_param`. The SM-A556E's list was not read.
+- It leaves `boot`, `dtbo`, `init_boot`, `vbmeta`, `vbmeta_system`, `vendor_boot` and the logical partitions alone, so the other slot still has no working Android.
+- Run in emulation by the unified OrangeFox and TWRP on made-up partitions, it made the 15 pairs equal from either slot and changed nothing else. It has not been tried on a phone with these recoveries.
+
+The script checks neither the firmware nor the copy. This read-only command compares the slots, in the recovery's `adb shell` or in a root shell on Android, and prints `same` or `DIFFERENT` for each partition:
+
+```
+cd /dev/block/by-name; for a in *_a; do p=${a%_a}; case $p in boot|dtbo|init_boot|vbmeta|vbmeta_system|vendor_boot) continue;; esac; cmp -s $a ${p}_b && echo $p same || echo $p DIFFERENT; done
+```
+
 ## Compare existing images offline
 
 The workflow's `compare` job runs this comparison on every CI image that was built, the stock images of both models, OrangeFox R12.0_8, H-Death 2.5 and AERA alpha11, and writes `a55x-recovery-comparison` with `report.md`, `report.json`, the selector smoke results and the SHA-256 of every input. [`tools/a55x_find_image.py`](../tools/a55x_find_image.py) finds a reference image inside its release archive by its pinned size and SHA-256; a reference it cannot fetch is listed as unavailable. With `--release LABEL=PUBLISHED_LABEL`, the report also lists what each image lacks, adds and changes against the published image of its own project, and the default properties that differ.
