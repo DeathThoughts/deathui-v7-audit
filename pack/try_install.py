@@ -89,7 +89,7 @@ class Partitions:
         device = self.loop(image, '--read-only')
         self.map(name, f'0 {image.stat().st_size // 512} linear {device} 0', '--readonly')
 
-    def split(self, name, size, read_only=True, kind='linear'):
+    def split(self, name, size, locks=(), kind='linear'):
         """A partition in two pieces, as lpmake can place one, with guard areas around them."""
         first = size // 2 // 4096 * 4096
         path = self.work / f'{name}.img'
@@ -111,14 +111,14 @@ class Partitions:
         # An older system, which the recovery could have mounted.
         run('mkfs.ext4', '-q', '-F', '-E', 'nodiscard,lazy_itable_init=1,lazy_journal_init=1', '-O', '^has_journal', mapped)
         os.sync()
-        # The phone's super can mark it read-only. A recovery that maps it again without that can still have set
-        # the flag of the device, as Android's tools do when they mount something read-only.
-        if read_only:
+        # The phone's super can mark it read-only, and then its table is. Android's tools also set the device's own
+        # flag when they mount something read-only.
+        if 'table' in locks:
             run('dmsetup', 'reload', name, '--readonly', input=table)
             run('dmsetup', 'resume', name)
-        else:
+        if 'device' in locks:
             run('blockdev', '--setro', mapped)
-        assert run('blockdev', '--getro', mapped) == '1'
+        assert run('blockdev', '--getro', mapped) == str(int(bool(locks)))
 
     def guards_hold(self):
         for path, starts in self.guards.values():
@@ -204,6 +204,7 @@ class Trial:
     def __init__(self, args):
         self.args = args
         with zipfile.ZipFile(args.pack) as pack:
+            self.failed = []
             self.manifest = json.loads(pack.read('META-INF/com/deathui/install.json'))
             self.roots = {}
             for info in pack.infolist():
@@ -218,12 +219,22 @@ class Trial:
         return {i['partition']: i for i in self.manifest['images'] if model in i['models']}
 
     @contextmanager
-    def phone(self, recovery_name, model, slot, *, read_only=True, kind='linear', spare=1 << 20, stock=None, says=None):
+    def case(self, *title):
+        """One phone that must end as the case says. A failure is kept, and the other cases still run."""
+        print(', '.join(title), flush=True)
+        try:
+            yield
+        except (AssertionError, RuntimeError, subprocess.CalledProcessError) as error:
+            print(f'    FAILED: {error} {getattr(error, "stderr", None) or ""}', flush=True)
+            self.failed.append(', '.join(title))
+
+    @contextmanager
+    def phone(self, recovery_name, model, slot, *, locks=('table', 'device'), kind='linear', spare=1 << 20, stock=None, says=None):
         """A phone with old images in both slots. Only the slot in use has the stock partitions."""
         partitions = Partitions(self.args.work)
         try:
             for name, image in self.images(model).items():
-                partitions.split(name + slot, image['size'] + spare, read_only, kind if name == 'vendor' else 'linear')
+                partitions.split(name + slot, image['size'] + spare, locks, kind if name == 'vendor' else 'linear')
             other = '_b' if slot == '_a' else '_a'
             partitions.split('vendor' + other, 8 << 20)
             for part in self.manifest['models'][model]['stock']:
@@ -235,8 +246,8 @@ class Trial:
             partitions.close()
 
     def installs(self, title, recovery_name, model, slot, prepare=None, **options):
-        print(f'{title}: {recovery_name}, {model}, slot {slot}', flush=True)
-        with self.phone(recovery_name, model, slot, **options) as (partitions, mount, other):
+        with (self.case(title, recovery_name, model, f'slot {slot}'),
+              self.phone(recovery_name, model, slot, **options) as (partitions, mount, other)):
             before = sha256(f'/dev/mapper/vendor{other}')
             if prepare:
                 prepare(self.roots[recovery_name], mount, slot)
@@ -250,8 +261,8 @@ class Trial:
             assert partitions.guards_hold(), 'the installer wrote outside the partitions'
 
     def refuses(self, title, reason, recovery_name, model, slot, around=None, **options):
-        print(f'{title}: {recovery_name}, {model}, slot {slot}', flush=True)
-        with self.phone(recovery_name, model, slot, **options) as (partitions, mount, other):
+        with (self.case(title, recovery_name, model, f'slot {slot}'),
+              self.phone(recovery_name, model, slot, **options) as (partitions, mount, other)):
             # The images can be large, and a write would begin at the start.
             held = lambda: [sha256(f'/dev/mapper/{name}', 64 << 20) for name in partitions.guards]
             before = held()
@@ -292,19 +303,24 @@ def main():
     models = [model for model in trial.manifest['models'] if (args.stock / model).is_dir()]
     assert models and sorted(trial.roots) == ['OrangeFox', 'TWRP']
 
-    for number, name in enumerate(trial.roots):
+    for name, locks in zip(sorted(trial.roots), (('table', 'device'), ('device',))):
         for model in models:
-            trial.installs('installs', name, model, '_a' if model == models[0] else '_b', read_only=number == 0)
-    if args.only_install:
-        return
+            trial.installs('installs', name, model, '_a' if model == models[0] else '_b', locks=locks)
+    if not args.only_install:
+        details(trial, args.stock)
+    if trial.failed:
+        sys.exit('\n'.join(['failed:', *trial.failed]))
+
+
+def details(trial, stock):
     b, e = 'SM-A556B', 'SM-A556E'
-    trial.installs('installs when each image just fits', 'TWRP', b, '_a', spare=0)
+    trial.installs('installs when each image just fits', 'TWRP', b, '_a', spare=0, locks=())
     trial.installs('installs with the old vendor mounted', 'OrangeFox', e, '_a', prepare=mounted_in_sight)
     trial.refuses('refuses while a service uses the vendor', 'this recovery is using vendor_b, install from the OrangeFox or TWRP of the pack',
                   'TWRP', b, '_b', around=mounted_out_of_sight)
     trial.refuses('refuses an unfinished update', 'Android has not finished an update of vendor_a', 'OrangeFox', b, '_a', kind='striped')
     trial.refuses('refuses the product of the other model', 'product is not the one of A556BXXSABYI1', 'OrangeFox', b, '_a',
-                  stock={'product': args.stock / e / 'product.img'})
+                  stock={'product': stock / e / 'product.img'})
     trial.refuses('refuses another firmware', 'the SM-A556E needs the firmware A556EXXSABYI4 and this one has A556EXXUCBZA1', 'TWRP', e, '_a',
                   says={'firmware': 'A556EXXUCBZA1'})
     trial.refuses('refuses another phone', 'this phone is SM-A5560', 'TWRP', b, '_a', says={'model': 'SM-A5560'})

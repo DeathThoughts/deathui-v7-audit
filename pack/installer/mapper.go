@@ -12,7 +12,8 @@ import (
 // The part of the kernel's linux/dm-ioctl.h that makes a mapped partition writable. A recovery maps system and
 // vendor read-only when the phone's partition table says so, and blockdev --setrw does not undo that: only
 // loading the same table again without the read-only flag does. OrangeFox and TWRP for the A55 already do it
-// with dmctl when they start, so this is for a partition that they missed.
+// with dmctl when they start, so this is for a partition that they missed. The status of the mapper reports a
+// device as read-only for either reason, the table or the device's own flag.
 const (
 	dmSuspend     = 0xc138fd06
 	dmTableLoad   = 0xc138fd09
@@ -59,6 +60,10 @@ func makeWritable(name string) error {
 	}
 	// Without the suspend flag this resumes the device, with the table that was just loaded.
 	if err := ioctlMapper(control, dmSuspend, encodeTable(name, nil)); err != nil {
+		return fmt.Errorf("%s stays read-only (%w)", name, err)
+	}
+	// Android's tools also set a flag of the device itself when they mount it read-only, and that one stays.
+	if err := clearReadOnly(name); err != nil {
 		return fmt.Errorf("%s stays read-only (%w)", name, err)
 	}
 	if _, readOnly, err = mappedTable(control, name); err != nil {

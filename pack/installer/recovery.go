@@ -51,14 +51,7 @@ func (recovery) claim(name string) (partition, error) {
 		// H-Death and AERA keep the vendor mounted for the services that decrypt the data.
 		return nil, fmt.Errorf("this recovery is using %s, install from the OrangeFox or TWRP of the pack", name)
 	}
-	if err != nil {
-		return nil, err
-	}
-	if err := held.(device).allowWrites(); err != nil {
-		held.Close()
-		return nil, fmt.Errorf("%s stays read-only (%w)", name, err)
-	}
-	return held, nil
+	return held, err
 }
 
 // device is a block device.
@@ -87,24 +80,18 @@ func (d device) settle() error {
 	return ioctl(d.File, blkFlushBuffers, nil)
 }
 
-// allowWrites clears the device's own read-only flag, which Android's tools set when they mount it read-only.
-func (d device) allowWrites() error {
-	readOnly := int32(0)
-	if err := ioctl(d.File, blkSetReadOnly, unsafe.Pointer(&readOnly)); err != nil {
+func clearReadOnly(name string) error {
+	file, err := os.Open(mapped + name)
+	if err != nil {
 		return err
 	}
-	if err := ioctl(d.File, blkGetReadOnly, unsafe.Pointer(&readOnly)); err != nil {
-		return err
-	}
-	if readOnly != 0 {
-		return syscall.EROFS
-	}
-	return nil
+	defer file.Close()
+	off := int32(0)
+	return ioctl(file, blkSetReadOnly, unsafe.Pointer(&off))
 }
 
 const (
 	blkSetReadOnly  = 0x125d
-	blkGetReadOnly  = 0x125e
 	blkFlushBuffers = 0x1261
 )
 
