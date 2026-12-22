@@ -1,0 +1,293 @@
+"""Offline tests of the pack builder and the flash scripts, with made-up images and a stand-in for fastboot.
+
+On Windows the flash script tests run the .bat, elsewhere the .sh.
+"""
+import hashlib
+import io
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tarfile
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'pack'))
+import build_pack
+import sample_pack
+
+WINDOWS = sys.platform == 'win32'
+REAL = json.loads((ROOT / 'pack/pack.json').read_text())
+LOCK = build_pack.eb_release.load()
+FASTBOOT = f'{REAL["folder"]}/{build_pack.FASTBOOT}'
+
+
+class PackTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        directory = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(directory.cleanup)
+        cls.directory = Path(directory.name)
+        cls.inputs = cls.directory / 'inputs'
+        cls.installer = cls.directory / 'installer'
+        cls.installer.write_bytes(b'\x7fELF installer')
+        cls.pack, cls.lock = sample_pack.sample(REAL, LOCK, cls.inputs, cls.directory / 'stock')
+        cls.path = cls.directory / REAL['file']
+        build_pack.build(cls.pack, cls.lock, cls.inputs, cls.installer, cls.path)
+        archive = zipfile.ZipFile(cls.path)
+        cls.addClassCleanup(archive.close)
+        cls.archive = archive
+
+
+class LayoutTests(PackTests):
+    def names(self):
+        return self.archive.namelist()
+
+    def read(self, name):
+        return self.archive.read(f'{REAL["folder"]}/{name}')
+
+    def test_the_recovery_finds_the_installer(self):
+        self.assertEqual(self.names()[:2], ['META-INF/com/google/android/update-binary', 'META-INF/com/deathui/install.json'])
+        self.assertEqual(self.archive.read(self.names()[0]), b'\x7fELF installer')
+        self.assertEqual(self.archive.getinfo(self.names()[0]).external_attr >> 16, stat.S_IFREG | 0o755)
+        for name in self.names():
+            # Each of these makes a recovery handle the zip as another kind.
+            self.assertNotIn(name, ('payload_properties.txt', 'file_contexts', 'compatibility.zip'))
+            self.assertNotIn('updater-script', name)
+
+    def test_the_manifest_pins_what_the_zip_holds(self):
+        manifest = json.loads(self.archive.read('META-INF/com/deathui/install.json'))
+        self.assertEqual(manifest['name'], REAL['name'])
+        self.assertEqual({m: v['firmware'] for m, v in manifest['models'].items()},
+                         {'SM-A556B': 'A556BXXSABYI1', 'SM-A556E': 'A556EXXSABYI4'})
+        for model, held in manifest['models'].items():
+            self.assertEqual(sorted(held['stock']), ['odm', 'product', 'system_dlkm', 'vendor_dlkm'])
+            for part, pin in held['stock'].items():
+                data = (self.directory / f'stock/{model}/{part}.img').read_bytes()
+                self.assertEqual(pin, {'size': len(data), 'sha256': hashlib.sha256(data).hexdigest()})
+        self.assertEqual([(i['partition'], i['models']) for i in manifest['images']],
+                         [('vendor', ['SM-A556B']), ('vendor', ['SM-A556E']), ('system', ['SM-A556E', 'SM-A556B'])])
+        for image in manifest['images']:
+            data = self.archive.read(image['file'])
+            self.assertEqual((image['size'], image['sha256']), (len(data), hashlib.sha256(data).hexdigest()))
+        self.assertIn('A556B', manifest['images'][0]['file'])
+        self.assertIn('A556E', manifest['images'][1]['file'])
+
+    def test_the_folders_of_the_v8_pack(self):
+        folders = {name.split('/')[1] for name in self.names() if name.startswith(REAL['folder'] + '/')}
+        self.assertEqual(folders, {'ReadME.txt', 'Changelog.txt', 'Credits and Sources.txt', 'SHA256SUMS.txt', 'Useful APKs',
+                                   'Useful Modules', 'Fastboot Flashable Files', 'Odin Flashable Files', 'Optional Flashable Files'})
+        self.assertIn(REAL['thanks'], self.names())
+
+    def test_odin_files(self):
+        self.assertEqual(len(self.pack['odin']), 2)
+        for name, members in self.pack['odin'].items():
+            data = self.read(name)
+            self.assertEqual(data[257:265], b'ustar\x0000')
+            with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+                self.assertEqual(tar.getnames(), ['vendor_boot.img', 'vbmeta.img'])
+                for entry in tar:
+                    self.assertEqual((entry.mode, entry.uid, entry.gid, entry.mtime), (0o644, 0, 0, 0))
+                    self.assertEqual(hashlib.sha256(tar.extractfile(entry).read()).hexdigest(), members[entry.name])
+
+    def test_checksums(self):
+        sums = dict(line.split('  ', 1)[::-1] for line in self.read('SHA256SUMS.txt').decode().splitlines())
+        held = {name.removeprefix(REAL['folder'] + '/') for name in self.names() if name.startswith(REAL['folder'] + '/')}
+        self.assertEqual(sums.keys(), held - {'SHA256SUMS.txt'})
+        for name, sha256 in sums.items():
+            self.assertEqual(hashlib.sha256(self.read(name)).hexdigest(), sha256)
+
+    def test_the_scripts_are_filled_in(self):
+        for name in ('Flash on Windows.bat', 'Flash on Linux.sh'):
+            text = self.read(f'{build_pack.FASTBOOT}/{name}').decode()
+            self.assertNotRegex(text, r'@[A-Z]')
+            self.assertEqual('\r\n' in text, name.endswith('.bat'))
+            self.assertEqual(text.count('\n'), text.count('\r\n') or text.count('\n'))
+        mode = self.archive.getinfo(f'{FASTBOOT}/Flash on Linux.sh').external_attr >> 16
+        self.assertEqual(mode, stat.S_IFREG | 0o755)
+
+    @unittest.skipUnless(shutil.which('shellcheck'), 'needs shellcheck')
+    def test_the_linux_script_is_clean(self):
+        result = subprocess.run(['shellcheck', '-'], input=self.read(f'{build_pack.FASTBOOT}/Flash on Linux.sh'), capture_output=True)
+        self.assertEqual((result.returncode, result.stdout.decode()), (0, ''))
+
+    def test_the_same_inputs_give_the_same_pack(self):
+        again = self.directory / 'again.zip'
+        build_pack.build(self.pack, self.lock, self.inputs, self.installer, again)
+        self.assertEqual(again.read_bytes(), self.path.read_bytes())
+
+    def test_a_wrong_input_stops_the_build(self):
+        system = self.lock['system']['sha256']
+        vbmeta = self.pack['odin']['Odin Flashable Files/TWRP with Disabled VBMeta.tar']['vbmeta.img']
+        for sha256 in (system, vbmeta, *self.pack['files'].values()):
+            with self.subTest(sha256), tempfile.TemporaryDirectory() as directory:
+                inputs = shutil.copytree(self.inputs, Path(directory) / 'inputs')
+                data = bytearray((inputs / sha256).read_bytes())
+                data[len(data) // 2] ^= 1
+                (inputs / sha256).write_bytes(data)
+                with self.assertRaisesRegex(ValueError, 'is not the pinned'):
+                    build_pack.build(self.pack, self.lock, inputs, self.installer, Path(directory) / 'pack.zip')
+
+    def test_names_that_do_not_work_everywhere(self):
+        for name in ('a/b?.img', 'a/100%.img', 'a/Hello!.zip', 'a/dot.', 'a/space ', 'a/é.txt', "a/it's.txt", 'a:b', 'x&y'):
+            with self.assertRaises(ValueError, msg=name):
+                build_pack.check_names([name])
+        with self.assertRaisesRegex(ValueError, 'same name'):
+            build_pack.check_names(['A/x.img', 'a/X.img'])
+
+
+class RealPackTests(unittest.TestCase):
+    """The real list of files. The images themselves are only in Actions."""
+
+    def test_every_file_has_a_source(self):
+        pins = [*REAL['files'].values(), *(sha for members in REAL['odin'].values() for sha in members.values())]
+        for sha256 in pins:
+            self.assertRegex(sha256, r'\A[0-9a-f]{64}\Z')
+        # All of them come from a download, but for OrangeFox's own zip, which is one of our builds.
+        self.assertEqual(len(REAL['downloads']), len(REAL['files']) - 1)
+        for url in REAL['downloads']:
+            self.assertTrue(url.startswith('https://'), url)
+            self.assertNotIn('Permissive', url)
+
+    def test_the_images_are_the_frozen_ones(self):
+        manifest = build_pack.install_manifest(REAL, LOCK)
+        self.assertEqual([image['sha256'] for image in manifest['images']], [
+            'eb898202efde34e749914689ea614fa3f51d7c93277b353552c1385a220d618e',
+            'e6b45278817f8ed541c729a6860ec87299da75237217bab0b16b2fe4f1708376',
+            'a77ef04ce0f0b490098b1e951a7f2ef2b8226df5db8f6ca95298dba7a9006081'])
+
+    def test_the_readme_names_files_of_the_pack(self):
+        paths = [*REAL['images']['vendor'].values(), REAL['images']['system'], *REAL['odin'], *REAL['files'], 'SHA256SUMS.txt',
+                 f'{build_pack.FASTBOOT}/Flash on Windows.bat', f'{build_pack.FASTBOOT}/Flash on Linux.sh']
+        known = {part for path in paths for part in Path(path).parts}
+        text = (ROOT / 'pack/texts/ReadME.txt').read_text()
+        named = re.findall(r'"([^"]+)"', text)
+        self.assertGreater(len(named), 5)
+        for name in named:
+            self.assertIn(name, known)
+        self.assertTrue(text.startswith(REAL['name'] + '\n'))
+        for profile in LOCK['profiles'].values():
+            self.assertIn(profile['firmware'], text)
+
+    def test_the_credits_name_every_download(self):
+        text = (ROOT / 'pack/texts/Credits and Sources.txt').read_text()
+        for url in REAL['downloads']:
+            project = {'mirrorbits.lineageos.org': 'wiki.lineageos.org', 'raw.githubusercontent.com': 'PerformanC/ReZygisk'}
+            host, *path = url.removeprefix('https://').split('/')
+            self.assertIn(project.get(host, '/'.join(path[:2])), text)
+
+
+@unittest.skipUnless(shutil.which('go'), 'needs Go for the stand-in for fastboot')
+class FlashScriptTests(PackTests):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.archive.extractall(cls.directory / 'extracted')
+        cls.folder = cls.directory / 'extracted' / FASTBOOT
+        # A phone's own fastboot must not be in the way, so the stand-in is the only one that the script finds.
+        cls.bin = cls.directory / 'bin'
+        subprocess.run(['go', 'build', '-o', str(cls.bin / ('fastboot.exe' if WINDOWS else 'fastboot')),
+                        str(ROOT / 'tests/fake_fastboot/main.go')], check=True, cwd=cls.directory)
+
+    def phone(self, model, **changes):
+        firmware = self.lock['profiles'][model]['firmware']
+        product = self.lock['profiles'][model]['stock']['product']['bytes']
+        # The names and the format are those of a real SM-A556B in OrangeFox's fastboot mode.
+        return {'product': 'a55x', 'is-userspace': 'yes', 'version-bootloader': firmware, 'current-slot': 'a',
+                'partition-size:product_a': f'0x{product:X}', **changes}
+
+    def flash(self, variables, fails='', folder=None, path=None):
+        with tempfile.TemporaryDirectory() as directory:
+            log, state = Path(directory) / 'log', Path(directory) / 'phone.json'
+            state.write_text(json.dumps({'Variables': variables, 'Fails': fails, 'Log': str(log)}))
+            folder = folder or self.folder
+            # cmd takes the outer quotes away, so a path with parentheses needs its own.
+            command = f'cmd /d /s /c ""{folder / "Flash on Windows.bat"}""' if WINDOWS else ['bash', str(folder / 'Flash on Linux.sh')]
+            result = subprocess.run(command, cwd=directory, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                    stderr=subprocess.STDOUT, text=True, timeout=60,
+                                    env=os.environ | {'FAKE_PHONE': str(state), 'PATH': path or f'{self.bin}{os.pathsep}{os.environ["PATH"]}'})
+            flashed = log.read_text().splitlines() if log.exists() else []
+            return result.returncode, result.stdout, flashed
+
+    def test_flashes_the_images_of_the_model(self):
+        for model, profile in self.lock['profiles'].items():
+            for slot in 'ab':
+                with self.subTest(model=model, slot=slot):
+                    variables = self.phone(model)
+                    variables |= {'current-slot': slot, f'partition-size:product_{slot}': variables.pop('partition-size:product_a')}
+                    code, output, flashed = self.flash(variables)
+                    self.assertEqual(code, 0, output)
+                    self.assertEqual(flashed, [f'vendor {profile["vendor"]["sha256"]}', f'system {self.lock["system"]["sha256"]}'])
+                    self.assertIn(f'Phone: {model}, {profile["firmware"]}', output)
+                    self.assertIn('DeathUI is installed.', output)
+
+    def test_refuses_without_flashing(self):
+        b, e = self.lock['profiles']['SM-A556B'], self.lock['profiles']['SM-A556E']
+        for changes, reason in (
+                ({'product': 'a35x'}, 'This phone is not a Galaxy A55.'),
+                ({'is-userspace': 'no'}, 'not in the fastboot mode'),
+                ({'version-bootloader': 'A556BXXUBBZA1'}, 'DeathUI needs the firmware A556EXXSABYI4 or A556BXXSABYI1, and this phone has A556BXXUBBZA1.'),
+                ({'version-bootloader': e['firmware']}, f'The product partition is not the one of {e["firmware"]}.'),
+                ({'partition-size:product_a': '0x1000'}, f'The product partition is not the one of {b["firmware"]}.'),
+                ({'current-slot': 'b'}, 'The product partition is not the one of')):
+            with self.subTest(changes):
+                code, output, flashed = self.flash(self.phone('SM-A556B', **changes))
+                self.assertEqual((code, flashed), (1, []), output)
+                self.assertIn(reason, output)
+                self.assertIn('Nothing on the phone was changed.', output)
+
+    def test_refuses_a_phone_that_does_not_answer(self):
+        code, output, flashed = self.flash({})
+        self.assertEqual((code, flashed), (1, []), output)
+
+    def test_refuses_damaged_or_missing_images(self):
+        for file in (REAL['images']['system'], REAL['images']['vendor']['SM-A556B']):
+            for change in ('damaged', 'missing'):
+                with self.subTest(file=file, change=change), tempfile.TemporaryDirectory() as directory:
+                    # Brackets and parentheses in the path are normal for a second download on Windows.
+                    folder = shutil.copytree(self.folder, Path(directory) / 'Downloads' / 'DeathUI-9 (1)' / build_pack.FASTBOOT)
+                    image = folder / file.removeprefix(build_pack.FASTBOOT + '/')
+                    data = bytearray(image.read_bytes())
+                    data[-1] ^= 1
+                    image.write_bytes(data) if change == 'damaged' else image.unlink()
+                    code, output, flashed = self.flash(self.phone('SM-A556B'), folder=folder)
+                    self.assertEqual((code, flashed), (1, []), output)
+                    self.assertIn('This file is missing or damaged.', output)
+
+    def test_stops_at_the_first_error(self):
+        code, output, flashed = self.flash(self.phone('SM-A556B'), fails='vendor')
+        self.assertEqual((code, [line.split()[0] for line in flashed]), (1, ['vendor']), output)
+        self.assertIn('Do not restart the phone to the system', output)
+        self.assertNotIn('Nothing on the phone was changed.', output)
+        code, output, flashed = self.flash(self.phone('SM-A556B'), fails='system')
+        self.assertEqual((code, [line.split()[0] for line in flashed]), (1, ['vendor', 'system']), output)
+        self.assertNotIn('DeathUI is installed.', output)
+
+    def test_says_where_to_get_fastboot(self):
+        if WINDOWS:
+            path = str(Path(os.environ['SystemRoot']) / 'System32')
+        else:
+            path = tempfile.mkdtemp(dir=self.directory)
+            for tool in ('bash', 'dirname'):
+                (Path(path) / tool).symlink_to(shutil.which(tool))
+        code, output, flashed = self.flash(self.phone('SM-A556B'), path=path)
+        self.assertEqual((code, flashed), (1, []), output)
+        self.assertIn('fastboot was not found.', output)
+
+    @unittest.skipIf(WINDOWS, 'the .bat finds it because Windows looks in the current folder first')
+    def test_uses_a_fastboot_next_to_the_script(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = shutil.copytree(self.folder, Path(directory) / 'folder')
+            shutil.copy2(self.bin / 'fastboot', folder)
+            code, output, flashed = self.flash(self.phone('SM-A556E'), folder=folder, path='/usr/bin:/bin')
+            self.assertEqual((code, len(flashed)), (0, 2), output)
+
+
+if __name__ == '__main__':
+    unittest.main()

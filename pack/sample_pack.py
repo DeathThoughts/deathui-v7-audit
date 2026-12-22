@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Build a pack with made-up images, for the tests: the names and the layout are the real ones.
+
+An input that is already in the inputs directory, such as a real recovery, is used as it is.
+"""
+import argparse
+import copy
+import hashlib
+import json
+import random
+from pathlib import Path
+
+import build_pack
+
+MIB = 1 << 20
+
+
+def make_up(path, name, size, hole=0):
+    """Write half random and half constant data, which deflates like an image, after an optional hole of zeros."""
+    noise = random.Random(name)
+    digest = hashlib.sha256()
+    with path.open('xb') as file:
+        for _ in range(hole // MIB):
+            digest.update(bytes(MIB))
+        file.seek(hole // MIB * MIB)
+        for start in range(0, size, 8192):
+            block = (noise.randbytes(4096) + bytes([start // 8192 % 251]) * 4096)[:size - start]
+            digest.update(block)
+            file.write(block)
+    return {'bytes': path.stat().st_size, 'sha256': digest.hexdigest()}
+
+
+def sample(pack, lock, inputs, stock, hole=0):
+    """Return copies of the pack and the lock with the pins of made-up files, and write those files."""
+    pack, lock = copy.deepcopy(pack), copy.deepcopy(lock)
+    inputs.mkdir(parents=True, exist_ok=True)
+
+    def add(name, size, hole=0):
+        path = inputs / 'new'
+        entry = make_up(path, name, size, hole)
+        path.rename(inputs / entry['sha256'])
+        return entry
+
+    lock['system'] |= add('system', 9 * MIB + 4096, hole)
+    for model, profile in lock['profiles'].items():
+        profile['vendor'] |= add(f'vendor {model}', 2 * MIB + 4096 * len(model))
+        (stock / model).mkdir(parents=True)
+        for number, part in enumerate(build_pack.STOCK, 1):
+            profile['stock'][part] |= make_up(stock / model / f'{part}.img', f'{part} {model}', number * 65536)
+        # The two models' product partitions have different sizes, and the flash scripts look at that.
+        path = stock / model / 'product.img'
+        path.unlink()
+        profile['stock']['product'] |= make_up(path, f'product {model}', 3 * MIB + 4096 * list(lock['profiles']).index(model))
+    for members in (*pack['odin'].values(), pack['files']):
+        for name, sha256 in members.items():
+            if not (inputs / sha256).exists():
+                members[name] = add(name, 65536)['sha256']
+    return pack, lock
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--inputs', type=Path, required=True)
+    parser.add_argument('--installer', type=Path, required=True)
+    parser.add_argument('--output', type=Path, required=True, help='directory for the pack and the made-up stock partitions')
+    parser.add_argument('--hole', type=int, default=0, help='zeros in front of the system image, in MiB')
+    args = parser.parse_args()
+    pack = json.loads((build_pack.HERE / 'pack.json').read_text())
+    pack, lock = sample(pack, build_pack.eb_release.load(), args.inputs, args.output / 'stock', args.hole * MIB)
+    build_pack.build(pack, lock, args.inputs, args.installer, args.output / pack['file'])
+
+
+if __name__ == '__main__':
+    main()
