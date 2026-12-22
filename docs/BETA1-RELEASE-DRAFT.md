@@ -11,7 +11,7 @@
 | Device | Required baseline | Current scope |
 |---|---|---|
 | SM-A556E | A556EXXSABYI4 | Hima uses DeathUI 9 as his daily driver and reports that Night mode works. Exact image pair and broader hardware coverage pending. |
-| SM-A556B | A556BXXSABYI1, restored in full | **ON HOLD until the maintainer decides.** It [runs on one tester's phone](RUNTIME-TEST-MATRIX.md#a556b-working-installation), with the exact image pair read back, after a full BYI1 restore. On another tester's phone, whose product is unidentified, the boot failed after the Android logo. |
+| SM-A556B | A556BXXSABYI1, restored in full | **ON HOLD until the maintainer decides.** It [runs on one tester's phone](RUNTIME-TEST-MATRIX.md#a556b-working-installation), with all six logical partitions read back, after a full BYI1 restore. The tester reports that Wi-Fi, the camera and Night mode work. On another tester's phone, whose product is unidentified, the boot failed after the Android logo. |
 | SM-A5560 and all other variants | None | Unsupported. |
 
 ## Known issues and release blockers

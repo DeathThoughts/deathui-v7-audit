@@ -4,7 +4,7 @@
 
 **20 December:** a second tester's SM-A556B, with the same image, failed earlier and for another reason. Its `last_kmsg` shows a boot chain unlike attempt P's. Both of its boots stop in first-stage init on `/system`, before any property file is read, so that log says nothing about product. The product-only test now stops on such a chain.
 
-**21 December:** the same two images [run on the second tester's SM-A556B](RUNTIME-TEST-MATRIX.md#a556b-working-installation) after a full BYI1 restore, read back byte for byte. So the frozen system and B vendor do not cause this failure by themselves; something else that differs between the phones does. That fits product as the cause and does not prove it, because the working phone's product was not read.
+**21 December:** the same two images [run on the second tester's SM-A556B](RUNTIME-TEST-MATRIX.md#a556b-working-installation) after a full BYI1 restore, read back byte for byte. That phone's product, ODM and DLKMs are the stock BYI1 ones, and SDK 37 stays in effect, as the exact-image replay had predicted. So the frozen system and B vendor do not cause this failure by themselves. ODM and the DLKMs are stock on both phones, which leaves product and the boot chain. The cause stays unproven until the failed phone's product is read.
 
 ## Finding
 
@@ -231,7 +231,7 @@ First tester (the 17 December phone), read-only, in OrangeFox on BYI1 with ADB a
 Second tester (the 20 December phone):
 
 1. Done: the tester described the installation. The phone was then installed again and works ([record](RUNTIME-TEST-MATRIX.md#a556b-working-installation)).
-2. The read-only command in the same record gives this phone's product, ODM, DLKMs and effective SDK.
+2. Done: its product, ODM and DLKMs equal stock BYI1, and SDK 37 is in effect.
 
 Neither tester should reboot, flash, format or wipe anything for this. Do not change vbmeta, init_boot or vendor_boot to get past the check.
 

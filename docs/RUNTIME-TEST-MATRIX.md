@@ -36,20 +36,25 @@ Review only the new `BootCheck-*.json` before sharing privately. Exit 2 marks in
 
 Installation, as reported: the full official BYI1 firmware in Odin, one boot to the stock home screen, `system` and `vendor` of the frozen package with TWRP, then OrangeFox and a data format. The vbmeta that was active is not recorded. On 21 December the phone started with the [CI OrangeFox](A55X-RECOVERY-BUILDS.md#hardware-results) and Thanatos, and Wi-Fi worked.
 
-On 21 December the tester read both partitions on the running phone, as root. Both equal the [frozen reference](../references/eb-beta1.json).
+On 21 December the tester read all six logical partitions on the running phone, as root. `system` and `vendor` equal the frozen package, and the other four equal the stock BYI1 images of the [reference](../references/eb-beta1.json). The effective identity is the system's own: `ro.build.version.sdk` 37 and `ro.build.version.incremental` `S741BXXS3AZK1`. This is the combination that the [partition plan](../references/eb-a556b-plan-v1.json) asks for.
 
 | Mapping | Bytes | SHA-256 |
 |---|---:|---|
 | system_a | 6,429,159,424 | `a77ef04ce0f0b490098b1e951a7f2ef2b8226df5db8f6ca95298dba7a9006081` |
 | vendor_a | 608,006,144 | `eb898202efde34e749914689ea614fa3f51d7c93277b353552c1385a220d618e` |
+| product_a | 1,885,954,048 | `014fac69093b864f02e142de67a6447ddff8939ce7ef8fd6702f9c830a282acc` |
+| odm_a | 1,589,248 | `b1cfe01b0dac3976c1185f8f62bfb34ebecb1351cbf8836a29e149a6621be07e` |
+| vendor_dlkm_a | 5,361,664 | `2e194c3807b69eefba66ac79108d7adaf7c65b812b8950455b320e82feeb19d1` |
+| system_dlkm_a | 12,455,936 | `86daae6bf95ccac4b0068c7baa0d69d6a273f187f948353df752905f88add3ca` |
 
-- **Shown:** the frozen system and B vendor boot and run on an SM-A556B.
-- **For the first tester's phone:** BootCheck found the same two images there, so its failure comes from something else that differs between the phones. Its product mapping is 157,171,712 bytes larger than the BYI1 file, and Magisk is in its init_boot. This fits the [product hypothesis](A556B-BOOT-ROOT-CAUSE.md) and does not prove it.
-- **Not read on this phone:** product, ODM, both DLKMs, the vbmeta flags and the effective SDK. Its long-run stability and the [device checks](#per-model-observations) are open too.
+- **Shown:** the frozen system and B vendor boot and run on an SM-A556B with the stock BYI1 product, ODM and DLKMs, and SDK 37 stays in effect. The [exact-image replay](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/50590403748) had predicted this offline.
+- **For the first tester's phone:** BootCheck found the same two images there, so its failure comes from something else that differs between the phones. Its product mapping is 157,171,712 bytes larger than the BYI1 file, and Magisk is in its init_boot. ODM and both DLKMs are the stock ones on both phones. This leaves product and the boot chain, and only product can carry the identity that init loaded there ([analysis](A556B-BOOT-ROOT-CAUSE.md)). Nobody has read that phone's product yet.
+- **Not read on this phone:** the vbmeta flags and the boot images. Its long-run stability and most of the [device checks](#per-model-observations) are open too.
 
-This read-only command, for a phone with root, prints the missing partitions and the effective identity. Compare the partitions with the SM-A556B `stock` entries of the reference. The product should be 1,885,954,048 bytes, SHA-256 `014fac69…`, and the last two lines `37` and `S741BXXS3AZK1`.
+These read-only commands, for a phone with root, print the six partitions and the effective identity.
 
 ```sh
+su -c 's=$(getprop ro.boot.slot_suffix); for p in system vendor; do blockdev --getsize64 /dev/block/mapper/$p$s; sha256sum /dev/block/mapper/$p$s; done'
 su -c 's=$(getprop ro.boot.slot_suffix); for p in product odm vendor_dlkm system_dlkm; do blockdev --getsize64 /dev/block/mapper/$p$s; sha256sum /dev/block/mapper/$p$s; done; getprop ro.build.version.sdk; getprop ro.build.version.incremental'
 ```
 
@@ -175,7 +180,7 @@ The checker row requires its own explicit result. Even if the inventory matches,
 
 **SM-A556B report, 17 December 2026.** The [B field report](#a556b-boot-investigation) blocks testing beyond boot.
 
-**SM-A556B follow-up, 21 December 2026.** The second tester's phone [runs the frozen pair](#a556b-working-installation), so the remaining checks can be done there. Wi-Fi works, with no band or traffic recorded. The tester found no other bug besides a Google dialog about devices on the local network.
+**SM-A556B follow-up, 21 December 2026.** The second tester's phone [runs the frozen pair](#a556b-working-installation), so the remaining checks can be done there. Wi-Fi works, with no band or traffic recorded. The camera works in normal and Night modes. Many normal shots in a row gave no crash and some lag, and the camera offers 4K60; no recorded file was checked. The tester found no other bug besides a Google dialog about devices on the local network.
 
 PASS or FAIL (reported) records a specific tester observation. NOT TESTED means a separate result for that row has not been documented. The general success report does not establish every individual check. The exact-pair hardware gate remains open for each model.
 
@@ -189,7 +194,7 @@ In guided mode record each check separately as PASS, FAIL, WARNING or NOT TESTED
 | Local media, audible A2DP, resume, reconnect, second supported codec, headset calls | NOT TESTED | NOT TESTED |
 | Speaker, recorded microphone playback and ordinary calls both ways | NOT TESTED | NOT TESTED |
 | Daylight rear and front, ultrawide, macro focus, portrait and HDR save | NOT TESTED | NOT TESTED |
-| Night camera use without the earlier crash | PASS (reported) | NOT TESTED |
+| Night camera use without the earlier crash | PASS (reported) | PASS (reported, second tester) |
 | Dim Auto and Super Night tested independently | NOT TESTED | NOT TESTED |
 | Repeated Night after reopening Camera, save and image quality | NOT TESTED | NOT TESTED |
 | Front/rear 1080p and supported 4K separately, actual FPS, audio sync and playback | NOT TESTED | NOT TESTED |
