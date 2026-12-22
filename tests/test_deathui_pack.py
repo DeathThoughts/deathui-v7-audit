@@ -3,6 +3,7 @@
 On Windows the flash script tests run the .bat, elsewhere the .sh.
 """
 import ctypes
+import datetime
 import hashlib
 import io
 import json
@@ -162,7 +163,7 @@ class RealPackTests(unittest.TestCase):
         self.assertEqual([(image['partition'], image['sha256']) for image in manifest['images']], [
             ('vendor', 'eb898202efde34e749914689ea614fa3f51d7c93277b353552c1385a220d618e'),
             ('vendor', 'e6b45278817f8ed541c729a6860ec87299da75237217bab0b16b2fe4f1708376'),
-            ('system', '38a526cccb48c2e8d9b311c3aeb2405aca1b65be8780fefbe1f69bad835e3f7c')])
+            ('system', '0e0e57d0146e5a500def7d9f9c321623c3d2597d6e5be978de49e8976a84dfe8')])
         self.assertEqual(manifest['images'][2]['size'], LOCK['system']['bytes'])
 
     def test_the_readme_names_files_of_the_pack(self):
@@ -196,7 +197,7 @@ def has_lz4():
 
 @unittest.skipUnless(has_lz4(), 'needs liblz4')
 class SystemPatchTests(unittest.TestCase):
-    """Two files of the made-up image look like the real ones where the patch looks at them."""
+    """Two files and a folder of the made-up image look like the real ones where the patch looks at them."""
 
     def setUp(self):
         self.lz4 = ctypes.CDLL('liblz4.so.1')
@@ -207,10 +208,12 @@ class SystemPatchTests(unittest.TestCase):
         # More than one block, also when it is compressed.
         code = bytearray(sample_pack.random.Random('code').randbytes(5000) + bytes(5000))
         code[0x6d0:0x6d8] = bytes.fromhex('b701000001000000')
-        self.files = (self.build_prop, bytes(code))
+        # An inode of 64 bytes with its time at 32, 48 bytes of attributes, three entries of 12 bytes and their names.
+        self.folder = sample_pack.random.Random('folder').randbytes(64 + 48 + 3 * 12) + b'...FotaAgent.apk'
+        self.files = (self.build_prop, bytes(code), self.folder)
         self.image = io.BytesIO(sample_pack.random.Random('image').randbytes(10 * 4096))
         self.changes = []
-        for real, data, offset, room in zip(patch_system.CHANGES, self.files, (4096, 5 * 4096), (4096, 8192)):
+        for real, data, offset, room in zip(patch_system.CHANGES, self.files, (4096, 5 * 4096, 8 * 4096 + 2944), (4096, 8192, 164), strict=True):
             self.image.seek(offset)
             self.image.write(patch_system.pack(self.lz4, data, room))
             self.changes.append(real._replace(offset=offset, room=room, size=len(data), before=hashlib.sha256(data).hexdigest(),
@@ -226,20 +229,25 @@ class SystemPatchTests(unittest.TestCase):
             patch_system.patch(self.image, self.changes)
         self.assertEqual(self.image.getvalue(), before)
 
-    def test_changes_the_two_files_and_nothing_else(self):
+    def test_makes_the_changes_and_no_others(self):
         before = self.image.getvalue()
         patch_system.patch(self.image, self.changes)
         after = self.image.getvalue()
         self.assertEqual(len(after), len(before))
         changed = {n for n in range(len(before) // 4096) if before[n * 4096:][:4096] != after[n * 4096:][:4096]}
-        self.assertLessEqual(changed, {1, 5, 6})
-        properties, code = map(self.read, self.changes)
+        self.assertLessEqual(changed, {1, 5, 6, 8})
+        properties, code, folder = map(self.read, self.changes)
         self.assertEqual(len(properties), len(self.build_prop))
         old, new = ({line for line in text.decode().splitlines() if not line.startswith('#')} for text in (self.build_prop, properties))
         self.assertEqual(old - new, {'ro.build.display.id=DeathUI 9 [A55X]             '})
         self.assertEqual(new - old, {'ro.build.display.id=DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [BETA - BUILD 1]',
                                      'ro.slmk.swap_free_low_percentage=15', 'ro.slmk.override.ro.product.first_api_level=36'})
         self.assertEqual([(n, a, b) for n, (a, b) in enumerate(zip(self.files[1], code)) if a != b], [(0x6d4, 1, 0)])
+        start = 8 * 4096 + 2944
+        self.assertEqual((before[8 * 4096:start], before[start + 164:]), (after[8 * 4096:start], after[start + 164:]))
+        self.assertEqual((folder[:32], folder[40:-13], folder[-13:]), (self.folder[:32], self.folder[40:-13], b'FotaAgent.off'))
+        # Later than the cache of any phone, and still a time that 32 bits can hold.
+        self.assertEqual(int.from_bytes(folder[32:40], 'little'), datetime.datetime(2035, 1, 1, tzinfo=datetime.timezone.utc).timestamp())
 
     def test_refuses_another_file_without_a_write(self):
         # The first file is right, so a write that came too early would show.
@@ -255,8 +263,8 @@ class SystemPatchTests(unittest.TestCase):
         self.refuses('do not fit')
 
     def test_the_real_places(self):
-        self.assertEqual([(c.name, c.offset % 4096, c.room % 4096) for c in patch_system.CHANGES],
-                         [('/system/build.prop', 0, 0), ('/system/etc/bpf/tosMarker.bpf', 0, 0)])
+        self.assertEqual([(c.name, c.offset % 4096, c.room) for c in patch_system.CHANGES],
+                         [('/system/build.prop', 0, 4096), ('/system/etc/bpf/tosMarker.bpf', 0, 8192), ('/system/priv-app/FotaAgent', 2944, 164)])
         for change in patch_system.CHANGES:
             self.assertLess(change.offset + change.room, LOCK['system']['bytes'])
 

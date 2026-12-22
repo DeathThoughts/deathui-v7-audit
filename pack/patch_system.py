@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Change two files inside the frozen system image, in place: two corrections and the build number.
+"""Change the frozen system image in place: two corrections, the build number, and no updater.
 
-docs/GAME-DATA-AND-MEMORY.md says what is corrected. In the EROFS image each file is a compressed piece of its own.
-The new contents have the same length and fit in the same blocks, so no other byte of the image changes, and the
-result has to be the image that pack.json pins. That hash depends on liblz4, and Ubuntu 24.04 has the right one.
+docs/DEATHUI9-PACK.md says why. In the EROFS image each of the two files is a compressed piece of its own. The new
+contents have the same length and fit in the same blocks, so no other byte of the image changes, and the result has
+to be the image that pack.json pins. That hash depends on liblz4, and Ubuntu 24.04 has the right one.
 """
 import argparse
 import ctypes
 import hashlib
 import json
+import struct
 from pathlib import Path
 from typing import Callable, NamedTuple
 
@@ -44,11 +45,21 @@ def game_queue(old):
     return old[:0x6d0] + after + old[0x6d8:]
 
 
+def no_updater(old):
+    """Take the updater out: Android passes over an app folder without an .apk.
+
+    These bytes are the inode of the folder and its list of files. After an install without a format, Android would
+    still take the app from its cache, unless the folder is newer than the cache. So it gets the date 1 January 2035.
+    """
+    name = old.index(b'FotaAgent.apk')
+    return old[:32] + struct.pack('<Q', 2051222400) + old[40:name] + b'FotaAgent.off' + old[name + 13:]
+
+
 class Change(NamedTuple):
     name: str
     offset: int  # of its blocks in the image
     room: int  # bytes in these blocks
-    size: int  # bytes in the file
+    size: int  # bytes in the file. The same number as in room means that it is not compressed.
     before: str
     after: str
     edit: Callable
@@ -61,11 +72,16 @@ CHANGES = (
     Change('/system/etc/bpf/tosMarker.bpf', 1964552192, 8192, 13264,
            'abb48e3e2837f0fdba0b6ce49660df0b3dc922a22139adbe66af2f057fae97d6',
            'af2fbdb3b064a7b4dd6f5d7c6807c72fd84d249fbafa8fc6714466945989ccd1', game_queue),
+    Change('/system/priv-app/FotaAgent', 3909778304, 164, 164,
+           'a5bbf4283d6ae23e8ef1c63e828d6fc3763554bdac0a244880e7b5739f3aff27',
+           '9e02509d2beb2b22a331c7b549740e6129586c426b562a0fc67d04f1ba689cec', no_updater),
 )
 
 
 def unpack(lz4, blocks, size):
     """EROFS puts the compressed data at the end of its blocks, behind zeros. LZ4 data never begins with one."""
+    if len(blocks) == size:
+        return blocks
     data = blocks.lstrip(b'\0')
     output = ctypes.create_string_buffer(size)
     if lz4.LZ4_decompress_safe(data, output, len(data), size) != size:
@@ -74,6 +90,8 @@ def unpack(lz4, blocks, size):
 
 
 def pack(lz4, data, room):
+    if len(data) == room:
+        return data
     output = ctypes.create_string_buffer(room)
     length = lz4.LZ4_compress_HC(data, output, len(data), room, 12)
     if length <= 0:

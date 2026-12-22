@@ -2,11 +2,11 @@
 
 One zip for the SM-A556B and the SM-A556E, with the folders of the DeathUI 8 pack. A recovery can install it as it is, and on a PC it extracts to images for fastboot, files for Odin, kernels, the root app and modules. The [workflow](../.github/workflows/deathui9-pack.yml) builds it from [`pack/pack.json`](../pack/pack.json), which names every file and pins it by SHA-256.
 
-Both vendor images are the frozen ones of [`references/eb-beta1.json`](../references/eb-beta1.json), byte for byte. The system image is the frozen one with two corrections and its own build number, `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [BETA - BUILD 1]`: [`pack/patch_system.py`](../pack/patch_system.py) changes three blocks of 4 KiB, and the result has to match the pin in `pack.json`. A later version needs a new `BUILD_NUMBER` there.
+Both vendor images are the frozen ones of [`references/eb-beta1.json`](../references/eb-beta1.json), byte for byte. The system image is the frozen one with four small changes, and it has to match the pin in `pack.json` too. [The system image](#the-system-image) lists them.
 
 **The installer and the recoveries in the pack have not been tried on a phone.** The results at the end say what was tested instead.
 
-**No phone has run the corrected system image yet.** It fixes online games on mobile data, and a swap limit that closed apps too early. [Game data and memory limits](GAME-DATA-AND-MEMORY.md) says what was wrong and what was tested.
+**No phone has run this system image yet.**
 
 ## Contents
 
@@ -34,6 +34,38 @@ Left out of the DeathUI 8 list:
 - **SUSFS for KernelSU Next:** the kernel already has SUSFS 2.3.0, and the app loads its part.
 - **Unlimited Photos Storage:** it makes the phone pass as a Pixel to get free storage.
 - **Kernels with `-Permissive` in their name:** SELinux stays enforcing.
+
+## The system image
+
+[`pack/patch_system.py`](../pack/patch_system.py) makes it from a copy of the frozen image. Four blocks of 4 KiB change. The script writes nothing unless each piece has the hash that it expects.
+
+| Change | Where |
+| --- | --- |
+| Online games work on mobile data | One byte in `/system/etc/bpf/tosMarker.bpf` |
+| Apps are no longer closed while there is room in swap | Two lines in `/system/build.prop` |
+| Build number | One line in `/system/build.prop` |
+| No updater | A name and a date in the folder `/system/priv-app/FotaAgent` |
+
+[Game data and memory limits](GAME-DATA-AND-MEMORY.md) has the causes and the tests of the first two.
+
+**Build number.** The maintainer wants it to look like the one of DeathUI 8. Settings > About phone > Software information shows it:
+
+| System | `ro.build.display.id` |
+| --- | --- |
+| DeathUI 8 Elite V7 | `DeathUI-ELITE [A55X] [S731BXXS5AZBB] [STABLE - BUILD 7]` |
+| Frozen DeathUI 9 | `DeathUI 9 [A55X]` |
+| DeathUI 9 of this pack | `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [BETA - BUILD 1]` |
+
+The second bracket is the firmware that the ROM was ported from, not the firmware of the phone. A later version needs a new `BUILD_NUMBER` in the script. `ro.hdeath.rom.version` stays at 1.0.5.
+
+**No updater.** The maintainer does not plan updates over the air and had [the updater of the frozen image](BETA1-RELEASE-DRAFT.md#ota-design-review-only) disabled on 22 December 2026. `FotaAgent.apk` is called `FotaAgent.off` now, and Android passes over an app folder without an `.apk`. This was read in the code of the system image, not seen on a phone:
+
+- A clean install logs "Missing base APK" for the folder and goes on. `/system/priv-app/SamsungCoreServices` is already a folder without an `.apk`, and phones run with it.
+- After an install without a format, Android can take an app from the cache of its last start. It reads the folder again if the folder is newer than the cache, so the folder has the date 1 January 2035. If Android used the cache all the same, it would find no signature and drop the app. In both cases it deletes the data of the app.
+- Settings hides Software update when the app is missing. About phone, Device care and the power menu look for the app before they use it.
+- `platform.xml` gives nine apps a number for their data usage, and the updater is one of them. Four of the others are not in the frozen image either.
+
+**Result.** The image has 6,429,159,424 bytes, like the frozen one, and the SHA-256 `0e0e57d0146e5a500def7d9f9c321623c3d2597d6e5be978de49e8976a84dfe8`. It mounts and passes `fsck.erofs`. All 7,537 entries keep their owner, mode, size, time and SELinux label, except for that name and that date. The kernel of Thanatos 1.2.1 (6.1.177, in QEMU) reads the changed files right: whole, mapped, and in 1,199 small reads with an emptied cache. It finds `FotaAgent.off` and no `FotaAgent.apk`. The hash holds for liblz4 1.9.4, the version of Ubuntu 24.04. Undoing the changes means flashing the frozen system again.
 
 ## The recovery installer
 
@@ -79,5 +111,6 @@ That run's pack is [`DeathUI-9-Revived-Beta-1.zip`](https://nightly.link/neguinm
 Still open:
 
 - The first install on a phone, from the recovery and with the scripts.
+- The system image of the pack: a start after a clean install, and one after an install over an older DeathUI 9 without a format.
 - The stock `product` of the SM-A556E. Its hash comes from an extracted BYI4 image and was never compared with a phone. If a phone with the full A556EXXSABYI4 has another one, the installer refuses it.
 - The modules on DeathUI 9.

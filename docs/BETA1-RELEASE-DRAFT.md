@@ -47,11 +47,11 @@ The frozen artifact expires **2027-03-15 21:10:48 UTC**. Nightly links depend on
 
 The integration project's `docs/OTA-INTEGRATION.md` and updater sources describe release selection, ZIP digest checks and recovery staging. The older 1.0.5 workflow also emitted a separately labeled unsigned OTA. None demonstrates an authorized, atomic E/B update path. Do not publish an update for this candidate.
 
-**The updater itself is already in the system image and active.** `/system/priv-app/FotaAgent` 1.4 replaces Samsung's app behind Settings > Software update. It starts with the phone and asks the server in `ro.hdeath.ota.url` every six hours for releases of the device `a55x`, a name that both models share. On 22 December 2026 the server answered with an empty list for the ROM and the recovery in all three channels. The app downloads nothing on its own.
+**The frozen system has an active updater. The system of the [pack](DEATHUI9-PACK.md#the-system-image) has none,** because the maintainer does not plan updates over the air. `/system/priv-app/FotaAgent` 1.4 replaces Samsung's app behind Settings > Software update. It starts with the phone and asks the server in `ro.hdeath.ota.url` every six hours for releases of the device `a55x`, a name that both models share. On 22 December 2026 the server answered with an empty list for the ROM and the recovery in all three channels. The app downloads nothing on its own. For phones with the frozen image:
 
-- A release in the `stable` channel, which the app uses until the user picks another one, notifies the phones of Beta 1 on both models if its version is above 1.0.5.
+- A release in the `stable` channel, which the app uses until the user picks another one, notifies both models if its version is above 1.0.5.
 - The integration project's patch installer compares the hash of the installed system before it changes anything, so a patch made for another image stops there. Other packages have only the checks of their own installer.
-- The corrected system of the [pack](DEATHUI9-PACK.md) still reports 1.0.5 to the updater, like the frozen one. Only the build number and the hash tell them apart.
+- Both systems have the version 1.0.5 in `ro.hdeath.rom.version`. The build number and the hash tell them apart.
 
 1. Bind authenticated metadata to the physical model, firmware, region policy, layout digest and measured partition sizes, immutable release ID, display version, monotonic sequence, rollback index and channel. Treat stable and experimental trust and eligibility independently.
 2. Require a trusted metadata signature, signed payload, pinned source and target hashes for each affected or preserved partition, package size and digest. Resolve trust from the device's authorized trust root. Reject unexpected fields, unknown models, altered layout, wrong channel, stale versions or a lower rollback index.

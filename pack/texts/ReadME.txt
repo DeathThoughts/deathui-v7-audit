@@ -35,6 +35,6 @@ OPTIONAL
 GOOD TO KNOW
 
 - The build number of this version is DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [BETA - BUILD 1].
-- There are no updates over the air. Do not use Settings > Software update.
+- There are no updates over the air. The updater is switched off, so Settings has no Software update. New versions have to be flashed by hand.
 - To go back to stock, flash the same stock firmware in Odin. This erases the phone again.
 - SHA256SUMS.txt has the checksum of every file.

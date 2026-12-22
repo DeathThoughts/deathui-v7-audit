@@ -1,6 +1,6 @@
 name: DeathUI 9 pack
 # One zip with the DeathUI 9 images, the recoveries of our CI and the optional files, for both models. The list is
-# pack/pack.json. The vendor images are the frozen ones, and pack/patch_system.py corrects two files of the frozen
+# pack/pack.json. The vendor images are the frozen ones, and pack/patch_system.py makes four small changes to the frozen
 # system. Every push that touches the pack tests it with made-up images. A commit message with [pack], or a manual
 # run, builds the real one and installs it on a stand-in for the phone. The run keeps it as an artifact and
 # publishes nothing else.
