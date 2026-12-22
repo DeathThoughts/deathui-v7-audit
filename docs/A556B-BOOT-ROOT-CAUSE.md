@@ -1,8 +1,10 @@
 # A556B boot failure: first fault and probable cause
 
-**Status: B is NOT boot-validated. HOLD. No flash approval.** This report covers the 17 December SM-A556B incident. It uses the private kernel buffer (`last_kmsg`, SHA-256 `f30ccc0b…dc31f`, 2,097,152 bytes), the tester's BootCheck from 16:59 UTC and three OrangeFox logs. Raw logs stay private. Line numbers refer to that `last_kmsg`, except in the [second log's section](#second-kernel-log-20-december). Each claim below carries its level of evidence. No B boot has tested any of it.
+**Status: the cause is not proven and the phone that failed is NOT boot-validated. HOLD. No flash approval.** This report covers the 17 December SM-A556B incident. It uses the private kernel buffer (`last_kmsg`, SHA-256 `f30ccc0b…dc31f`, 2,097,152 bytes), the tester's BootCheck from 16:59 UTC and three OrangeFox logs. Raw logs stay private. Line numbers refer to that `last_kmsg`, except in the [second log's section](#second-kernel-log-20-december). Each claim below carries its level of evidence. No later boot of that phone has tested any of it.
 
 **20 December:** a second tester's SM-A556B, with the same image, failed earlier and for another reason. Its `last_kmsg` shows a boot chain unlike attempt P's. Both of its boots stop in first-stage init on `/system`, before any property file is read, so that log says nothing about product. The product-only test now stops on such a chain.
+
+**21 December:** the same two images [run on the second tester's SM-A556B](RUNTIME-TEST-MATRIX.md#a556b-working-installation) after a full BYI1 restore, read back byte for byte. So the frozen system and B vendor do not cause this failure by themselves; something else that differs between the phones does. That fits product as the cause and does not prove it, because the working phone's product was not read.
 
 ## Finding
 
@@ -159,7 +161,7 @@ What this shows:
 
 - **Nothing about product.** Neither attempt read a property file. The first phone's finding of 17 December stands as it was.
 - **The second phone fails earlier, and for another reason (proven by its log).** On both boots, first-stage init cannot set up verity for `/system` and panics. The Samsung vbmeta describes a 7,097,282,560-byte system, and the frozen system has no footer of its own. The second boot fails the same way, and the keys then select recovery.
-- **Its boot chain is not P's.** Its vbmeta and init_boot carry a valid Samsung signature, it has no Magisk, its first stage sets up verity for `/system`, and its super has no `dyndata`. What that tester flashed, and how, is not known.
+- **Its boot chain is not P's.** Its vbmeta and init_boot carry a valid Samsung signature, it has no Magisk, its first stage sets up verity for `/system`, and its super has no `dyndata`. What that tester flashed, and how, is not known. The tester later described it: the BYI1 firmware, the frozen pair flashed with TWRP, the stock boot and Samsung's own vbmeta.
 - **On this chain the frozen system cannot reach product, whatever product holds** (derived). A product-only test on this chain would show nothing about product.
 - **P mounted `/system` without verity.** Its first stage found no vbmeta partition (2437) and mounted system directly (2516). In AOSP that happens when no first-stage fstab entry asks for AVB, and vbmeta is then not opened at all (derived). P's bootloader also found verification disabled in vbmeta (13577), which on its own would skip verity for `/system` too (derived). The log does not say what made P's fstab ask for no AVB, a custom vendor_boot or Magisk.
 
@@ -228,15 +230,15 @@ First tester (the 17 December phone), read-only, in OrangeFox on BYI1 with ADB a
 
 Second tester (the 20 December phone):
 
-1. Say how the phone was installed: which files were flashed, from which package, with which tool (Odin, OrangeFox, fastbootd), and which recovery the phone has.
-2. If it has OrangeFox, the same read-only `check` records its six partitions, its product and its vbmeta flags. On its current chain it ends `boot_chain_not_as_failed_boot`, with nothing written.
+1. Done: the tester described the installation. The phone was then installed again and works ([record](RUNTIME-TEST-MATRIX.md#a556b-working-installation)).
+2. The read-only command in the same record gives this phone's product, ODM, DLKMs and effective SDK.
 
 Neither tester should reboot, flash, format or wipe anything for this. Do not change vbmeta, init_boot or vendor_boot to get past the check.
 
 Maintainer, in this order:
 
 1. Done: [run 50590403748](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/50590403748) ended `EXACT_REPLAY_COHERENT`, and `product-identity-lines.txt` holds only product-scoped identity. `checkvintf-eb.yml` can still give a second replay over the 1.0.5 base system.
-2. The second phone failed twice on its current chain, and cannot boot the frozen system on it (derived). Whether and how it should be set up otherwise is the maintainer's decision, and this report recommends no chain. The product-only test runs only where the kit reads vbmeta's flags as P's.
+2. Done: the second phone, which failed twice under Samsung's own vbmeta, was installed again and runs the frozen pair. The product-only test runs only where the kit reads vbmeta's flags as P's.
 3. When the first tester's report arrives, read the kit check's plan verdict, or run `python3 tools/eb_build_identity.py plan --bootcheck BootCheck-….json --paniccheck PanicCheck-….json`.
 4. Only if both confirm a foreign product, on P's chain: decide whether to approve the [product-only test](A556B-PRODUCT-ONLY-TEST.md). It restores only the tester's product from the official A556BXXSABYI1 firmware, an image with SHA-256 `014fac69…` and 1,885,954,048 bytes. It runs under the rollback plan the release draft requires, with a verified backup. No other partition changes.
-5. Read back with BootCheck or PanicCheck until `plan` reports `coherent_pending_boot_test`, then run one authorized B boot test. Until that test passes, B stays experimental and on hold.
+5. Read back with BootCheck or PanicCheck until `plan` reports `coherent_pending_boot_test`, then run one authorized boot test of that phone. B stays on hold until the maintainer decides.

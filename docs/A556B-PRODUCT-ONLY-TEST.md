@@ -1,8 +1,10 @@
 # A556B product-only test and rollback plan
 
-**Status: PREPARED, NOT APPROVED. Nothing has been written to any phone. The tool was tried only on a simulated phone. B is NOT boot-validated. HOLD. No flash approval.**
+**Status: PREPARED, NOT APPROVED. Nothing has been written to any phone. The tool was tried only on a simulated phone. The first tester's B is NOT boot-validated. HOLD. No flash approval.**
 
 **20 December:** a second tester's SM-A556B, with the same image, runs another boot chain, where both boots stopped in first-stage init before product was read. On such a chain the kit's `check` stops with `boot_chain_not_as_failed_boot` and nothing is written. See the [boot chain](#boot-chain) below.
+
+**21 December:** that second phone [runs the same frozen pair](RUNTIME-TEST-MATRIX.md#a556b-working-installation) after the full BYI1 firmware was restored in Odin. So this test is no longer needed to know whether the images can run on a B. It still answers why the first tester's phone fails.
 
 This plan tests one hypothesis: the tester's foreign product, with its global Android 16 identity, causes the [first fault](A556B-BOOT-ROOT-CAUSE.md) and the bootloop. The test changes only product, to the verified stock BYI1 image. One authorized boot then shows whether B boots.
 

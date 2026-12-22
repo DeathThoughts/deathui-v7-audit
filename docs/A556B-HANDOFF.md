@@ -1,6 +1,6 @@
 # DeathUI 9: SM-A556B boot failure, handoff
 
-**Status: first fault proven. Product is the most probable cause, not yet confirmed. The exact-image replay passed. A second tester's B failed earlier, in first-stage init, on another boot chain (20 December). The product-only test stops on such a chain. B is NOT boot-validated. HOLD. No flash approval.**
+**Status: first fault proven. Product is the most probable cause, not yet confirmed. The exact-image replay passed. A second tester's B failed earlier, in first-stage init, on another boot chain (20 December). The product-only test stops on such a chain. That second phone runs the same images since a full BYI1 restore, read back on 21 December. The first tester's B is NOT boot-validated. HOLD. No flash approval.**
 
 ## Summary
 
@@ -22,7 +22,8 @@
   - That phone's vbmeta and init_boot carry a valid Samsung signature, it has no Magisk and its super has no dyndata. The first tester's attempt P had a vbmeta with verification disabled, and its first stage mounted `/system` with no verity.
   - The frozen system has no AVB footer and no hash tree, so it cannot mount under that chain's verity (derived).
   - The product-only kit now reads vbmeta's flags and stops on any chain but P's. It never writes vbmeta. Which chain a B runs on is the maintainer's decision. See the [analysis](A556B-BOOT-ROOT-CAUSE.md#second-kernel-log-20-december).
-- **Next, in order:** the first tester's read-only check, then a product-only test with maintainer approval, then one authorized B boot test. Separately, ask the second tester how that phone was installed. Its boot chain is the maintainer's decision.
+- **Working B, 20 and 21 December:** the second tester's phone was restored to the full BYI1 firmware, installed again and works. Its `system` and `vendor` equal the frozen pair byte for byte ([record](RUNTIME-TEST-MATRIX.md#a556b-working-installation)). The images alone therefore do not explain the first tester's failure. This fits product as the cause and does not prove it.
+- **Next, in order:** product, ODM, DLKMs and the effective SDK of the working phone, read-only. For the first tester's phone, the read-only check, then a product-only test with maintainer approval, then one authorized boot test.
 
 ## Repositories and branch
 
@@ -269,7 +270,7 @@ The replay ran once by itself when `3a44fd6` reached the upstream `integration/d
 Codex's order: confirm the BYI1 product's content first, then test with only product changed.
 
 1. **Maintainer: the exact-image replay. Done:** [run 50590403748](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/50590403748) ended `EXACT_REPLAY_COHERENT` with SDK 37 effective. `product-identity-lines.txt` holds only `ro.product.*` lines and `ro.build.characteristics=phone`, which equals the system's.
-2. **Second tester: ask how the phone was installed.** Its 20 December log shows a Samsung-signed vbmeta and init_boot, no Magisk and no dyndata. Ask which files were flashed, from which package, with which tool, and which recovery the phone has. Whether and how its boot chain should change is the maintainer's decision. The product-only test runs only on attempt P's chain.
+2. **Second tester: how the phone was installed. Done:** the failed boots of 20 December had the BYI1 firmware, the frozen pair flashed with TWRP, the stock boot and Samsung's own vbmeta. The phone was then installed again and works ([record](RUNTIME-TEST-MATRIX.md#a556b-working-installation)). Still to read there: product, ODM, DLKMs and the effective SDK. The product-only test runs only on attempt P's chain.
 3. **First tester, read-only, in OrangeFox on BYI1 with ADB already authorized:** the product-only kit's `check` with Product ticked in OrangeFox Mount. It hashes all six partitions and reads vbmeta's flags. `python DeathUI9-PanicCheck-v2.zip --product --android-evidence` still gives the product reading alone. Collect the JSON privately, and ask what was installed before DeathUI 9 (any Android 16 / One UI 8 / DZI3-based ROM or separately flashed product). No reboot, flash or wipe.
 4. **Read the plan verdict** in the kit's report, or run `python3 tools/eb_build_identity.py plan --bootcheck <BootCheck.json> --paniccheck <PanicCheck.json>`.
    - Expected: product is the only blocker, with a global Android 16 identity line (`global_dzi3` or `global_sdk36`) in its property file.

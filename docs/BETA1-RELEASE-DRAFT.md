@@ -11,12 +11,12 @@
 | Device | Required baseline | Current scope |
 |---|---|---|
 | SM-A556E | A556EXXSABYI4 | Hima uses DeathUI 9 as his daily driver and reports that Night mode works. Exact image pair and broader hardware coverage pending. |
-| SM-A556B | A556BXXSABYI1 | **ON HOLD.** A tester reported a failed boot after the Android logo. Do not install this build on B. |
+| SM-A556B | A556BXXSABYI1, restored in full | **ON HOLD until the maintainer decides.** It [runs on one tester's phone](RUNTIME-TEST-MATRIX.md#a556b-working-installation), with the exact image pair read back, after a full BYI1 restore. On another tester's phone, whose product is unidentified, the boot failed after the Android logo. |
 | SM-A5560 and all other variants | None | Unsupported. |
 
 ## Known issues and release blockers
 
-The [A556B incident](RUNTIME-TEST-MATRIX.md#a556b-build-identity) blocks B distribution. The installed system and B vendor hashes match the frozen candidate. The tester forced a restart to enter recovery. The saved kernel buffer also records a separate automatic bootchecker restart. Investigate the DZI3 build override and identify product before attributing the original failure.
+The [A556B incident](RUNTIME-TEST-MATRIX.md#a556b-build-identity) blocks B distribution. The installed system and B vendor hashes match the frozen candidate. The tester forced a restart to enter recovery. The saved kernel buffer also records a separate automatic bootchecker restart. Investigate the DZI3 build override and identify product before attributing the original failure. The same pair runs on a second phone since 20 December, so the failure comes from something outside these two images.
 
 Both offline E/B snapshots return INCOMPATIBLE with [eight unresolved contracts](EB-COMPATIBILITY-MATRIX.md). Hima's [A556E report](RUNTIME-TEST-MATRIX.md#per-model-observations) supersedes the earlier low-light crash for that trial. Repeated Night, dim Auto and Super Night remain separate checks. Prior builds also showed an early ch_zygote abort, paired but silent Bluetooth audio, intermittent data loss and unreliable 5 GHz hotspot operation. Their status on the exact image pair remains open. Camera mode availability and quality, Gallery edits, messaging video, AOD, thermals and idle pressure require the [device checklist](RUNTIME-TEST-MATRIX.md). No UHD60, 8K, Horizon Lock, payment or security-service support claim.
 

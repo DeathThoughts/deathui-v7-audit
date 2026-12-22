@@ -10,7 +10,7 @@ The [A55x recovery builds workflow](../.github/workflows/a55x-recovery-build.yml
 | --- | --- | --- | --- | --- |
 | 21 December 2026 | The second tester's SM-A556B | OrangeFox CI for the SM-A556B, run 50893555318 (`c7e1103838aa…`) | Thanatos | The tester flashed `vendor_boot.img`, Android started and Wi-Fi works. On 20 December the same phone had no `wlan0` with Thanatos. |
 
-This is the tester's report, without a log or a hash read back from the phone. Nothing was reported yet on userdata decryption in this recovery, the stock kernel with this image, the SM-A556E or the other seven images.
+This is the tester's report, without a log or a hash of the recovery read back from the phone. The phone's `system` and `vendor` were read back the same day and equal the frozen DeathUI 9 pair ([record](RUNTIME-TEST-MATRIX.md#a556b-working-installation)). Nothing was reported yet on userdata decryption in this recovery, the stock kernel with this image, the SM-A556E or the other seven images.
 
 ## AVB verification and hardware status
 

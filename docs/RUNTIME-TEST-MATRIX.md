@@ -28,7 +28,30 @@ Maintainers can run `python tools/pack_eb_boot.py DeathUI9-BootCheck.zip` from t
 
 Review only the new `BootCheck-*.json` before sharing privately. Exit 2 marks incomplete or unexpected evidence. Exit 0 describes collection only. The automated boot field stays NOT TESTED. The manual result below remains FAIL. A missing panic marker cannot rule out a crash. Correlate a relevant earlier trace with the physical outcome and exact image provenance before changing the port.
 
-**20 December 2026 · second B tester · SM-A556B · A556BXXSABYI1 · FAIL (first-stage init), HOLD.** The maintainer relayed a private `last_kmsg` from another tester's phone with the same image, and does not know what else was flashed. Both boots stopped in first-stage init: the Samsung-signed top-level vbmeta had verification on, verity for `/system` could not be set up, and init panicked. No property file was read, so this report says nothing about product. The [analysis](A556B-BOOT-ROOT-CAUSE.md#second-kernel-log-20-december) has the lines. Ask the tester how the phone was installed. Do not change vbmeta, init_boot or vendor_boot to collect evidence.
+**20 December 2026 · second B tester · SM-A556B · A556BXXSABYI1 · FAIL (first-stage init), HOLD.** The maintainer relayed a private `last_kmsg` from another tester's phone with the same image, and does not know what else was flashed. Both boots stopped in first-stage init: the Samsung-signed top-level vbmeta had verification on, verity for `/system` could not be set up, and init panicked. No property file was read, so this report says nothing about product. The [analysis](A556B-BOOT-ROOT-CAUSE.md#second-kernel-log-20-december) has the lines. Ask the tester how the phone was installed. Do not change vbmeta, init_boot or vendor_boot to collect evidence. The tester later described it: the BYI1 firmware, the frozen pair flashed with TWRP, the stock boot and Samsung's own vbmeta. The phone [works since it was installed again](#a556b-working-installation).
+
+## A556B working installation
+
+**20 and 21 December 2026 · second B tester · SM-A556B · A556BXXSABYI1 · PASS (reported).** The phone that had stopped in first-stage init reached a usable DeathUI 9, Android 17 with One UI 9. The maintainer relayed the result with screenshots.
+
+Installation, as reported: the full official BYI1 firmware in Odin, one boot to the stock home screen, `system` and `vendor` of the frozen package with TWRP, then OrangeFox and a data format. The vbmeta that was active is not recorded. On 21 December the phone started with the [CI OrangeFox](A55X-RECOVERY-BUILDS.md#hardware-results) and Thanatos, and Wi-Fi worked.
+
+On 21 December the tester read both partitions on the running phone, as root. Both equal the [frozen reference](../references/eb-beta1.json).
+
+| Mapping | Bytes | SHA-256 |
+|---|---:|---|
+| system_a | 6,429,159,424 | `a77ef04ce0f0b490098b1e951a7f2ef2b8226df5db8f6ca95298dba7a9006081` |
+| vendor_a | 608,006,144 | `eb898202efde34e749914689ea614fa3f51d7c93277b353552c1385a220d618e` |
+
+- **Shown:** the frozen system and B vendor boot and run on an SM-A556B.
+- **For the first tester's phone:** BootCheck found the same two images there, so its failure comes from something else that differs between the phones. Its product mapping is 157,171,712 bytes larger than the BYI1 file, and Magisk is in its init_boot. This fits the [product hypothesis](A556B-BOOT-ROOT-CAUSE.md) and does not prove it.
+- **Not read on this phone:** product, ODM, both DLKMs, the vbmeta flags and the effective SDK. Its long-run stability and the [device checks](#per-model-observations) are open too.
+
+This read-only command, for a phone with root, prints the missing partitions and the effective identity. Compare the partitions with the SM-A556B `stock` entries of the reference. The product should be 1,885,954,048 bytes, SHA-256 `014fac69…`, and the last two lines `37` and `S741BXXS3AZK1`.
+
+```sh
+su -c 's=$(getprop ro.boot.slot_suffix); for p in product odm vendor_dlkm system_dlkm; do blockdev --getsize64 /dev/block/mapper/$p$s; sha256sum /dev/block/mapper/$p$s; done; getprop ro.build.version.sdk; getprop ro.build.version.incremental'
+```
 
 ## Previous kernel panic
 
@@ -152,13 +175,15 @@ The checker row requires its own explicit result. Even if the inventory matches,
 
 **SM-A556B report, 17 December 2026.** The [B field report](#a556b-boot-investigation) blocks testing beyond boot.
 
+**SM-A556B follow-up, 21 December 2026.** The second tester's phone [runs the frozen pair](#a556b-working-installation), so the remaining checks can be done there. Wi-Fi works, with no band or traffic recorded. The tester found no other bug besides a Google dialog about devices on the local network.
+
 PASS or FAIL (reported) records a specific tester observation. NOT TESTED means a separate result for that row has not been documented. The general success report does not establish every individual check. The exact-pair hardware gate remains open for each model.
 
 In guided mode record each check separately as PASS, FAIL, WARNING or NOT TESTED. Indicate a regression only if there is a matched comparison. Each session records model, firmware, region, image hashes, UTC time, alias and phase. Retain mode, frame rate, failure stage and sanitized evidence references alongside each specific observation. Use a fresh session for a different image pair, frame rate or codec.
 
 | Observation and evidence | A556E | A556B |
 |---|---|---|
-| Reached usable Android UI | PASS (reported) | FAIL (reported) |
+| Reached usable Android UI | PASS (reported) | PASS (reported, second tester), FAIL (reported, first tester) |
 | Used as the primary ROM for daily tasks | PASS (reported) | NOT TESTED |
 | Cold boot, reboot, touch, multi-touch and display | NOT TESTED | NOT TESTED |
 | Local media, audible A2DP, resume, reconnect, second supported codec, headset calls | NOT TESTED | NOT TESTED |
