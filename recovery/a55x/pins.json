@@ -2,6 +2,7 @@
   "orangefox_device": {
     "url": "https://gitlab.com/OrangeFox/device/a55x.git",
     "commit": "55a10875b73ebd48250c5594b5572c800d607d3e",
+    "scsc_mx_sha256": "90e3109caa9e86a0c6033d2e48fe938ea107d6283f754825c7ffb4a752e8ceff",
     "overlay_base_blobs": {
       "vendor_ramdisk/module_selector.c": "fa178bbbbf3e052c9f357367e364ab11a93093ca",
       "vendor_ramdisk/order_module_ramdisk.py": "42dde54abd8624dfe8ef808122ddabc81990159e",

@@ -151,12 +151,13 @@ references() {
     thanatos
 }
 
-# Every CI artifact present, as "flavor model directory". A build that failed has none.
+# Every CI artifact present, as "flavor model directory", where the model of an image for both phones is
+# "unified". A build that failed has none.
 # Each consumer checks the artifact's own SHA256SUMS first, so a damaged download is not used.
 built() {
     local flavor model directory
     for flavor in "${flavors[@]}"; do
-        for model in "${models[@]}"; do
+        for model in unified "${models[@]}"; do
             directory=$artifacts/a55x-$flavor-$model-offline
             [[ -f $directory/vendor_boot.img ]] && printf '%s %s %s\n' "$flavor" "$model" "$directory"
         done
@@ -174,15 +175,19 @@ label() {
 }
 
 report() {
-    local args=() model flavor directory name title
+    local args=() phones model flavor directory name title
     for model in "${models[@]}"; do
         args+=(--stock "$model=$work/stock/$model/vendor_boot.img"
             --stock-wlan "$model=$work/stock/$model/scsc_wlan.ko")
     done
     while read -r flavor model directory; do
         (cd "$directory" && sha256sum -c --quiet SHA256SUMS)
-        args+=(--image "$(label "$flavor"):$model=$directory/vendor_boot.img")
         record "$(sha256sum "$directory/vendor_boot.img" | cut -d ' ' -f 1)  $(label "$flavor") $model vendor_boot.img"
+        phones=("$model")
+        if [[ $model == unified ]]; then phones=("${models[@]}"); fi
+        for model in "${phones[@]}"; do
+            args+=(--image "$(label "$flavor"):$model=$directory/vendor_boot.img")
+        done
     done < <(built)
     while read -r name title; do
         [[ -f $work/references/$name.img ]] || continue

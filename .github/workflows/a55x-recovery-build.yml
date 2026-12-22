@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
-      flavors: ${{ steps.matrix.outputs.flavors }}
+      builds: ${{ steps.matrix.outputs.builds }}
     steps:
       - name: Select recovery builds
         id: matrix
@@ -25,11 +25,14 @@ jobs:
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           # The pushed commit can name the recoveries it changes, as in "[only: twrp orangefox]".
+          # OrangeFox and TWRP make one image for both models, H-Death and AERA one for each.
           set -euo pipefail
           only=$(sed -nE 's/.*\[only: ([a-z ]+)\].*/\1/p' <<< "$MESSAGE" | head -n 1)
-          jq -nrc --arg only "${only:-orangefox twrp hdeath aera}" '($only | split(" ")) as $flavors
-            | if $flavors - ["orangefox", "twrp", "hdeath", "aera"] == [] then "flavors=\($flavors)"
-              else error("unknown recovery in: \($only)") end' >> "$GITHUB_OUTPUT"
+          jq -nrc --arg only "${only:-orangefox twrp hdeath aera}" '
+            ["SM-A556B", "SM-A556E"] as $models
+            | {orangefox: ["unified"], twrp: ["unified"], hdeath: $models, aera: $models} as $recoveries
+            | [$only | split(" ")[] | {flavor: ., model: ($recoveries[.] // error("unknown recovery: \(.)"))[]}]
+            | "builds=\(.)"' >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
@@ -54,8 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: [SM-A556B, SM-A556E]
-        flavor: ${{ fromJSON(needs.tests.outputs.flavors) }}
+        include: ${{ fromJSON(needs.tests.outputs.builds) }}
     env:
       MODEL: ${{ matrix.model }}
       FLAVOR: ${{ matrix.flavor }}
@@ -83,6 +85,7 @@ jobs:
           git lfs install --skip-repo
 
       - name: Fetch and verify stock inputs
+        if: matrix.model != 'unified'
         env:
           GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
         run: |
@@ -154,7 +157,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Ready before the eight builds finish: the testers flash it before any recovery image.
+  # Ready before the builds finish: the testers flash it before any recovery image.
   vbmeta:
     needs: tests
     runs-on: ubuntu-24.04

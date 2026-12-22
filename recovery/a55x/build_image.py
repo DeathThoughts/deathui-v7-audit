@@ -51,17 +51,6 @@ def recovery_fragment(image):
     return fragment
 
 
-def stock_module(stock):
-    matches = {
-        entry.data
-        for fragment in stock.fragments if fragment.kind != 2
-        for path, entry in fragment_files(fragment).items()
-        if Path(path).name == "scsc_mx.ko"
-    }
-    module, = matches
-    return module
-
-
 def stage_aera(stock, vendor, device):
     output = vendor.parent / "vendor-files"
     subprocess.run(["fsck.erofs", f"--extract={output}", str(vendor)], check=True)
@@ -215,12 +204,6 @@ def main():
         staged = []
         if flavor == "aera":
             staged = stage_aera(stock, stock_dir / "vendor.img", device)
-        elif flavor in ("orangefox", "twrp"):
-            target = device / "prebuilt/module-sets/6.1.93-android14-11/lib/modules/scsc_mx.ko"
-            if not target.is_file():
-                raise FileNotFoundError(target)
-            target.write_bytes(stock_module(stock))
-            staged = [str(target.relative_to(device))]
         # The list shows which stock file each build took, so the B and E builds can be compared.
         for name in staged:
             print(f"{digest(device / name)}  {name}")

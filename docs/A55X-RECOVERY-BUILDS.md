@@ -2,7 +2,7 @@
 
 This audit covers the OrangeFox and TWRP module selector and the published SM-A556B, SM-A556E, OrangeFox R12.0_8 and AERA alpha11 reference images. The selector was compiled and tested offline, and then one image was tried on a phone: see [Hardware results](#hardware-results).
 
-The [A55x recovery builds workflow](../.github/workflows/a55x-recovery-build.yml) builds unofficial OrangeFox, TWRP, H-Death and AERA test images for each model and compares them with these references. Apart from the hardware results, every result below was compiled and checked offline.
+The [A55x recovery builds workflow](../.github/workflows/a55x-recovery-build.yml) builds unofficial test images and compares them with these references: OrangeFox and TWRP as [one image for both models](#one-image-for-both-models), H-Death and AERA for each model. Apart from the hardware results, every result below was compiled and checked offline.
 
 ## Hardware results
 
@@ -39,6 +39,14 @@ The workflow's `compare` job runs the same check with [`tools/a55x_selector_smok
 
 On B and E, the stock bank's `scsc_mx` provides matching CRCs for all 47 shared symbols imported by the stock `scsc_wlan`. The LineageOS bank provides matching CRCs for 45, with differences in `scsc_service_register_observer` and `scsc_service_unregister_observer`. This checks the module-to-module dependency. It leaves kernel-to-module loading and Wi-Fi on the device for runtime validation.
 
+## One image for both models
+
+The OrangeFox and TWRP images serve the SM-A556B and the SM-A556E, as OrangeFox's own releases do. Up to run 50950502427 the CI built them per model. Those pairs differ in the model name, the build stamps and one file: the `scsc_mx.ko` (Wi-Fi and Bluetooth core driver) in the bank for the stock kernel.
+
+It is also the only file that differs between the DLKM ramdisks of BYI1 and BYI4. Compared function by function, the two are the same code with another release number, 23 on the SM-A556B and 26 on the SM-A556E, which the driver only reports as its version. Their 118 exports, their imports and their strings are identical, and the five modules of either phone that use the driver (`scsc_wlan`, `scsc_bt`, `scsc_mmap`, `scsc_wifilogger` and `mx_client_test`) match both.
+
+The unified images keep the SM-A556E's file, which the tree and R12.0_8 already carry, so the CI changes no module. It has run on an SM-A556B: the first tester's kernel log of 17 December comes from a phone with R12.0_8. Its recovery boot prints driver release 12.23.0.147.26, and in the Android boot before it the phone's own `scsc_wlan` loaded and created `wlan0`.
+
 ## Fastboot mode and the vendor partition
 
 On 20 December 2026 the second tester could not flash `vendor` in the fastboot mode of OrangeFox R12.0_8 on the SM-A556B. The phone answered `Writing 'vendor_a' FAILED (remote: 'No such file or directory')` and `partition-size:vendor_a FAILED (remote: 'Could not open partition')`, while the other logical partitions gave their sizes. An older TWRP flashed the same image on that phone.
@@ -62,19 +70,19 @@ H-Death and AERA mount vendor in `hdeath-tee.sh` and keep it mounted, also in fa
 
 ## CI builds
 
-Each build job writes `a55x-<flavor>-<model>-offline`: `vendor_boot.img`, the Odin tar `vendor_boot.img.tar`, `SHA256SUMS`, a README, the AVB footer report with the run's public key, the source manifest and commits, what the CI changed in the device tree and in `bootable/recovery` (`a55x.diff` and `recovery.diff`), and the hashes of the stock files staged into the tree. For H-Death and AERA, `replaced-files.txt` lists the platform and DLKM files of the compiled tree that gave way to the stock ones.
+Each build job writes `a55x-<flavor>-<model>-offline`, where the model of OrangeFox and TWRP is `unified`: `vendor_boot.img`, the Odin tar `vendor_boot.img.tar`, `SHA256SUMS`, a README, the AVB footer report with the run's public key, the source manifest and commits, what the CI changed in the device tree and in `bootable/recovery` (`a55x.diff` and `recovery.diff`). For H-Death and AERA, `prepared-files.sha256` has the hashes of the stock files staged into the tree, and `replaced-files.txt` lists the platform and DLKM files of the compiled tree that gave way to the stock ones.
 
-OrangeFox and H-Death also get `a55x-<flavor>-<model>-installer`, the zip each project publishes for flashing from an installed recovery. OrangeFox's own build makes its zip, and the job checks that the image inside is the one in the `offline` artifact, whose AVB footer differs. H-Death's `tools/make-ota-zip.py` packs the finished image. Both zips write `vendor_boot` in both slots, so no slot keeps the old one, and neither can tell an SM-A556B from an SM-A556E: take the zip of the phone's model.
+OrangeFox and H-Death also get `a55x-<flavor>-<model>-installer`, the zip each project publishes for flashing from an installed recovery. OrangeFox's own build makes its zip, and the job checks that the image inside is the one in the `offline` artifact, whose AVB footer differs. H-Death's `tools/make-ota-zip.py` packs the finished image. Both zips write `vendor_boot` in both slots, so no slot keeps the old one. H-Death's cannot tell an SM-A556B from an SM-A556E: take the zip of the phone's model.
 
 | Flavor | Tree | What the CI changes |
 | --- | --- | --- |
-| OrangeFox, TWRP | OrangeFox `device/a55x` at `55a10875` (`feature/my-changes`), synced with the OrangeFox 12.1 or minimal TWRP 12.1 sources | The selector and fastboot overlays above; the stock `scsc_mx.ko` of the model in the `6.1.93-android14-11` bank; `OF_ENABLE_FRP_ADDON=0`, where the tree sets 1; unofficial labels, with `OF_ADVANCED_SECURITY=1` set by hand because OrangeFox sets it only for its Stable label. The DTB stays OrangeFox's. |
+| OrangeFox, TWRP | OrangeFox `device/a55x` at `55a10875` (`feature/my-changes`), synced with the OrangeFox 12.1 or minimal TWRP 12.1 sources | The selector and fastboot overlays above; `OF_ENABLE_FRP_ADDON=0`, where the tree sets 1; unofficial labels, with `OF_ADVANCED_SECURITY=1` set by hand because OrangeFox sets it only for its Stable label. The DTB stays OrangeFox's. |
 | H-Death | `simplehima/h-death-recovery` at `0522ccde`, minimal TWRP 12.1 sources, `bootable/recovery` at `5c3d206a` | The project's theme and GUI patches; the recovery fragment repacked into the model's stock `vendor_boot`; unofficial labels. |
 | AERA | `simplehima/android_device_samsung_a55x-AERA` at `30e4f6e2`, `AERA-Recovery/android_manifest` at `aabd43b2`, with the 47 projects it leaves on moving branches pinned by [`aera_lock.xml`](../recovery/a55x/aera_lock.xml) | The blobs and DTB from the model's stock images; the files of [`aera_left_out.txt`](../recovery/a55x/aera_left_out.txt) out of the ramdisk; the recovery fragment repacked into the model's stock `vendor_boot`; no debug information in the object files, which filled the runner's disk; unofficial labels. |
 
 Space used of the 64 MiB, in MiB: OrangeFox 53.0, TWRP 42.1, H-Death 56.1, AERA 63.8.
 
-Every label edit must match exactly one line of the tree, or the job fails: a CI image shows an `unofficial` or `-ci-` version, and AERA `A55x CI` as its maintainer, instead of the maintainer's name or a release version. `PRODUCT_MODEL` is the model of the build. The stock inputs come from the stock releases and are checked against the frozen pins in [`references/eb-beta1.json`](../references/eb-beta1.json); the stock `vendor` comes from the archive's `vendor_a.img`.
+Every label edit must match exactly one line of the tree, or the job fails: a CI image shows an `unofficial` or `-ci-` version, and AERA `A55x CI` as its maintainer, instead of the maintainer's name or a release version. H-Death and AERA carry the model of the build in `PRODUCT_MODEL`; OrangeFox and TWRP keep the tree's `Galaxy A55`. The stock inputs come from the stock releases and are checked against the frozen pins in [`references/eb-beta1.json`](../references/eb-beta1.json); the stock `vendor` comes from the archive's `vendor_a.img`.
 
 The H-Death and AERA images keep the model's stock header, board string, command line, DTB, bootconfig, platform and DLKM fragments byte for byte. Only the recovery fragment changes, with the ramdisk and table sizes in the header. They carry no LineageOS modules, so the LineageOS 6.1.177 kernel is unsupported with them; for that kernel use the OrangeFox or TWRP build. On the SM-A556E that runs AERA alpha11 day to day, these two builds also swap alpha11's platform and DLKM fragments for the stock E ones; that change was not tried on that phone. The published alpha11 and H-Death 2.5 share those two fragments, and 264 of their 302 files are not the ones of stock BYI4: all 261 modules, `first_stage_ramdisk/dpolicy` and both copies of the SGPU firmware `vangogh_lite_unified_evt0.bin`. Their board string is `SRPWK16A007`, and BYI4's is `SRPWK16A010`, so they probably come from another SM-A556E firmware.
 

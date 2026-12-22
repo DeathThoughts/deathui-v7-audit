@@ -63,7 +63,9 @@ case "$FLAVOR" in
     hdeath) project=H-Death ;;
     aera) project=AERA ;;
 esac
-printf '%s\n' "Unofficial $project test build for the $MODEL from the A55x CI. It is not a release of the $project project." \
+phones=$MODEL
+if [[ $MODEL == unified ]]; then phones='SM-A556E and the SM-A556B'; fi
+printf '%s\n' "Unofficial $project test build for the $phones from the A55x CI. It is not a release of the $project project." \
     'Compiled and checked offline only; not tested on a phone.' \
     'AVB footer checked offline with the included CI public key. The bootloader does not trust that key:' \
     'the phone needs a vbmeta with verification disabled (flags 2), as in the a55x-vbmeta-disabled artifact.' \

@@ -63,9 +63,16 @@ log_headroom() {
     done
 }
 
+# OrangeFox and TWRP make one image for both models. H-Death and AERA are repacked on each model's stock image.
+case "$FLAVOR:$MODEL" in
+    orangefox:unified | twrp:unified | hdeath:SM-A556[BE] | aera:SM-A556[BE]) ;;
+    *)
+        echo "there is no $FLAVOR build for $MODEL" >&2
+        exit 1
+        ;;
+esac
 variant=${MODEL#SM-A556}
 variant=${variant,,}
-[[ $variant == b || $variant == e ]]
 
 case "$FLAVOR" in
     orangefox)
@@ -106,9 +113,12 @@ case "$FLAVOR" in
             [[ $(git -C "$device" hash-object "$path") == "$expected" ]]
             cp "$audit/recovery/a55x/overlay/$path" "$device/$path"
         done < <(jq -r '.orangefox_device.overlay_base_blobs | to_entries[] | [.key,.value] | @tsv' "$pins")
+        # The two stock scsc_mx.ko are one driver with two release numbers, and it is the only stock module here
+        # that differs between the models. The tree's bank for the stock kernel holds the SM-A556E's.
+        sha256sum -c - <<< "$(jq -er .orangefox_device.scsc_mx_sha256 "$pins")  $device/prebuilt/module-sets/6.1.93-android14-11/lib/modules/scsc_mx.ko"
         # The tree puts its maintainer's name in the version, and a CI build is not the maintainer's release.
         # The FRP addon stays out of the menu: it discards the whole block device in ro.frp.pst.
-        replace_once "$device/BoardConfig.mk" '^TW_DEVICE_VERSION := EgaschNSK$' "TW_DEVICE_VERSION := unofficial-$MODEL"
+        replace_once "$device/BoardConfig.mk" '^TW_DEVICE_VERSION := EgaschNSK$' 'TW_DEVICE_VERSION := unofficial-a55x'
         replace_once "$device/vendorsetup.sh" '^export OF_MAINTAINER=.*$' 'export OF_MAINTAINER="A55x CI"'
         replace_once "$device/vendorsetup.sh" '^export FOX_BUILD_TYPE=.*$' 'export FOX_BUILD_TYPE=Unofficial'
         replace_once "$device/vendorsetup.sh" '^export OF_ENABLE_FRP_ADDON=.*$' 'export OF_ENABLE_FRP_ADDON=0'
@@ -133,8 +143,10 @@ case "$FLAVOR" in
         git -C bootable/recovery apply "$device/patches/aera-reboot-download.patch"
         ;;
 esac
-replace_once "$device/twrp_a55x.mk" '^PRODUCT_MODEL := .*$' "PRODUCT_MODEL := $MODEL"
-python3 "$audit/recovery/a55x/build_image.py" prepare "$MODEL" "$FLAVOR" "$stock" "$device" /dev/null | tee "$output/prepared-files.sha256"
+if [[ $MODEL != unified ]]; then
+    replace_once "$device/twrp_a55x.mk" '^PRODUCT_MODEL := .*$' "PRODUCT_MODEL := $MODEL"
+    python3 "$audit/recovery/a55x/build_image.py" prepare "$MODEL" "$FLAVOR" "$stock" "$device" /dev/null | tee "$output/prepared-files.sha256"
+fi
 # orangefox_sync.sh clones some projects outside the manifest, so sources.xml alone misses them.
 for project in device/samsung/a55x bootable/recovery vendor/recovery vendor/twrp \
     system/vold system/update_engine external/zstd; do
@@ -181,7 +193,6 @@ source build/envsetup.sh
 set -e
 declare -F lunch mka >/dev/null
 export ALLOW_MISSING_DEPENDENCIES=true
-export FOX_VARIANT="$MODEL"
 if [[ $FLAVOR == aera ]]; then
     # Android 16's object files filled the runner's disk at a third of the build, mostly with debug
     # information. The recovery ramdisk takes stripped binaries, so compile without it.
