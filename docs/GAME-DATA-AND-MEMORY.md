@@ -74,7 +74,7 @@ Both files are stored compressed, in blocks of their own. Their new contents hav
 
 The two lines replace a comment in `build.prop`, and a line of `#` keeps its length.
 
-The corrected image has 6,429,159,424 bytes, like the frozen one, and the SHA-256 `1ddf719816dce1c1d474a12c19886773d74c51bcb8a4b5788b1c4c5d7fb81db2`. It mounts, both files read back correctly, and all 7,537 entries keep their owner, mode, size, time and SELinux label. The hash holds for liblz4 1.9.4, the version of Ubuntu 24.04. Undoing the change means flashing the frozen system again.
+The corrected image has 6,429,159,424 bytes, like the frozen one, and the SHA-256 `1ddf719816dce1c1d474a12c19886773d74c51bcb8a4b5788b1c4c5d7fb81db2`. It mounts, both files read back correctly, and all 7,537 entries keep their owner, mode, size, time and SELinux label. The kernel of Thanatos 1.2.1 (6.1.177, in QEMU) reads both files right as well: whole, mapped, and in 799 small reads with an emptied cache. The hash holds for liblz4 1.9.4, the version of Ubuntu 24.04. Undoing the change means flashing the frozen system again.
 
 ## Still open
 
