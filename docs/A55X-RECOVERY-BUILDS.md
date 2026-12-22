@@ -41,9 +41,11 @@ On B and E, the stock bank's `scsc_mx` provides matching CRCs for all 47 shared 
 
 ## Fastboot mode and the vendor partition
 
-On 20 December 2026 the second tester could not flash `vendor` in the fastboot mode of OrangeFox R12.0_8 on the SM-A556B. The phone answered `Writing 'vendor_a' FAILED (remote: 'No such file or directory')` and `partition-size:vendor_a FAILED (remote: 'Could not open partition')`, while the other logical partitions gave their sizes. An older TWRP flashed the same image.
+On 20 December 2026 the second tester could not flash `vendor` in the fastboot mode of OrangeFox R12.0_8 on the SM-A556B. The phone answered `Writing 'vendor_a' FAILED (remote: 'No such file or directory')` and `partition-size:vendor_a FAILED (remote: 'Could not open partition')`, while the other logical partitions gave their sizes. An older TWRP flashed the same image on that phone.
 
 This is the cause as read in the sources, not yet confirmed on a phone. TWRP and OrangeFox map all logical partitions when they start. In fastboot mode they then unmap them once, because `fastbootd` maps a partition itself when it opens it and fails if the name is still mapped. The `prepare_stock_tee.sh` of the a55x tree runs in every recovery start, fastboot mode included, and mounts the phone's vendor for a moment to copy the TEE files that decryption needs. If that overlaps with the unmapping, vendor stays mapped and nothing tries again.
+
+The two TWRP images of the DeathUI 8 packs, which the maintainer reports do flash `vendor`, fit this. They are `3.7.1_12-TND_B004` for the SM-A556B (`vendor_boot.img` `1d4ec889edaa…`) and `3.7.1_12-Lyinceer_04` for the SM-A556E (`cb534432238a…`). Neither has the script, and nothing in their init files mounts the phone's vendor. Their `fastbootd` is byte for byte the one in the CI TWRP (`38331e9550ac…`), so the fastboot program itself is not what differs. Two warnings about reusing them: their platform and DLKM ramdisks come from another firmware (264 of 303 entries differ from BYI1 and BYI4), so they are for flashing only, and the SM-A556E one holds `nuker.sh`, which its `decrypt` command runs.
 
 The overlay makes the script read `ro.twrp.fastbootd`, which both recoveries set before they map the partitions, and stop there in fastboot mode, where nothing is decrypted. [`tests/test_a55x_stock_tee.py`](../tests/test_a55x_stock_tee.py) runs the script in both modes with stand-ins for the commands it calls. The images of run 50893555318 do not have this change.
 
