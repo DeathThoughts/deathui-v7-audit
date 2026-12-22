@@ -176,11 +176,11 @@ The checker row requires its own explicit result. Even if the inventory matches,
 
 **Report received 16 December 2026.** Hima used the latest system on a physical SM-A556E. The maintainer relayed that general use and the camera at night worked. There are no logs for this report. The latest repository system is `ec0d526e` from [run 49648289587](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/49648289587). That association comes from the version description. No independent tester-side hashes, region, change list or precise test time are available. No matched regression comparison was supplied.
 
-**SM-A556E follow-up, 17 December 2026.** The maintainer confirmed that Hima uses DeathUI 9 as his primary ROM. This strengthens the ordinary-use observation on the same handset. No duration, incident count or additional device was reported.
+**SM-A556E follow-up, 17 December 2026.** The maintainer confirmed that Hima uses DeathUI 9 as their primary ROM. This strengthens the ordinary-use observation on the same handset. No duration, incident count or additional device was reported. On 21 December the maintainer added that this phone was installed with the same steps as the [working SM-A556B](#a556b-working-installation). Its partitions have not been read back.
 
 **SM-A556B report, 17 December 2026.** The [B field report](#a556b-boot-investigation) blocks testing beyond boot.
 
-**SM-A556B follow-up, 21 December 2026.** The second tester's phone [runs the frozen pair](#a556b-working-installation), so the remaining checks can be done there. Wi-Fi works, with no band or traffic recorded. The camera works in normal and Night modes. Many normal shots in a row gave no crash and some lag, and the camera offers 4K60; no recorded file was checked. The tester found no other bug besides a Google dialog about devices on the local network.
+**SM-A556B follow-up, 21 December 2026.** The second tester's phone [runs the frozen pair](#a556b-working-installation), so the remaining checks can be done there. Wi-Fi works, with no band or traffic recorded. The camera works in normal and Night modes. Many normal shots in a row gave no crash and some lag, and the camera offers 4K60. The tester found no other bug besides a Google dialog about devices on the local network. Later that day the maintainer relayed that calls, mobile data, Bluetooth audio and recorded video work there too, without bugs. That report names no headset, codec, network or recording mode, so each stands only for its part of a row below.
 
 PASS or FAIL (reported) records a specific tester observation. NOT TESTED means a separate result for that row has not been documented. The general success report does not establish every individual check. The exact-pair hardware gate remains open for each model.
 
@@ -191,18 +191,18 @@ In guided mode record each check separately as PASS, FAIL, WARNING or NOT TESTED
 | Reached usable Android UI | PASS (reported) | PASS (reported, second tester), FAIL (reported, first tester) |
 | Used as the primary ROM for daily tasks | PASS (reported) | NOT TESTED |
 | Cold boot, reboot, touch, multi-touch and display | NOT TESTED | NOT TESTED |
-| Local media, audible A2DP, resume, reconnect, second supported codec, headset calls | NOT TESTED | NOT TESTED |
-| Speaker, recorded microphone playback and ordinary calls both ways | NOT TESTED | NOT TESTED |
+| Local media, audible A2DP, resume, reconnect, second supported codec, headset calls | NOT TESTED | Bluetooth audio PASS (reported, second tester), the rest NOT TESTED |
+| Speaker, recorded microphone playback and ordinary calls both ways | NOT TESTED | Calls PASS (reported, second tester), the rest NOT TESTED |
 | Daylight rear and front, ultrawide, macro focus, portrait and HDR save | NOT TESTED | NOT TESTED |
 | Night camera use without the earlier crash | PASS (reported) | PASS (reported, second tester) |
 | Dim Auto and Super Night tested independently | NOT TESTED | NOT TESTED |
 | Repeated Night after reopening Camera, save and image quality | NOT TESTED | NOT TESTED |
-| Front/rear 1080p and supported 4K separately, actual FPS, audio sync and playback | NOT TESTED | NOT TESTED |
+| Front/rear 1080p and supported 4K separately, actual FPS, audio sync and playback | NOT TESTED | Recorded video PASS (reported, second tester), the separate modes NOT TESTED |
 | Gallery edit, save a copy, reopen and pet detector on test media | NOT TESTED | NOT TESTED |
 | WhatsApp, Telegram and screen recording playback without sending | NOT TESTED | NOT TESTED |
 | Wi-Fi client traffic on each permitted band and reconnect | NOT TESTED | NOT TESTED |
 | Hotspot on each permitted band, association, traffic and sharing | NOT TESTED | NOT TESTED |
-| Cellular data, app switching, handover, ordinary SMS and calls with consent | NOT TESTED | NOT TESTED |
+| Cellular data, app switching, handover, ordinary SMS and calls with consent | NOT TESTED | Mobile data and calls PASS (reported, second tester), the rest NOT TESTED |
 | Harmless NFC tag, outdoor GNSS fix, orientation, proximity and brightness | NOT TESTED | NOT TESTED |
 | Existing fingerprint, AOD, wake, lock and unlock cycles | NOT TESTED | NOT TESTED |
 | GPU rendering, app switching, thermal behavior, service and SystemUI stability | NOT TESTED | NOT TESTED |
