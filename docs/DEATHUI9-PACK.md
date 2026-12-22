@@ -70,7 +70,7 @@ The second bracket is the firmware that the ROM was ported from, not the firmwar
 
 ## The recovery installer
 
-[`pack/installer`](../pack/installer) is the zip's `update-binary`, a static Go program. A shell script does not work here, because the `unzip` of both recoveries holds a whole file in memory and the system image is larger than that.
+The pack is the flashable zip, and there is no second one inside. The recovery installs it whole, and a note in its root says so. [`pack/installer`](../pack/installer) is its `update-binary`, a static Go program. A shell script does not work here, because the `unzip` of both recoveries holds a whole file in memory and the system image is larger than that.
 
 It writes `vendor` and `system` of the slot in use and nothing else: no firmware, boot or recovery image, no user data, no slot change. In this order it
 
@@ -88,6 +88,8 @@ There is no `updater-script` in the zip. OrangeFox takes a zip with one for a RO
 copy-partitions stays a zip of its own. It is needed once per phone, and the DeathUI zip never touches firmware.
 
 It does not resize partitions. Flashing with `fastboot` shrinks `system` and `vendor` to the size of the images, so a later DeathUI with larger images will not fit in the recovery any more. The installer then asks for the stock firmware, and `fastboot` can still flash it, because it resizes.
+
+**Install Image is a trap.** In both recoveries its list has the whole `super` partition, but neither `system` nor `vendor`. The system image is smaller than `super`, so the recovery would write it over the table of all logical partitions, and only the stock firmware in Odin would bring them back. This comes from the source of both recoveries (`Setup_Super_Partition`), and the ReadME warns about it.
 
 ## The flash scripts
 

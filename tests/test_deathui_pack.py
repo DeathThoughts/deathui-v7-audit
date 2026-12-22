@@ -86,7 +86,7 @@ class LayoutTests(PackTests):
         folders = {name.split('/')[1] for name in self.names() if name.startswith(REAL['folder'] + '/')}
         self.assertEqual(folders, {'ReadME.txt', 'Changelog.txt', 'Credits and Sources.txt', 'SHA256SUMS.txt', 'Useful APKs',
                                    'Useful Modules', 'Fastboot Flashable Files', 'Odin Flashable Files', 'Optional Flashable Files'})
-        self.assertIn(REAL['thanks'], self.names())
+        self.assertEqual({name.split('/')[0] for name in self.names()}, {'META-INF', REAL['folder'], *REAL['root']})
 
     def test_odin_files(self):
         self.assertEqual(len(self.pack['odin']), 2)

@@ -106,7 +106,7 @@ def build(pack, lock, inputs, installer, output):
     pinned = {pack['images']['system']: pack['corrected_system']['sha256'],
               **{file: lock['profiles'][model]['vendor']['sha256'] for model, file in vendors.items()}, **pack['files']}
     names = [*texts, *pinned, *pack['odin'], 'SHA256SUMS.txt']
-    check_names([folder, pack['file'], pack['thanks'], *names])
+    check_names([folder, pack['file'], *pack['root'], *names])
     check_names([pack['name'].replace(':', '')])
     for name in (pack['images']['system'], *vendors.values()):
         if not name.startswith(FASTBOOT + '/'):
@@ -135,7 +135,8 @@ def build(pack, lock, inputs, installer, output):
         # to which it has to do more.
         add(INSTALLER, installer.read_bytes(), mode=0o755)
         add(MANIFEST, json.dumps(install_manifest(pack, lock), indent=1).encode())
-        add(pack['thanks'], b'')
+        for name, text in pack['root'].items():
+            add(name, f'{text}\r\n'.encode('ascii') if text else b'')
         for name, text in texts.items():
             shell = name.endswith('.sh')
             # cmd and older Windows editors need their own line ends.

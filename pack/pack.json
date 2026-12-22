@@ -3,7 +3,10 @@
   "file": "DeathUI-9-Revived-Beta-1.zip",
   "date": "2026-12-22",
   "folder": "DeathUI 9 Revived [Beta 1]",
-  "thanks": "Thank you for using DeathUI.txt",
+  "root": {
+    "Flash this whole zip in the recovery.txt": "This zip is the installer. Flash it in the recovery as you downloaded it, without extracting it.",
+    "Thank you for using DeathUI.txt": ""
+  },
   "corrected_system": {
     "bytes": 6429159424,
     "sha256": "0e0e57d0146e5a500def7d9f9c321623c3d2597d6e5be978de49e8976a84dfe8"
