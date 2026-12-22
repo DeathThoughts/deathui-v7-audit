@@ -49,6 +49,15 @@ The two TWRP images of the DeathUI 8 packs, which the maintainer reports do flas
 
 The overlay makes the script read `ro.twrp.fastbootd`, which both recoveries set before they map the partitions, and stop there in fastboot mode, where nothing is decrypted. [`tests/test_a55x_stock_tee.py`](../tests/test_a55x_stock_tee.py) runs the script in both modes with stand-ins for the commands it calls. The images of run 50893555318 do not have this change.
 
+[Run 50950502427](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/50950502427) built TWRP and OrangeFox with it, from the same sources. Compared file by file with run 50893555318, each image differs only in this script, the build date and IDs, and the ramdisk's two file lists. The OrangeFox for the SM-A556B is therefore the image that ran on the tester's phone plus this change. Flashing `vendor` with these images has not been tried on a phone.
+
+| Image | `vendor_boot.img` SHA-256 |
+| --- | --- |
+| OrangeFox SM-A556B | `bc9a0558076f208afe20feb29caeb110757addacce8b1370b90fd17ec0dc3d90` |
+| OrangeFox SM-A556E | `45ea031b2f2b95fb56696d6ab809957c7d60bc38eed9585966433403c2fae540` |
+| TWRP SM-A556B | `4f8bf1a21301814137f507ec72d21adf7a6f6eaf7950e6835efd3906a05bf602` |
+| TWRP SM-A556E | `9757604818897e2c531ff48ed0c7ccb2b9ce43ec24eebb0beb2db09c62785347` |
+
 H-Death and AERA mount vendor in `hdeath-tee.sh` and keep it mounted, also in fastboot mode. To flash `vendor`, use TWRP or OrangeFox.
 
 ## CI builds
