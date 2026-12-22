@@ -69,12 +69,22 @@ Both files are stored compressed, in blocks of their own. Their new contents hav
 
 | File | Offset in the image | Blocks | Compressed bytes, before and after |
 | --- | ---: | ---: | ---: |
-| `/system/build.prop` | 36,864 | 1 | 4,044 and 4,048 of 4,096 |
+| `/system/build.prop` | 36,864 | 1 | 4,044 and 4,072 of 4,096 |
 | `/system/etc/bpf/tosMarker.bpf` | 1,964,552,192 | 2 | 5,836 and 5,814 of 8,192 |
 
 The two lines replace a comment in `build.prop`, and a line of `#` keeps its length.
 
-The corrected image has 6,429,159,424 bytes, like the frozen one, and the SHA-256 `1ddf719816dce1c1d474a12c19886773d74c51bcb8a4b5788b1c4c5d7fb81db2`. It mounts, both files read back correctly, and all 7,537 entries keep their owner, mode, size, time and SELinux label. The kernel of Thanatos 1.2.1 (6.1.177, in QEMU) reads both files right as well: whole, mapped, and in 799 small reads with an emptied cache. The hash holds for liblz4 1.9.4, the version of Ubuntu 24.04. Undoing the change means flashing the frozen system again.
+That comment also makes room for a new build number, the one under Settings > About phone > Software information. The maintainer wants it to look like the one of DeathUI 8:
+
+| System | `ro.build.display.id` |
+| --- | --- |
+| DeathUI 8 Elite V7 | `DeathUI-ELITE [A55X] [S731BXXS5AZBB] [STABLE - BUILD 7]` |
+| Frozen DeathUI 9 | `DeathUI 9 [A55X]` |
+| Corrected DeathUI 9 | `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [BETA - BUILD 1]` |
+
+The second bracket is the firmware that the ROM was ported from, not the firmware of the phone. `ro.hdeath.rom.version` stays at 1.0.5.
+
+The corrected image has 6,429,159,424 bytes, like the frozen one, and the SHA-256 `38a526cccb48c2e8d9b311c3aeb2405aca1b65be8780fefbe1f69bad835e3f7c`. It mounts, both files read back correctly, and all 7,537 entries keep their owner, mode, size, time and SELinux label. The kernel of Thanatos 1.2.1 (6.1.177, in QEMU) reads both files right as well: whole, mapped, and in 799 small reads with an emptied cache. The hash holds for liblz4 1.9.4, the version of Ubuntu 24.04. Undoing the change means flashing the frozen system again.
 
 ## Still open
 

@@ -51,7 +51,7 @@ The integration project's `docs/OTA-INTEGRATION.md` and updater sources describe
 
 - A release in the `stable` channel, which the app uses until the user picks another one, notifies the phones of Beta 1 on both models if its version is above 1.0.5.
 - The integration project's patch installer compares the hash of the installed system before it changes anything, so a patch made for another image stops there. Other packages have only the checks of their own installer.
-- The corrected system of the [pack](DEATHUI9-PACK.md) still reports 1.0.5, like the frozen one. Only the hash tells them apart.
+- The corrected system of the [pack](DEATHUI9-PACK.md) still reports 1.0.5 to the updater, like the frozen one. Only the build number and the hash tell them apart.
 
 1. Bind authenticated metadata to the physical model, firmware, region policy, layout digest and measured partition sizes, immutable release ID, display version, monotonic sequence, rollback index and channel. Treat stable and experimental trust and eligibility independently.
 2. Require a trusted metadata signature, signed payload, pinned source and target hashes for each affected or preserved partition, package size and digest. Resolve trust from the device's authorized trust root. Reject unexpected fields, unknown models, altered layout, wrong channel, stale versions or a lower rollback index.

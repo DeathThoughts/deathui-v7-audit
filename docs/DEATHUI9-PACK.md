@@ -2,7 +2,7 @@
 
 One zip for the SM-A556B and the SM-A556E, with the folders of the DeathUI 8 pack. A recovery can install it as it is, and on a PC it extracts to images for fastboot, files for Odin, kernels, the root app and modules. The [workflow](../.github/workflows/deathui9-pack.yml) builds it from [`pack/pack.json`](../pack/pack.json), which names every file and pins it by SHA-256.
 
-Both vendor images are the frozen ones of [`references/eb-beta1.json`](../references/eb-beta1.json), byte for byte. The system image is the frozen one with two files corrected: [`pack/patch_system.py`](../pack/patch_system.py) changes three blocks of 4 KiB, and the result has to match the pin in `pack.json`.
+Both vendor images are the frozen ones of [`references/eb-beta1.json`](../references/eb-beta1.json), byte for byte. The system image is the frozen one with two corrections and its own build number, `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [BETA - BUILD 1]`: [`pack/patch_system.py`](../pack/patch_system.py) changes three blocks of 4 KiB, and the result has to match the pin in `pack.json`. A later version needs a new `BUILD_NUMBER` there.
 
 **The installer and the recoveries in the pack have not been tried on a phone.** The results at the end say what was tested instead.
 

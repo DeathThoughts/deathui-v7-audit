@@ -162,7 +162,7 @@ class RealPackTests(unittest.TestCase):
         self.assertEqual([(image['partition'], image['sha256']) for image in manifest['images']], [
             ('vendor', 'eb898202efde34e749914689ea614fa3f51d7c93277b353552c1385a220d618e'),
             ('vendor', 'e6b45278817f8ed541c729a6860ec87299da75237217bab0b16b2fe4f1708376'),
-            ('system', '1ddf719816dce1c1d474a12c19886773d74c51bcb8a4b5788b1c4c5d7fb81db2')])
+            ('system', '38a526cccb48c2e8d9b311c3aeb2405aca1b65be8780fefbe1f69bad835e3f7c')])
         self.assertEqual(manifest['images'][2]['size'], LOCK['system']['bytes'])
 
     def test_the_readme_names_files_of_the_pack(self):
@@ -170,6 +170,7 @@ class RealPackTests(unittest.TestCase):
                  f'{build_pack.FASTBOOT}/Flash on Windows.bat', f'{build_pack.FASTBOOT}/Flash on Linux.sh']
         known = {part for path in paths for part in Path(path).parts}
         text = (ROOT / 'pack/texts/ReadME.txt').read_text()
+        self.assertIn(patch_system.BUILD_NUMBER.decode(), text)
         named = re.findall(r'"([^"]+)"', text)
         self.assertGreater(len(named), 5)
         for name in named:
@@ -200,7 +201,8 @@ class SystemPatchTests(unittest.TestCase):
     def setUp(self):
         self.lz4 = ctypes.CDLL('liblz4.so.1')
         properties = b''.join(b'ro.made.up.%d=%d\n' % (n, n * 7919) for n in range(200))
-        self.build_prop = (properties + b'# The following backported fixes' + b' are explained here at some length' * 10 +
+        self.build_prop = (b'ro.build.id=made.up\nro.build.display.id=DeathUI 9 [A55X]             \n' + properties +
+                           b'# The following backported fixes' + b' are explained here at some length' * 10 +
                            b'\nro.build.backported_fixes.alias_bitset.long_list=\n' + properties)
         # More than one block, also when it is compressed.
         code = bytearray(sample_pack.random.Random('code').randbytes(5000) + bytes(5000))
@@ -234,7 +236,9 @@ class SystemPatchTests(unittest.TestCase):
         properties, code = map(self.read, self.changes)
         self.assertEqual(len(properties), len(self.build_prop))
         old, new = ({line for line in text.decode().splitlines() if not line.startswith('#')} for text in (self.build_prop, properties))
-        self.assertEqual((old - new, new - old), (set(), {'ro.slmk.swap_free_low_percentage=15', 'ro.slmk.override.ro.product.first_api_level=36'}))
+        self.assertEqual(old - new, {'ro.build.display.id=DeathUI 9 [A55X]             '})
+        self.assertEqual(new - old, {'ro.build.display.id=DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [BETA - BUILD 1]',
+                                     'ro.slmk.swap_free_low_percentage=15', 'ro.slmk.override.ro.product.first_api_level=36'})
         self.assertEqual([(n, a, b) for n, (a, b) in enumerate(zip(self.files[1], code)) if a != b], [(0x6d4, 1, 0)])
 
     def test_refuses_another_file_without_a_write(self):

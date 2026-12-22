@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Correct two files inside the frozen system image, in place.
+"""Change two files inside the frozen system image, in place: two corrections and the build number.
 
-docs/GAME-DATA-AND-MEMORY.md says what is wrong with them. In the EROFS image each one is a compressed piece of its
-own. The new contents have the same length and fit in the same blocks, so no other byte of the image changes, and
-the result has to be the image that pack.json pins. That hash depends on liblz4, and Ubuntu 24.04 has the right one.
+docs/GAME-DATA-AND-MEMORY.md says what is corrected. In the EROFS image each file is a compressed piece of its own.
+The new contents have the same length and fit in the same blocks, so no other byte of the image changes, and the
+result has to be the image that pack.json pins. That hash depends on liblz4, and Ubuntu 24.04 has the right one.
 """
 import argparse
 import ctypes
@@ -11,6 +11,10 @@ import hashlib
 import json
 from pathlib import Path
 from typing import Callable, NamedTuple
+
+# Settings shows this under About phone > Software information. DeathUI 8 had
+# "DeathUI-ELITE [A55X] [S731BXXS5AZBB] [STABLE - BUILD 7]", with the firmware the ROM was ported from.
+BUILD_NUMBER = b'DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [BETA - BUILD 1]'
 
 SWAP_LIMIT = b'''\
 # DeathUI: swap limits of the phone this system comes from. Its own vendor
@@ -20,13 +24,16 @@ ro.slmk.override.ro.product.first_api_level=36
 '''
 
 
-def swap_limit(old):
-    """Give lmkd the swap limit of the donor phone. The lines take the place of a comment."""
-    start, end = old.index(b'# The following backported fixes'), old.index(b'ro.build.backported_fixes.alias_bitset')
-    filler = end - start - len(SWAP_LIMIT) - 1
+def build_prop(old):
+    """Set the build number, and give lmkd the swap limit of the donor phone. A comment makes room for both."""
+    key = b'\nro.build.display.id='
+    start = old.index(key) + len(key)
+    new = old[:start] + BUILD_NUMBER + old[old.index(b'\n', start):]
+    start, end = new.index(b'# The following backported fixes'), new.index(b'ro.build.backported_fixes.alias_bitset')
+    filler = len(old) - len(new) + end - start - len(SWAP_LIMIT) - 1
     if filler < 1:
         raise ValueError('the comment is too short for the new lines')
-    return old[:start] + SWAP_LIMIT + b'#' * filler + b'\n' + old[end:]
+    return new[:start] + SWAP_LIMIT + b'#' * filler + b'\n' + new[end:]
 
 
 def game_queue(old):
@@ -50,7 +57,7 @@ class Change(NamedTuple):
 CHANGES = (
     Change('/system/build.prop', 36864, 4096, 8609,
            'a310d120c60f898f8561ed87f36661102b246ab30bf68f5ce1af1b6df18ab9f3',
-           '7fcb73af9dc46b4ab7f2af53b513220452e3eb6e7b5885b8a5fa42f8e4c02369', swap_limit),
+           'd54af59dfca73736d4ea1d3eee4840753fe9314f8105710e94966571b881a8b2', build_prop),
     Change('/system/etc/bpf/tosMarker.bpf', 1964552192, 8192, 13264,
            'abb48e3e2837f0fdba0b6ce49660df0b3dc922a22139adbe66af2f057fae97d6',
            'af2fbdb3b064a7b4dd6f5d7c6807c72fd84d249fbafa8fc6714466945989ccd1', game_queue),

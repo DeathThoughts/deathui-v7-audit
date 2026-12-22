@@ -8,7 +8,7 @@ BEFORE YOU START
 
 - Installing erases the phone and trips Knox for good. Samsung Wallet payments and Secure Folder stop working, even if you go back to stock later. The bootloader has to be unlocked, and you flash at your own risk.
 - The phone needs this stock firmware first: A556BXXSABYI1 on the SM-A556B, A556EXXSABYI4 on the SM-A556E.
-- Look at the build number in Settings > About phone > Software information. If the fifth character from the end is B or a later letter, the phone cannot go back to that firmware, and this beta cannot be installed on it.
+- Look at the build number in Settings > About phone > Software information. On a custom ROM, look at the baseband version there instead: the firmware in DeathUI's build number is not the one of your phone. If the fifth character from the end is B or a later letter, the phone cannot go back to that firmware, and this beta cannot be installed on it.
 
 
 INSTALL
@@ -34,6 +34,7 @@ OPTIONAL
 
 GOOD TO KNOW
 
+- The build number of this version is DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [BETA - BUILD 1].
 - There are no updates over the air. Do not use Settings > Software update.
 - To go back to stock, flash the same stock firmware in Odin. This erases the phone again.
 - SHA256SUMS.txt has the checksum of every file.
