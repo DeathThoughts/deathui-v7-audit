@@ -154,6 +154,8 @@ little memory and time and breaks nothing. Fixing it changes the hash of the ima
 
 ## Rollback
 
+Nobody has tried this way back yet. Beta 1 itself [has run on an SM-A556B](DEATHUI9-PACK.md).
+
 Flash the **Beta 1** zip again, or `fastboot flash system` the Beta 1 system image. Nothing here
 touches boot, vendor, the bootloader or your data. Before that, delete the clones and the extra users
 that these switches allowed: Beta 1 removes the clones of apps that Samsung does not list, with their
@@ -175,5 +177,30 @@ these files belong to another framework and deletes them at the first start (tri
    are worth trying on their own too.
 3. **Safe mode** (hold the power menu's *Power off*): everything must go back to off.
 4. Repeat the basics with the **Thanatos** kernel and with the **stock** kernel.
+
+| Switch | It works if |
+|---|---|
+| Install older versions | An older APK of an app installs over the newer one, and the data of the app is still there. |
+| Install old apps | An app built for Android 6 or older installs. |
+| Turn off ASKS | An APK that Samsung blocked before installs. |
+| Dual Messenger for every app | *Advanced features > Dual Messenger* lists every app that you installed. |
+| Several users | After the restart, *Accounts and backup > Users* is there. |
+| Screenshot protected windows | You can take a screenshot of an incognito tab in Chrome. |
+| Silent screenshots | An app that reacts to screenshots says nothing. |
+| Hide IMEI and serial | *About phone* shows asterisks. |
+| Call recording | The call screen has the record button, and the recording plays. Ask the other person first. |
+| Unknown-number ID | After the restart, the settings of the Phone app have *Caller ID and spam protection*. |
+| More separate app sounds | *Sounds and vibration > Separate app sound* takes more than 5 apps. |
+| Boot sound | The phone plays a sound at the next start, if it is not on silent. |
+| Hold 120 Hz | *Show refresh rate* in Developer options stays at 120 while you do not touch the screen. |
+| Outdoor mode | The screen gets brighter, and goes back by itself after a while. |
+| Translucent Settings | The wallpaper is behind the Settings screens, and every text is still readable. |
+| Turn off live blur | After Apply, the quick panel has less blur behind it. |
+| Lighter home animation | After Apply, apps open with a simpler animation, and the icons are a little smaller. |
+| Third-party fonts | A font from outside the Galaxy Store can be chosen in *Display > Font size and style*. |
+| High FPS in games | The graphics settings of PUBG Mobile, Call of Duty: Mobile or Mobile Legends offer more FPS. Use an account that you can lose. |
+| Battery health | *About phone > Battery information* shows the health and the cycles. |
+| Network speed | The status bar shows the speed. |
+| Knox pass | After the restart, a Samsung app that refused this phone opens. Say which one, and keep nothing important in Secure Folder. |
 
 Report back what each switch did, the restart it needed, and anything that misbehaved.
