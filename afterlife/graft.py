@@ -2,13 +2,13 @@
 """Assemble the Experimental system image from the frozen Beta 1 image and the patched artifacts.
 
 Everything in the image stays byte-for-byte the same except:
-  * framework.jar, services.jar, knoxsdk.jar and SecSettings.apk, replaced by the patched ones
-    (apk.py made them: hook rules applied, the page and app-hook dexes added, the APK signing
-    block kept);
+  * framework.jar, services.jar, knoxsdk.jar, SecSettings.apk and MultiSoundSetting.apk, replaced
+    by the patched ones (apk.py made them: hook rules applied, the page and hook dexes added, the
+    APK signing block kept);
   * the two build.props, whose build number becomes the Experimental one and whose fingerprint
     is bumped so Android treats the swap as an update and re-reads the apps without a wipe;
-  * the pre-compiled framework and SecSettings code (oat/arm64/vdex), removed so the phone
-    recompiles the changed code from its new dexes on first boot. The freed blocks take the
+  * the pre-compiled code of the framework and of the two apps (oat/arm64/vdex), removed so the
+    phone recompiles the changed code from its new dexes on first boot. The freed blocks take the
     bigger new files, so the image keeps its exact size (erofs.Graft, proven in grafttest).
 
 This touches the boot path, so it refuses if any expected file or string is missing rather than
@@ -29,9 +29,11 @@ REPLACE = {
     "services.jar": SYS + "/framework/services.jar",
     "knoxsdk.jar": SYS + "/framework/knoxsdk.jar",
     "SecSettings.apk": SYS + "/priv-app/SecSettings/SecSettings.apk",
+    "MultiSoundSetting.apk": SYS + "/priv-app/MultiSoundSetting/MultiSoundSetting.apk",
 }
 # Pre-compiled code to drop so the new dexes are recompiled on first boot.
-REMOVE_DIRS = [SYS + "/framework/arm64", SYS + "/framework/oat", SYS + "/priv-app/SecSettings/oat"]
+REMOVE_DIRS = [SYS + "/framework/arm64", SYS + "/framework/oat", SYS + "/priv-app/SecSettings/oat",
+               SYS + "/priv-app/MultiSoundSetting/oat"]
 
 DISPLAY_ID = "DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [EXPERIMENTAL - BUILD 1]"
 DONOR = "S741BXXS3AZK1"
@@ -75,12 +77,9 @@ def build(image_path, artifacts, keep_precompiled=False):
         print(f"   replace {path}  <- {fname} ({os.path.getsize(src)} bytes)")
 
     if not keep_precompiled:
-        for p in REMOVE_DIRS:
-            try:
-                g.remove(p)
-                print(f"   remove  {p}")
-            except Exception as e:
-                print(f"   note: {p} not removed ({e})")
+        for p in REMOVE_DIRS:  # stale compiled code next to a changed file is the one thing that must not stay
+            g.remove(p)
+            print(f"   remove  {p}")
         names = g.folder(SYS + "/framework")[1]
         for n in [n for n in names if n.endswith(".vdex") or n.endswith(".vdex.fsv_meta")]:
             g.remove(SYS + "/framework/" + n)
@@ -115,7 +114,7 @@ def verify(image_path, artifacts, keep_precompiled):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--image", required=True, help="writable COPY of the Beta 1 system image; edited in place")
-    ap.add_argument("--artifacts", required=True, help="dir with framework.jar, services.jar, knoxsdk.jar, SecSettings.apk")
+    ap.add_argument("--artifacts", required=True, help="dir with the five files that build.py --assemble made")
     ap.add_argument("--keep-precompiled", action="store_true", help="debug: do not drop oat/vdex")
     a = ap.parse_args()
     build(a.image, a.artifacts, a.keep_precompiled)
