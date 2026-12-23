@@ -14,17 +14,16 @@ exists in the frozen binaries. Nothing Samsung ever enters the repo: the origina
 are extracted from the pinned Beta 1 image at build time and passed in with
 --originals; the hook rules name Samsung methods by signature only (hooks.txt).
 
-Inputs (all from outside the repo):
-  --originals DIR   extracted jars/apks, named as the image stores them:
-                      framework__framework.jar, framework__services.jar,
-                      framework__knoxsdk.jar, priv-app__SecSettings__SecSettings.apk
-  --tools DIR       r8.jar plus the smali/baksmali/dexlib2 jars Dex.java needs
-  --core DIR        core-oj.jar and core-libart.jar (the ART boot jars)
+Inputs (all from outside the repo, all pinned in pins.json):
+  --originals DIR   the jars and apks of the image, from extract.py
+  --core DIR        core-oj.jar and core-libart.jar (the Java library), from extract.py
+  --tools DIR       r8 and the smali jars that Dex.java needs, from fetch_tools.py
   --out DIR         where the outputs and the compiled tool go
 
 Usage:
-  build.py --originals O --tools T --core C --out OUT [--hooks] [--page]
-  (with neither --hooks nor --page, does both)
+  build.py --originals O --tools T --core C --out OUT [--hooks] [--page] [--assemble DIR]
+  (--hooks or --page builds only that part; --assemble puts the finished files into DIR, and
+  alone it uses what OUT has from before)
 """
 
 import argparse
@@ -55,10 +54,13 @@ def run(cmd, **kw):
     subprocess.run([str(c) for c in cmd], check=True, env=env, **kw)
 
 
+def r8_jar(tools):
+    [jar] = glob.glob(os.path.join(tools, "r8-*.jar"))
+    return jar
+
+
 def tool_cp(tools):
-    jars = [j for j in sorted(glob.glob(os.path.join(tools, "*.jar")))
-            if os.path.basename(j) != "r8.jar"]
-    return ":".join(jars)
+    return ":".join(sorted(set(glob.glob(os.path.join(tools, "*.jar"))) - {r8_jar(tools)}))
 
 
 def compile_tool(tools, out):
@@ -75,9 +77,8 @@ def dex(toolc, tools, args):
 
 
 def d8(tools, core, libs, classes_dir, out_dir):
-    r8 = os.path.join(tools, "r8.jar")
     cls = _find(classes_dir, ".class")
-    cmd = ["java", "-cp", r8, "com.android.tools.r8.D8", "--min-api", "36", "--release"]
+    cmd = ["java", "-cp", r8_jar(tools), "com.android.tools.r8.D8", "--min-api", "36", "--release"]
     for lib in libs + [os.path.join(core, "core-oj.jar"), os.path.join(core, "core-libart.jar")]:
         cmd += ["--lib", lib]
     cmd += ["--output", out_dir] + cls

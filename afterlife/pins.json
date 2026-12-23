@@ -1,0 +1,38 @@
+{
+  "tools": [
+    {
+      "url": "https://dl.google.com/dl/android/maven2/com/android/tools/r8/8.13.17/r8-8.13.17.jar",
+      "sha256": "d31fd0dc751d48740009cdd9a485126acb1d0d14c59b9f05579479940f4adf74"
+    },
+    {
+      "url": "https://dl.google.com/dl/android/maven2/com/android/tools/smali/smali-baksmali/3.0.10/smali-baksmali-3.0.10.jar",
+      "sha256": "7d6578dfe5c44f1984b64268e91834432b0942d49e08186a501039dd92b58213"
+    },
+    {
+      "url": "https://dl.google.com/dl/android/maven2/com/android/tools/smali/smali-dexlib2/3.0.10/smali-dexlib2-3.0.10.jar",
+      "sha256": "688dee6a46962a4dd1774b64be926534b0b6504bfd5d5c9f89c0f5af284f50c1"
+    },
+    {
+      "url": "https://dl.google.com/dl/android/maven2/com/android/tools/smali/smali-util/3.0.10/smali-util-3.0.10.jar",
+      "sha256": "cc2ef8349765644e4b15371f2c9f77d69b5412a094a38fe5fd992a124b7322fe"
+    },
+    {
+      "url": "https://repo1.maven.org/maven2/com/google/guava/guava/31.1-android/guava-31.1-android.jar",
+      "sha256": "32ac2ed709d96d278b5d2e3e5cea178fa4939939c525fb647532f013308db309"
+    },
+    {
+      "url": "https://repo1.maven.org/maven2/com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1.jar",
+      "sha256": "a171ee4c734dd2da837e4b16be9df4661afab72a41adaf31eb84dfdaf936ca26"
+    }
+  ],
+  "originals": {
+    "/system/framework/framework.jar": "b6a1953a3a73b8b3f1e5ae06c4e9c0045e02af619369726c936c37cc18c33cf0",
+    "/system/framework/services.jar": "2a52005fb06b66b86bfd0a993c0b8c24333fc032302740ea7cf9f385b1a88ff6",
+    "/system/framework/knoxsdk.jar": "f5c80a1be656f10d0df20ff22f3b0a6171b04faff02f017a067e591b8c27e02d",
+    "/system/priv-app/SecSettings/SecSettings.apk": "7a2ef181653bc340149aee3c66d3635accec360043cdd5d70e47d349a124a9cc"
+  },
+  "core": {
+    "/apex/com.android.art/javalib/core-oj.jar": "be82060feb7fc052c094fc8f2203403f05f490772a45fe6e16e9cc736af2f3ba",
+    "/apex/com.android.art/javalib/core-libart.jar": "981354781d1bd379cebc6036f8ebe404f852da36d9484a2b1672a8f5e857bf3b"
+  }
+}
