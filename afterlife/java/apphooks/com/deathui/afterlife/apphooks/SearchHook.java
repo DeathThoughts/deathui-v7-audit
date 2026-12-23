@@ -3,6 +3,7 @@ package com.deathui.afterlife.apphooks;
 import android.content.Context;
 import android.database.Cursor;
 import android.database.MatrixCursor;
+import android.os.UserHandle;
 import android.provider.SearchIndexablesContract;
 import com.android.settings.search.SettingsSearchIndexablesProvider;
 import com.deathui.afterlife.settings.AfterlifeCategoryFragment;
@@ -10,13 +11,13 @@ import com.deathui.afterlife.settings.AfterlifeFragment;
 import com.deathui.afterlife.settings.Strings;
 import com.deathui.afterlife.settings.Toggles;
 
-/** Puts the page and each of its switches into the search of Settings. A tap opens the right category. */
+/** Puts the page and each of its switches into the owner's search of Settings. A tap opens the right category. */
 public final class SearchHook {
     private SearchHook() {}
 
     public static Cursor queryRawData(SettingsSearchIndexablesProvider self) {
         Cursor rows = self.real$queryRawData();
-        if (!(rows instanceof MatrixCursor)) return rows;
+        if (!(rows instanceof MatrixCursor) || UserHandle.myUserId() != UserHandle.USER_SYSTEM) return rows;
         MatrixCursor table = (MatrixCursor) rows;
         Context ctx = self.getContext();
         add(table, AfterlifeFragment.KEY, AfterlifeFragment.NAME, AfterlifeFragment.subtitle(ctx), AfterlifeFragment.NAME, AfterlifeFragment.class);

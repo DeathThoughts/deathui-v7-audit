@@ -7,8 +7,11 @@ import android.graphics.Outline;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import androidx.preference.Preference;
 import com.android.settingslib.widget.LayoutPreference;
@@ -31,6 +34,8 @@ public final class Art {
         ImageView view = new ImageView(ctx);
         view.setImageBitmap(picture);
         view.setAdjustViewBounds(true);
+        // As wide as the page and never bigger than the picture, or a phone on its side would show only the banner.
+        view.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
         view.setContentDescription("DeathUI 9 Revived");
         view.setClipToOutline(true);
         view.setOutlineProvider(new ViewOutlineProvider() {
