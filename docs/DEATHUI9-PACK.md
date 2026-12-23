@@ -6,7 +6,7 @@ Both vendor images are the frozen ones of [`references/eb-beta1.json`](../refere
 
 **The installer and the recoveries in the pack have not been tried on a phone.** The results at the end say what was tested instead.
 
-**No phone has run this system image yet.**
+**One phone has run this system image.** A bug report of 23 December 2026 from an SM-A556B with Thanatos has its build number and its swap limit, and Android knows no updater any more. The phone had been running for 22 hours. The image went over the frozen one on 22 December, without a format. How it was written is not in the report.
 
 ## Contents
 
@@ -58,7 +58,7 @@ Left out of the DeathUI 8 list:
 
 The second bracket is the firmware that the ROM was ported from, not the firmware of the phone. A later version needs a new `BUILD_NUMBER` in the script. `ro.hdeath.rom.version` stays at 1.0.5.
 
-**No updater.** The maintainer does not plan updates over the air and had [the updater of the frozen image](BETA1-RELEASE-DRAFT.md#ota-design-review-only) disabled on 22 December 2026. `FotaAgent.apk` is called `FotaAgent.off` now, and Android passes over an app folder without an `.apk`. This was read in the code of the system image, not seen on a phone:
+**No updater.** The maintainer does not plan updates over the air and had [the updater of the frozen image](BETA1-RELEASE-DRAFT.md#ota-design-review-only) disabled on 22 December 2026. `FotaAgent.apk` is called `FotaAgent.off` now, and Android passes over an app folder without an `.apk`. On the SM-A556B above the updater was gone after an install without a format. The rest was read in the code of the system image:
 
 - A clean install logs "Missing base APK" for the folder and goes on. `/system/priv-app/SamsungCoreServices` is already a folder without an `.apk`, and phones run with it.
 - After an install without a format, Android can take an app from the cache of its last start. It reads the folder again if the folder is newer than the cache, so the folder has the date 1 January 2035. If Android used the cache all the same, it would find no signature and drop the app. In both cases it deletes the data of the app.
@@ -115,8 +115,8 @@ Packs of earlier runs have an older system image and must not be used any more.
 
 Still open:
 
-- The first install on a phone, from the recovery and with the scripts.
+- The first install on a phone, from the recovery and with the scripts. Nobody said how the image came onto the SM-A556B above.
 - The two recoveries in the pack. They share their source with an image that is installed on an SM-A556B. On 22 December 2026 that phone [crashed on the way to it](A55X-RECOVERY-BUILDS.md#the-recovery-that-did-not-open), most probably because of the SUSFS in KernelSU Next. Nobody has reported yet that it opens.
-- The system image of the pack: a start after a clean install, and one after an install over an older DeathUI 9 without a format.
+- The system image of the pack: a start after a clean install, and any start on an SM-A556E.
 - The stock `product` of the SM-A556E. Its hash comes from an extracted BYI4 image and was never compared with a phone. If a phone with the full A556EXXSABYI4 has another one, the installer refuses it.
 - The modules on DeathUI 9.

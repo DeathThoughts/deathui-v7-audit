@@ -15,7 +15,7 @@ The review changes diagnostics, validation, tests, build safeguards and document
 
 ## Known faults of the frozen system
 
-A report of 22 December 2026 led to two faults in the common system: online games fail on mobile data, and apps are closed while there is still room in swap. Both come from the donor and apply to E and B. The [record](GAME-DATA-AND-MEMORY.md) has the causes, the checks and a fix that changes 12 KiB of the image. The maintainer approved it for Beta 1 the same day, and the [pack](DEATHUI9-PACK.md) carries the corrected system. No phone has run it yet. The frozen reference stays as it is.
+A report of 22 December 2026 led to two faults in the common system: online games fail on mobile data, and apps are closed while there is still room in swap. Both come from the donor and apply to E and B. The [record](GAME-DATA-AND-MEMORY.md) has the causes, the checks and a fix that changes 12 KiB of the image. The maintainer approved it for Beta 1 the same day, and the [pack](DEATHUI9-PACK.md) carries the corrected system. One SM-A556B has run it since then. The frozen reference stays as it is.
 
 A third fault turned up on 23 December 2026 and is **not fixed in Beta 1**: Android compiles its framework again at every start.
 
