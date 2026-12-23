@@ -1,9 +1,8 @@
 name: DeathUI 9 Afterlife
-# The Afterlife toggles page for the Experimental channel. Every push that touches afterlife/ runs the offline tests
-# (the toggle table, the strings and the pinned tools). A commit message with [experimental], or a manual run, builds
-# the real dex payloads from the frozen Beta 1 binaries, assembles the five patched files, grafts them into a copy of
-# the image, and lets the image's own dex2oat64 verify the result class by class. The heavy job keeps the image as an
-# artifact and publishes nothing else. Nothing here flashes a phone.
+# The Experimental edition: Beta 1 with the Afterlife page in Settings. Every push that touches it runs the offline
+# tests. A commit message with [experimental], or a manual run, makes the zip of pack/experimental.json from the frozen
+# Beta 1 images and installs it on a stand-in for the phone. The run keeps the zip as an artifact and publishes nothing
+# else.
 on:
   push:
     branches: [recovery/a55x-test]
@@ -32,7 +31,10 @@ jobs:
       - name: The offline tests of Afterlife
         run: |
           set -euo pipefail
-          python3 -m unittest tests.test_afterlife_toggles tests.test_afterlife_strings tests.test_afterlife_tools
+          # By their names, so that a new test file runs without a change here.
+          python3 -m unittest discover -s tests -p 'test_afterlife_*.py'
+          # The texts of the Experimental pack name the switches and the build number.
+          python3 -m unittest tests.test_deathui_pack
           python3 -c "import json; json.load(open('afterlife/toggles.json')); json.load(open('afterlife/pins.json'))"
       - name: The assets are the ones the script makes
         run: |
@@ -43,63 +45,139 @@ jobs:
           cmp afterlife/assets/icon.png check/icon.png
           cmp afterlife/assets/start.wav check/start.wav
 
-  # The real dex, the five patched files, the grafted image, and the image's own compiler checking them. arm64 so
-  # dex2oat64 runs without emulation. Locked behind [experimental] or a manual run; a push never triggers it.
-  image:
+  # On x86, because check_art.py was only tried there. It runs the tools of the image through qemu.
+  pack:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[experimental]')
     needs: tests
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Tools for the build and the check
+      - name: Install the tools
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y openjdk-21-jdk-headless erofs-utils
-      - name: Fetch the pinned Beta 1 image
+          sudo apt-get install -y erofs-utils openjdk-21-jdk-headless qemu-user-static
+          # The runner's own Java 17 stays the default, and another compiler could give other bytes than the pinned ones.
+          echo /usr/lib/jvm/java-21-openjdk-amd64/bin >> "$GITHUB_PATH"
+      - name: Fetch the pinned inputs
         run: |
           set -euo pipefail
+          # The frozen package next to its images, with a margin.
           free=$(df --output=avail -B1 . | tail -n 1)
-          if (( free < 25 * 1000 ** 3 )); then
-            echo "::error::Only $free bytes are free, and the build needs about 25 GB."
+          if (( free < 20 * 1000 ** 3 )); then
+            echo "::error::Only $free bytes are free, and the pack needs 20 GB."
             exit 1
           fi
-          # The same frozen package the pack uses; patch_system.py makes the Beta 1 image the Experimental one starts from.
-          GH_TOKEN=${{ github.token }} pack/fetch.sh inputs images
-          base=$(jq -er '.base_system.sha256' pack/experimental.json)
-          test -f "inputs/$base" || { echo "::error::the pinned Beta 1 system image is not among the fetched inputs"; exit 1; }
-          ln -s "$PWD/inputs/$base" system-OFFLINE.img
-      - name: Build the dex, extract the originals, assemble the five files
+          pack/fetch.sh inputs images recoveries downloads
+          # The system image of Beta 1 is changed in place, because a copy would need another 6.4 GB.
+          base=$(jq -er .base_system.sha256 pack/experimental.json)
+          mv "inputs/$base" system.img
+      - name: Build the changed files
         run: |
           set -euo pipefail
+          javac -version
           python3 afterlife/fetch_tools.py tools
-          python3 afterlife/extract.py system-OFFLINE.img originals core
-          python3 afterlife/build.py --originals originals --tools tools --core core --out out --assemble asm
-      - name: Graft them into a copy of the image
+          python3 afterlife/extract.py system.img originals core
+          python3 afterlife/build.py --originals originals --tools tools --core core --out out --hooks --page --assemble asm
+      # This also makes the two compile profiles that graft.py puts into the image. It needs root for the chroot.
+      - name: Check them with the compiler of the image
+        run: sudo python3 afterlife/check_art.py --image system.img --changed asm --root "$PWD/artroot"
+      - name: Put them into the image
+        run: python3 afterlife/graft.py --image system.img --artifacts asm
+      - name: Compare the image with its pin
         run: |
           set -euo pipefail
-          cp --reflink=auto system-OFFLINE.img experimental.img
-          python3 afterlife/graft.py --image experimental.img --artifacts asm
-          sha256sum experimental.img | tee experimental.sha256
-          # The pin is for reproducibility; graft.py's own read-back is the real gate, so a mismatch is only a warning
-          # (the LZ4 bytes can differ with a different liblz4). Update the pin when the runner's liblz4 moves.
-          got=$(cut -c1-64 experimental.sha256)
-          want=$(jq -er '.corrected_system.sha256' pack/experimental.json)
-          test "$got" = "$want" || echo "::warning::experimental image is $got, pinned $want (likely a different liblz4)"
-      - name: The image's own dex2oat64 and profman verify the changed files
+          found=$(sha256sum system.img | cut -c 1-64)
+          pinned=$(jq -er .corrected_system.sha256 pack/experimental.json)
+          if [[ $found != "$pinned" ]]; then
+            echo "::error::The image is $found, and pack/experimental.json has $pinned."
+            sha256sum asm/*   # to find out which part differs
+            exit 1
+          fi
+          mv system.img "inputs/$found"
+      - name: Build the pack
         run: |
           set -euo pipefail
-          sudo python3 afterlife/check_art.py --image system-OFFLINE.img --changed asm --root "$PWD/artroot"
-      - name: Keep the image and the five files
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+          # The image has them now. The pack needs the room, and none of these files may get into an artifact.
+          sudo rm -rf artroot asm core originals out tools
+          pack/build_installer.sh "$PWD/update-binary"
+          mkdir output
+          python3 pack/build_pack.py --pack pack/experimental.json --inputs inputs --installer update-binary --output output
+          rm -rf inputs
+          cd output
+          {
+            echo '```'
+            sha256sum -- *.zip
+            unzip -l -- *.zip
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        id: upload
         with:
-          name: deathui9-experimental-image
-          path: |
-            experimental.img
-            experimental.sha256
-            asm
-          compression-level: 0
-          retention-days: 14
+          path: output/*.zip
+          archive: false
+          retention-days: 90
+
+  # The real zip with the real stock partitions of the SM-A556B, which stay out of every artifact. This job is a copy of
+  # the one in deathui9-pack.yml.
+  install-pack:
+    needs: pack
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+      STOCK_REPO: neguinmaisbrabo-design/deathui-a55-integration
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: neguinmaisbrabo-design/deathui-a55-integration
+          ref: f45dc90ce48e9a11a92b4503dbf9c6c91841eeb8
+          token: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+          persist-credentials: false
+          path: integration-source
+      - name: Extract the stock partitions
+        run: |
+          set -euo pipefail
+          df -h .
+          sudo apt-get update
+          sudo apt-get install -y android-sdk-libsparse-utils dmsetup lz4 zstd
+          mkdir -p super stock/SM-A556B
+          gh release download stock-a556b-byi1-super -R "$STOCK_REPO" -p 'particao.completa.a556b.*' -D super
+          (cd super && sha256sum -c) <<'SUMS'
+          6cf42b64ac79141e31b1e0551db1effd58962ef460eaf1553fc52fe1737cddd2  particao.completa.a556b.001
+          dfb063b901b61d0ea989a93c8e21447ed4d32eaf229e40b2903f7cdcb78d4b39  particao.completa.a556b.002
+          0da971e9f8397fe459e84448f4625ad609333197715d67e64a8f87b84e2b8a96  particao.completa.a556b.003
+          SUMS
+          cat super/particao.completa.a556b.00{1,2,3} > super/super.zip
+          rm super/particao.completa.a556b.00{1,2,3}
+          unzip -q -j super/super.zip '*super.img' -d super
+          rm super/super.zip
+          simg2img super/super.img super/super.raw
+          rm super/super.img
+          python3 integration-source/scripts/lpunpack.py super/super.raw super product
+          mv super/product.img stock/SM-A556B/
+          rm super/super.raw
+          gh release download stock-a556b-byi1 -R "$STOCK_REPO" -p particoes.a556b.zip -D super
+          for part in odm vendor_dlkm system_dlkm; do
+            unzip -q -p super/particoes.a556b.zip "*${part}_a.img" > "stock/SM-A556B/$part.img"
+          done
+          rm -r super
+          ls -l stock/SM-A556B
+      - name: Fetch the pack as a user gets it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: ${{ needs.pack.outputs.artifact }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT/zip" > pack.zip
+          sha256sum pack.zip
+      - name: Install it in both recoveries
+        run: sudo python3 pack/try_install.py --pack pack.zip --stock stock --work "$PWD/work" --only-install
