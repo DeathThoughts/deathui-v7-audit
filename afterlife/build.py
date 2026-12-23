@@ -29,9 +29,12 @@ Usage:
 
 import argparse
 import glob
+import hashlib
 import os
+import re
 import subprocess
 import sys
+import zipfile
 
 REPO = os.path.dirname(os.path.abspath(__file__))
 ASM_EXPORT = "--add-exports=java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED"
@@ -175,6 +178,74 @@ def build_apphooks(toolc, tools, core, originals, out, page_classes, pagedex):
     print("== apphooks OK ->", o)
 
 
+def _slot_num(name):
+    """The N of 'classesN.dex' (classes.dex is 1), or None if the name is not a dex slot."""
+    m = re.fullmatch(r"classes(\d*)\.dex", name)
+    return None if not m else (1 if m.group(1) == "" else int(m.group(1)))
+
+
+def _merge_plan(orig_names, edited, extra):
+    """Return (replace, add) for apk.repack, keeping classesN.dex contiguous with no gap.
+
+    An edited dex whose name is already in the jar replaces it; a new one (an overflow dex the
+    rewrite split off — services.jar's single dex becomes two once the hook calls are added) is
+    added. The extra blobs (the hook dex, the page and app-hook dexes) take the next free slots.
+    """
+    names = set(orig_names)
+    replace = {n: b for n, b in edited.items() if n in names}
+    add = [(n, b) for n, b in edited.items() if n not in names]
+    occupied = {_slot_num(n) for n in names if _slot_num(n)} | {_slot_num(n) for n in edited}
+    top = max(occupied)
+    if sorted(occupied) != list(range(1, top + 1)):
+        raise ValueError(f"dex slots not contiguous after edits: {sorted(occupied)}")
+    for i, blob in enumerate(extra, 1):
+        add.append((f"classes{top + i}.dex", blob))
+    return replace, add
+
+
+def assemble(originals, out, asmdir):
+    """Produce the four final files from the frozen originals and the dexes build produced.
+
+    framework.jar keeps its edited classes6.dex and gains the hook dex (all hook classes, reached
+    across the boot classpath by services.jar and knoxsdk.jar too). services.jar and knoxsdk.jar
+    keep their edited dexes. SecSettings.apk keeps its edited classes3.dex and gains the page dex
+    and the app-hook dex, and its platform certificate must read back unchanged.
+    """
+    sys.path.insert(0, REPO)  # -I/-P keeps the script dir off sys.path, so add it for apk
+    import apk  # noqa: E402
+    os.makedirs(asmdir, exist_ok=True)
+    H, P, A = (os.path.join(out, d) for d in ("hooks", "page", "apphooks"))
+    rd = lambda p: open(p, "rb").read()  # noqa: E731
+    edited = lambda d: {os.path.basename(p): rd(p)  # noqa: E731
+                        for p in sorted(glob.glob(os.path.join(d, "classes*.dex")))}
+    names = lambda p: zipfile.ZipFile(p).namelist()  # noqa: E731
+
+    # key, output name, dir of edited dexes, extra dexes to append, is_apk
+    jobs = [
+        ("framework", "framework.jar", os.path.join(H, "fw"), [os.path.join(H, "hookdex", "classes.dex")], False),
+        ("services", "services.jar", os.path.join(H, "svc"), [], False),
+        ("knoxsdk", "knoxsdk.jar", os.path.join(H, "knox"), [], False),
+        ("secsettings", "SecSettings.apk", os.path.join(A, "sec"),
+         [os.path.join(P, "dex", "classes.dex"), os.path.join(A, "dex", "classes.dex")], True),
+    ]
+    added = {}
+    for key, outname, editdir, extra, is_apk in jobs:
+        src, dst = os.path.join(originals, ORIG_NAMES[key]), os.path.join(asmdir, outname)
+        replace, add = _merge_plan(names(src), edited(editdir), [rd(p) for p in extra])
+        apk.repack(src, dst, replace=replace, add=add, is_apk=is_apk)
+        added[outname] = sorted([n for n, _ in add], key=lambda n: _slot_num(n) or 0)
+
+    def cert(path):
+        d = rd(path)
+        found = apk.find_sig_block(d, apk.find_eocd(d)[3])
+        return hashlib.sha256(apk.signer_certificate(d[found[0]:found[1]])).hexdigest() if found else None
+    sec = os.path.join(originals, ORIG_NAMES["secsettings"])
+    before, after = cert(sec), cert(os.path.join(asmdir, "SecSettings.apk"))
+    if before != after:
+        raise ValueError(f"SecSettings.apk certificate changed: {before} -> {after}")
+    print(f"== assemble OK -> {asmdir}; added per file {added}; SecSettings cert {after[:16]}… unchanged")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--originals", required=True)
@@ -183,15 +254,19 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--hooks", action="store_true")
     ap.add_argument("--page", action="store_true")
+    ap.add_argument("--assemble", metavar="DIR", help="assemble the four final files from --out into DIR")
     a = ap.parse_args()
-    both = not (a.hooks or a.page)
+    both = not (a.hooks or a.page or a.assemble)
     os.makedirs(a.out, exist_ok=True)
-    toolc = compile_tool(a.tools, a.out)
+    if a.hooks or a.page or both:
+        toolc = compile_tool(a.tools, a.out)
     if a.hooks or both:
         build_hooks(toolc, a.tools, a.core, a.originals, a.out)
     if a.page or both:
         page_classes, pagedex = build_page(toolc, a.tools, a.core, a.originals, a.out)
         build_apphooks(toolc, a.tools, a.core, a.originals, a.out, page_classes, pagedex)
+    if a.assemble:
+        assemble(a.originals, a.out, a.assemble)
     print("== build.py done")
 
 
