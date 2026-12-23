@@ -63,7 +63,7 @@ public final class GuardHook {
             "callrec", "callerid", "appsound", "bootsound",
             "hz120", "outdoor", "glass", "noblur", "launcher",
             "fonts", "games", "battery", "netspeed",
-            "pif", "keybox", "pifauto", "knox", "hidedev"
+            "keybox", "pifauto", "knox", "hidedev"
         };
         for (String k : keys) {
             try {

@@ -14,7 +14,7 @@
 # This file covers the toggles that live in framework.jar, services.jar and knoxsdk.jar.
 # The toggles that live in SecSettings.apk, MultiSoundSetting.apk, DAAgent.apk or need an
 # app picker (dual, games, hideids, hidedev, hideapps, outdoor, fonts, battery, appsound,
-# pif, keybox) are added with the Afterlife page.
+# keybox) are added with the Afterlife page.
 
 [framework.jar]
 

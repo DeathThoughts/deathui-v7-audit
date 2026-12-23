@@ -101,8 +101,6 @@
     <string name="afterlife_netspeed_title">Network speed</string>
     <string name="afterlife_netspeed_summary">Show the live speed in the status bar</string>
     <!-- integrity -->
-    <string name="afterlife_pif_title">Play Integrity Fix</string>
-    <string name="afterlife_pif_summary">Pass the basic Play Integrity check</string>
     <string name="afterlife_keybox_title">Use my keybox</string>
     <string name="afterlife_keybox_summary">Use a keybox you import (none is shipped)</string>
     <string name="afterlife_pifauto_title">Step aside for a root module</string>

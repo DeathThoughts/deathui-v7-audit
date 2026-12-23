@@ -58,7 +58,6 @@
     { "key": "battery",    "category": "games",   "card": "battery", "type": "switch", "where": "SecSettings.apk",     "restart": "app",           "implemented": false, "dev": "Show battery health and cycle count." },
     { "key": "netspeed",   "category": "games",   "card": "net",     "type": "switch", "where": "settings",           "restart": "none",          "implemented": false, "dev": "Show the live network speed in the status bar (write network_speed)." },
 
-    { "key": "pif",        "category": "integrity","card": "pi",     "type": "switch", "where": "framework.jar",       "restart": "app",           "implemented": false, "provisional": true, "dev": "Play Integrity Fix: per-process fingerprint from the shipped pif.json." },
     { "key": "pifupdate",  "category": "integrity","card": "pi",     "type": "action", "where": "page",               "restart": "none",          "implemented": false, "dev": "Refresh the fingerprint from the resources branch (falls back to the shipped copy offline)." },
     { "key": "keybox",     "category": "integrity","card": "pi",     "type": "action", "where": "system_server",       "restart": "app",           "implemented": false, "provisional": true, "dev": "Use a keybox the user imports (readable only by system apps; none shipped)." },
     { "key": "pifapps",    "category": "integrity","card": "pi",     "type": "picker", "where": "page",               "restart": "app",           "implemented": false, "dev": "Choose which apps the fingerprint applies to." },

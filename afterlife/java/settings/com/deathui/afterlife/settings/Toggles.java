@@ -65,7 +65,6 @@ public final class Toggles {
         new T("battery","games","battery","Battery health","Show battery health and cycles",R_APP,null,null,null,null),
         new T("netspeed","games","net","Network speed","Show the live speed in the status bar",R_NONE,"system","network_speed","1","0"),
         // integrity and knox
-        new T("pif","integrity","pi","Play Integrity Fix","Pass the basic Play Integrity check",R_APP,null,null,null,null),
         new T("keybox","integrity","pi","Use my keybox","Use a keybox you import (none is shipped)",R_APP,null,null,null,null),
         new T("pifauto","integrity","pi","Step aside for a root module","Turn the fix off when a root module handles it",R_NONE,null,null,null,null),
         new T("knox","integrity","knox","Knox pass","Pass the Knox device-integrity checks",R_PHONE,null,null,null,null),
