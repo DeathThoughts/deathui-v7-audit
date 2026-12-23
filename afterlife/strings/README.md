@@ -1,8 +1,7 @@
 # Afterlife page strings
 
 The Afterlife Settings page looks every label up by name and falls back to
-English baked into the Java (`Toggles.java`, `Strings.java`,
-`AfterlifeFragment.java`). So the page already works with no resources at all.
+English baked into the Java. So the page already works with no resources at all.
 These files are that resource layer, English first.
 
 ## Layout
@@ -45,8 +44,8 @@ Keep the same convention in translations.
 
 ## The gate
 
-`tests/test_afterlife_strings.py` parses the three Java files, derives every key
-the page references, and fails the build if the base is missing any key or if its
-English drifts from the Java. It also checks each translation for unknown keys,
+`tests/test_afterlife_strings.py` parses the Java files of the page, derives every
+key they reference, and fails the build if the base is missing any key, holds one
+that is no longer used, or if its English drifts from the Java. It also checks each translation for unknown keys,
 matching placeholders, and (for non-English locales) that nothing was left in
 English. Run it with `python3 -m unittest tests.test_afterlife_strings`.

@@ -6,13 +6,14 @@ English works with no resources shipped.  afterlife/strings/values/strings.xml i
 that English base, written out as an Android <resources> file; translations will
 arrive later as sibling values-<locale>/strings.xml files.
 
-This test parses the three Java files that define the page, derives the COMPLETE
-set of string keys the page references together with their authoritative English
-text (the same derivation used to generate the base), and then:
+This test parses the Java files of the page, derives the COMPLETE set of string
+keys the page references together with their authoritative English text, and then:
 
   * asserts the base contains every referenced key -- a page key with no English
     string fails the build (the gate);
   * asserts each base string equals the Java fallback verbatim;
+  * asserts the base holds no string that the page no longer uses, so that nobody
+    translates it;
   * for every translation that exists (values-<locale>/strings.xml), asserts it
     adds no unknown key, keeps the exact same printf/positional placeholder
     multiset per string, and -- for non-English locales -- leaves no value
@@ -63,8 +64,7 @@ def _read(path):
 
 
 def _unescape_java(text):
-    # Minimal Java-string unescape.  The current strings use none of these, but
-    # keep the base and this test in step if one is ever added.
+    # Minimal Java-string unescape.
     return (
         text.replace('\\"', '"')
         .replace("\\\\", "\\")
@@ -76,9 +76,8 @@ def _unescape_java(text):
 def _parse_toggles(text):
     """(key, cat, card, enTitle, enSummary) for each `new T(...)` row.
 
-    The T constructor is T(key, cat, card, enTitle, enSummary, restart, ...), so
-    the first five string literals after `new T(` are exactly those fields; the
-    restart code is an int and the optional setting args come afterwards.
+    The T constructor is T(key, cat, card, enTitle, enSummary, restart), so the
+    first five string literals after `new T(` are exactly those fields.
     """
     rows = []
     for match in _NEW_T.finditer(text):
@@ -114,7 +113,9 @@ def referenced_strings():
     toggles = _parse_toggles(_read(TOGGLES_JAVA))
     # Strings.cat / Strings.card provide the category and card English.
     strings_calls = dict(_parse_str_calls(_read(STRINGS_JAVA)))
-    fragment_calls = _parse_str_calls(_read(FRAGMENT_JAVA))  # page chrome
+    # page chrome: every other file that looks a string up
+    chrome_calls = [call for path in sorted(SETTINGS.glob("*.java")) if path != STRINGS_JAVA
+                    for call in _parse_str_calls(_read(path))]
     cats = _parse_cats(_read(FRAGMENT_JAVA))
 
     # distinct card ids in Toggles.ALL, in first-appearance order
@@ -147,7 +148,7 @@ def referenced_strings():
             raise ValueError("Strings.card has no English for card %r" % cid)
         put(key, strings_calls[key])
     # page chrome (header, actions, restart menu)
-    for key, english in fragment_calls:
+    for key, english in chrome_calls:
         put(key, english)
 
     return referenced
@@ -216,6 +217,10 @@ class AfterlifeStringBaseTest(unittest.TestCase):
         self.assertEqual(
             missing, [], "English base is missing page keys: %s" % missing
         )
+
+    def test_base_has_nothing_else(self):
+        """A string that the page no longer uses would still be translated 95 times."""
+        self.assertEqual(sorted(set(self.base) - set(self.referenced)), [])
 
     def test_base_english_matches_java_fallbacks(self):
         """Each English string is the Java fallback verbatim (English is authoritative)."""

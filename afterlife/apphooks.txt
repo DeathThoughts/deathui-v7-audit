@@ -1,10 +1,31 @@
-# Afterlife hook rules that live inside the system apps (SecSettings.apk and, later,
-# MultiSoundSetting.apk / DAAgent.apk). Same format as hooks.txt. Each hook reads its toggle
-# first and returns the real value when the toggle is off, so an all-off build is still Beta 1.
-# The hook classes compile into the same added dex the page uses, so they share Toggles.
+# Afterlife hook rules that live inside the system apps. Same format as hooks.txt. Each hook reads its
+# toggle first and returns the real value when the toggle is off, so an all-off build is still Beta 1.
+# The hooks of SecSettings.apk use the page's Toggles class; MultiSoundSetting.apk has a class of its own.
 
 [SecSettings.apk]
 
 # --- Battery health and cycle count: Samsung gates the health/cycle pages on an EU-regulatory
 #     or domestic model; with the toggle on, say the regulatory data is available. ---
 take  Lcom/samsung/android/settings/deviceinfo/batteryinfo/BatteryInfoUtils;->isAvailableBatteryRegulatory(Landroid/content/Context;)Z   com.deathui.afterlife.apphooks.BatteryHook
+
+# --- IMEI and serial number as asterisks on the pages that show them (the serial number is also
+#     compared elsewhere in Settings, so only the two pages that show it are changed) ---
+take  Lcom/samsung/android/settings/deviceinfo/SecDeviceInfoUtils;->getImei(Landroid/content/Context;IZ)Ljava/lang/String;   com.deathui.afterlife.apphooks.IdsHook
+call  Lcom/samsung/android/settings/deviceinfo/aboutphone/DeviceInfoHeader;->initInfoChart()V  Lcom/samsung/android/settings/deviceinfo/SecDeviceInfoUtils;->getSerialNumber(Landroid/content/Context;)Ljava/lang/String;  1  com.deathui.afterlife.apphooks.IdsHook
+call  Lcom/android/settings/deviceinfo/hardwareinfo/SerialNumberPreferenceController;->getSummary()Ljava/lang/CharSequence;  Lcom/samsung/android/settings/deviceinfo/SecDeviceInfoUtils;->getSerialNumber(Landroid/content/Context;)Ljava/lang/String;  1  com.deathui.afterlife.apphooks.IdsHook
+
+# --- Fonts that did not come from Samsung's store ---
+take  Lcom/samsung/android/settings/display/SecDisplayUtils;->isInvalidFont(Landroid/content/Context;Ljava/lang/String;)Z   com.deathui.afterlife.apphooks.FontHook
+
+# --- Translucent Settings (every Settings screen is one of these) ---
+take  Lcom/samsung/android/settings/core/SecSettingsBaseActivity;->onResume()V   com.deathui.afterlife.apphooks.GlassHook
+
+# --- The page itself: its row in the main Settings screen, and the search ---
+start Lcom/android/settings/homepage/TopLevelSettings;->onCreateAdapter(Landroidx/preference/PreferenceScreen;)Landroidx/recyclerview/widget/RecyclerView$Adapter;   com.deathui.afterlife.apphooks.HomeHook.onCreateAdapter
+take  Lcom/android/settings/search/SettingsSearchIndexablesProvider;->queryRawData()Landroid/database/Cursor;   com.deathui.afterlife.apphooks.SearchHook
+
+[MultiSoundSetting.apk]
+
+# --- Separate app sound for more than five apps (a third 5, in the constructor, is something else) ---
+const Lcom/samsung/android/setting/multisound/view/fragment/SelectMultipleAppsFragment;->updateCheckState()V  5  1  com.deathui.afterlife.multisound.SoundHook.limit
+const Lcom/samsung/android/setting/multisound/view/fragment/SelectMultipleAppsFragment;->updatePreferenceChange(Ljava/lang/String;Ljava/lang/Object;)V  5  1  com.deathui.afterlife.multisound.SoundHook.limit

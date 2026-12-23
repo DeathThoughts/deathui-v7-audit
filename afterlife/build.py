@@ -5,14 +5,15 @@ This is the whole code side of Afterlife in one place, so CI (and anyone) can
 reproduce it from the repository. It does NOT touch an image or a phone; it only
 turns our Java under java/ into:
 
-  * edited framework.jar / services.jar / knoxsdk.jar  (the hook rules applied)
-  * one hook dex                                        (the hook classes)
-  * one page dex                                        (the Settings page)
+  * edited framework.jar / services.jar / knoxsdk.jar  (hooks.txt applied)
+  * edited SecSettings.apk / MultiSoundSetting.apk      (apphooks.txt applied)
+  * the dexes of our own classes: framework hooks, Settings page, app hooks
 
 and then checks that every class, method and field the new code refers to really
-exists in the frozen binaries. Nothing Samsung ever enters the repo: the originals
-are extracted from the pinned Beta 1 image at build time and passed in with
---originals; the hook rules name Samsung methods by signature only (hooks.txt).
+exists in the frozen binaries, and that every hook the edited code calls exists in
+ours. Nothing Samsung ever enters the repo: the originals are extracted from the
+pinned Beta 1 image at build time and passed in with --originals; the hook rules
+name Samsung methods by signature only.
 
 Inputs (all from outside the repo, all pinned in pins.json):
   --originals DIR   the jars and apks of the image, from extract.py
@@ -34,6 +35,7 @@ import re
 import subprocess
 import sys
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 
 REPO = os.path.dirname(os.path.abspath(__file__))
 ASM_EXPORT = "--add-exports=java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED"
@@ -43,11 +45,17 @@ ORIG_NAMES = {
     "services": "framework__services.jar",
     "knoxsdk": "framework__knoxsdk.jar",
     "secsettings": "priv-app__SecSettings__SecSettings.apk",
+    "multisound": "priv-app__MultiSoundSetting__MultiSoundSetting.apk",
 }
 
 
+def together(*steps):
+    """Run steps that do not need each other at the same time. The first one that fails stops the build."""
+    with ThreadPoolExecutor(len(steps)) as pool:
+        return [step.result() for step in [pool.submit(step) for step in steps]]
+
+
 def run(cmd, **kw):
-    print("   $", " ".join(str(c) for c in cmd[:6]), "…" if len(cmd) > 6 else "")
     env = dict(os.environ)
     env.pop("JAVA_TOOL_OPTIONS", None)
     env.pop("_JAVA_OPTIONS", None)
@@ -120,9 +128,9 @@ def build_hooks(toolc, tools, core, originals, out):
     outfw, outsvc, outknox = (os.path.join(o, d) for d in ("fw", "svc", "knox"))
     for d in (outfw, outsvc, outknox):
         os.makedirs(d, exist_ok=True)
-    dex(toolc, tools, ["edit", rules, "framework.jar", fw, outfw])
-    dex(toolc, tools, ["edit", rules, "services.jar", svc, outsvc])
-    dex(toolc, tools, ["edit", rules, "knoxsdk.jar", knox, outknox])
+    together(lambda: dex(toolc, tools, ["edit", rules, "framework.jar", fw, outfw]),
+             lambda: dex(toolc, tools, ["edit", rules, "services.jar", svc, outsvc]),
+             lambda: dex(toolc, tools, ["edit", rules, "knoxsdk.jar", knox, outknox]))
     coj = os.path.join(core, "core-oj.jar")
     cla = os.path.join(core, "core-libart.jar")
     dex(toolc, tools, ["check", hookdex, "--", outfw, outsvc, outknox, fw, svc, knox, coj, cla])
@@ -149,7 +157,7 @@ def build_page(toolc, tools, core, originals, out):
     cla = os.path.join(core, "core-libart.jar")
     dex(toolc, tools, ["check", pagedex, "--", sec, fw, coj, cla])
     print("== page OK ->", o)
-    return classes, pagedex
+    return classes, pagedex, fwstubs
 
 
 def build_apphooks(toolc, tools, core, originals, out, page_classes, pagedex):
@@ -174,9 +182,24 @@ def build_apphooks(toolc, tools, core, originals, out, page_classes, pagedex):
     dex(toolc, tools, ["edit", rules, "SecSettings.apk", sec, outsec])
     coj = os.path.join(core, "core-oj.jar")
     cla = os.path.join(core, "core-libart.jar")
-    # BatteryHook's refs: Context (framework), Toggles (page dex), BatteryInfoUtils.real$ (edited sec)
     dex(toolc, tools, ["check", appdex, "--", outsec, sec, fw, coj, cla, pagedex])
     print("== apphooks OK ->", o)
+
+
+def build_sound(toolc, tools, core, originals, out, fwstubs):
+    """The hook inside the app for separate app sound. It only reads a property, so the framework is all it needs."""
+    print("== sound: javac -> D8 -> edit MultiSoundSetting -> check")
+    fw = os.path.join(originals, ORIG_NAMES["framework"])
+    app = os.path.join(originals, ORIG_NAMES["multisound"])
+    o = os.path.join(out, "sound")
+    classes, sounddex, edited = (os.path.join(o, d) for d in ("classes", "dex", "app"))
+    for d in (sounddex, edited):
+        os.makedirs(d, exist_ok=True)
+    _javac(fwstubs, classes, _find(os.path.join(REPO, "java", "multisound"), ".java"))
+    together(lambda: d8(tools, core, [fwstubs], classes, sounddex),
+             lambda: dex(toolc, tools, ["edit", os.path.join(REPO, "apphooks.txt"), "MultiSoundSetting.apk", app, edited]))
+    dex(toolc, tools, ["check", sounddex, "--", edited, app, fw, os.path.join(core, "core-oj.jar"), os.path.join(core, "core-libart.jar")])
+    print("== sound OK ->", o)
 
 
 def _slot_num(name):
@@ -205,17 +228,17 @@ def _merge_plan(orig_names, edited, extra):
 
 
 def assemble(originals, out, asmdir):
-    """Produce the four final files from the frozen originals and the dexes build produced.
+    """Produce the five final files from the frozen originals and the dexes build produced.
 
-    framework.jar keeps its edited classes6.dex and gains the hook dex (all hook classes, reached
-    across the boot classpath by services.jar and knoxsdk.jar too). services.jar and knoxsdk.jar
-    keep their edited dexes. SecSettings.apk keeps its edited classes3.dex and gains the page dex
-    and the app-hook dex, and its platform certificate must read back unchanged.
+    Each keeps the names of its edited dexes. framework.jar gains the hook dex (all hook classes,
+    reached across the boot classpath by services.jar and knoxsdk.jar too). SecSettings.apk gains
+    the page dex, the app-hook dex and the pictures and the sound of assets/, MultiSoundSetting.apk
+    gains the dex of its own hook. The certificates of the two apps must read back unchanged.
     """
     sys.path.insert(0, REPO)  # -I/-P keeps the script dir off sys.path, so add it for apk
     import apk  # noqa: E402
     os.makedirs(asmdir, exist_ok=True)
-    H, P, A = (os.path.join(out, d) for d in ("hooks", "page", "apphooks"))
+    H, P, A, M = (os.path.join(out, d) for d in ("hooks", "page", "apphooks", "sound"))
     rd = lambda p: open(p, "rb").read()  # noqa: E731
     edited = lambda d: {os.path.basename(p): rd(p)  # noqa: E731
                         for p in sorted(glob.glob(os.path.join(d, "classes*.dex")))}
@@ -228,11 +251,15 @@ def assemble(originals, out, asmdir):
         ("knoxsdk", "knoxsdk.jar", os.path.join(H, "knox"), [], False),
         ("secsettings", "SecSettings.apk", os.path.join(A, "sec"),
          [os.path.join(P, "dex", "classes.dex"), os.path.join(A, "dex", "classes.dex")], True),
+        ("multisound", "MultiSoundSetting.apk", os.path.join(M, "app"), [os.path.join(M, "dex", "classes.dex")], True),
     ]
+    folder = os.path.join(REPO, "assets")
+    assets = {"secsettings": [("assets/afterlife/" + n, rd(os.path.join(folder, n))) for n in sorted(os.listdir(folder))]}
     added = {}
     for key, outname, editdir, extra, is_apk in jobs:
         src, dst = os.path.join(originals, ORIG_NAMES[key]), os.path.join(asmdir, outname)
         replace, add = _merge_plan(names(src), edited(editdir), [rd(p) for p in extra])
+        add += assets.get(key, [])
         apk.repack(src, dst, replace=replace, add=add, is_apk=is_apk)
         added[outname] = sorted([n for n, _ in add], key=lambda n: _slot_num(n) or 0)
 
@@ -240,11 +267,11 @@ def assemble(originals, out, asmdir):
         d = rd(path)
         found = apk.find_sig_block(d, apk.find_eocd(d)[3])
         return hashlib.sha256(apk.signer_certificate(d[found[0]:found[1]])).hexdigest() if found else None
-    sec = os.path.join(originals, ORIG_NAMES["secsettings"])
-    before, after = cert(sec), cert(os.path.join(asmdir, "SecSettings.apk"))
-    if before != after:
-        raise ValueError(f"SecSettings.apk certificate changed: {before} -> {after}")
-    print(f"== assemble OK -> {asmdir}; added per file {added}; SecSettings cert {after[:16]}… unchanged")
+    for key, outname in [(j[0], j[1]) for j in jobs if j[4]]:
+        before, after = cert(os.path.join(originals, ORIG_NAMES[key])), cert(os.path.join(asmdir, outname))
+        if before is None or before != after:
+            raise ValueError(f"{outname} certificate changed: {before} -> {after}")
+    print(f"== assemble OK -> {asmdir}; added per file {added}; certificates of the apps unchanged")
 
 
 def main():
@@ -255,7 +282,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--hooks", action="store_true")
     ap.add_argument("--page", action="store_true")
-    ap.add_argument("--assemble", metavar="DIR", help="assemble the four final files from --out into DIR")
+    ap.add_argument("--assemble", metavar="DIR", help="assemble the five final files from --out into DIR")
     a = ap.parse_args()
     both = not (a.hooks or a.page or a.assemble)
     os.makedirs(a.out, exist_ok=True)
@@ -264,8 +291,9 @@ def main():
     if a.hooks or both:
         build_hooks(toolc, a.tools, a.core, a.originals, a.out)
     if a.page or both:
-        page_classes, pagedex = build_page(toolc, a.tools, a.core, a.originals, a.out)
-        build_apphooks(toolc, a.tools, a.core, a.originals, a.out, page_classes, pagedex)
+        page_classes, pagedex, fwstubs = build_page(toolc, a.tools, a.core, a.originals, a.out)
+        together(lambda: build_apphooks(toolc, a.tools, a.core, a.originals, a.out, page_classes, pagedex),
+                 lambda: build_sound(toolc, a.tools, a.core, a.originals, a.out, fwstubs))
     if a.assemble:
         assemble(a.originals, a.out, a.assemble)
     print("== build.py done")

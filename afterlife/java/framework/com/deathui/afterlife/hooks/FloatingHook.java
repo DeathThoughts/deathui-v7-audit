@@ -6,9 +6,10 @@ import com.samsung.android.feature.SemFloatingFeature;
 /**
  * Two One UI visual features that read SemFloatingFeature flags:
  *  - noblur turns off the live blur flag;
- *  - launcher replaces the launcher-animation type with the value the page stored.
- * The guard clears a toggle by writing "0", so an empty or "0" launcher value counts as unset and
- * the real flag is used. Every other flag passes straight through.
+ *  - launcher gives the home screen the animation type of Samsung's lighter phones. The home screen
+ *    has its own animations for LowEnd; "Mass" would still use the ones of a flagship. It also draws
+ *    icons of 58 dp instead of 63 dp for every type but HighEnd, so the page says that they shrink.
+ * Every other flag passes straight through.
  */
 public final class FloatingHook {
     private static final String BLUR_FLAG =
@@ -25,10 +26,8 @@ public final class FloatingHook {
     }
 
     public static String getString(SemFloatingFeature self, String key) {
-        if (LAUNCHER_ANIM.equals(key)) {
-            String v = Afterlife.value("launcher");
-            if (!v.isEmpty() && !v.equals("0")) return v;
-        }
+        if (LAUNCHER_ANIM.equals(key) && Afterlife.isOn("launcher"))
+            return "LowEnd";
         return self.real$getString(key);
     }
 }

@@ -7,13 +7,16 @@ import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceScreen;
 import androidx.preference.SwitchPreferenceCompat;
 import com.android.settings.SettingsPreferenceFragment;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
- * One category screen of the Afterlife page. Reads the "cat" argument and builds a titled card per
- * group with a switch for each toggle in it, straight from the Toggles table. Flipping a switch
- * writes the property (and its setting, if any) and raises the pending restart.
+ * One category screen of the Afterlife page: a titled card per group, a switch for each toggle of the
+ * Toggles table, and the Apply row.
  */
 public class AfterlifeCategoryFragment extends SettingsPreferenceFragment {
+    private final Map<Toggles.T, SwitchPreferenceCompat> switches = new LinkedHashMap<>();
+    private ApplyRow apply;
 
     @Override
     public int getMetricsCategory() {
@@ -26,7 +29,7 @@ public class AfterlifeCategoryFragment extends SettingsPreferenceFragment {
         PreferenceScreen screen = getPreferenceManager().createPreferenceScreen(ctx);
         setPreferenceScreen(screen);
 
-        String cat = getArguments() != null ? getArguments().getString("cat", "") : "";
+        String cat = category();
         String lastCard = null;
         PreferenceCategory group = null;
 
@@ -40,20 +43,43 @@ public class AfterlifeCategoryFragment extends SettingsPreferenceFragment {
             }
             SwitchPreferenceCompat sw = new SwitchPreferenceCompat(ctx);
             sw.setPersistent(false);
-            sw.setKey("afterlife_" + t.key);
-            sw.setTitle(Strings.str(ctx, t.titleKey, t.enTitle));
-            sw.setSummary(Strings.str(ctx, t.summaryKey, t.enSummary));
-            sw.setChecked(Toggles.isOn(t.key));
+            sw.setKey(t.row());
+            sw.setTitle(t.title(ctx));
+            sw.setSummary(t.missing ? Strings.str(ctx, "afterlife_missing", "Not in this build") : t.summary(ctx));
+            sw.setEnabled(!t.missing);
             sw.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
                 @Override
                 public boolean onPreferenceChange(Preference pref, Object newValue) {
-                    boolean on = Boolean.TRUE.equals(newValue);
-                    Toggles.set(ctx, t, on);
-                    if (t.restart != Toggles.R_NONE) Pending.raise(t.restart);
+                    if (!Toggles.set(ctx, t, Boolean.TRUE.equals(newValue))) return false;
+                    Pending.flip(t);
+                    apply.refresh();
+                    if (t.redraws) requireActivity().recreate();
                     return true;
                 }
             });
             group.addPreference(sw);
+            switches.put(t, sw);
         }
+        apply = new ApplyRow(ctx, screen);
+    }
+
+    /** The page says it. The search only knows which row it found. */
+    private String category() {
+        Bundle args = getArguments();
+        String cat = args == null ? null : args.getString("cat");
+        String row = args == null ? null : args.getString(":settings:fragment_args_key");
+        if (cat == null) for (Toggles.T t : Toggles.ALL) if (t.row().equals(row)) cat = t.cat;
+        return cat == null ? "" : cat;
+    }
+
+    /** Some change elsewhere too: Samsung's own pages have two of them, and Outdoor mode ends by itself. */
+    @Override
+    public void onResume() {
+        super.onResume();
+        requireActivity().setTitle(Strings.cat(requireContext(), category()));
+        for (Map.Entry<Toggles.T, SwitchPreferenceCompat> e : switches.entrySet()) {
+            e.getValue().setChecked(Toggles.isOn(requireContext(), e.getKey()));
+        }
+        apply.refresh();
     }
 }

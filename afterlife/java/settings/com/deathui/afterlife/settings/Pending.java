@@ -1,19 +1,37 @@
 package com.deathui.afterlife.settings;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
+
 /**
- * The single heaviest restart the toggles have asked for since the last Apply. The category screens
- * raise it as switches change; the main screen reads it for the Apply button and clears it.
+ * The toggles that changed since the last Apply and still need something to start again. All of them
+ * together cost one restart, the lightest that is enough. Only the page uses this, on its main thread.
  */
-public final class Pending {
-    public static volatile int restart = Toggles.R_NONE;
+final class Pending {
+    private static final Set<Toggles.T> CHANGED = new LinkedHashSet<>();
 
     private Pending() {}
 
-    public static void raise(int code) {
-        restart = RestartManager.heavier(restart, code);
+    static void flip(Toggles.T t) {
+        if (t.restart == Toggles.R_NONE || CHANGED.add(t)) return;
+        // Back to how it was: nothing to do. An app may have started in between, so it is still closed.
+        if ((t.restart & Toggles.R_APP) == 0) CHANGED.remove(t);
     }
 
-    public static void clear() {
-        restart = Toggles.R_NONE;
+    /** The R_ bits of everything that has to start again. */
+    static int needs() {
+        int needs = Toggles.R_NONE;
+        for (Toggles.T t : CHANGED) needs |= t.restart;
+        return needs;
+    }
+
+    static Set<String> apps() {
+        Set<String> apps = new LinkedHashSet<>();
+        for (Toggles.T t : CHANGED) for (String app : t.apps) apps.add(app);
+        return apps;
+    }
+
+    static void clear() {
+        CHANGED.clear();
     }
 }

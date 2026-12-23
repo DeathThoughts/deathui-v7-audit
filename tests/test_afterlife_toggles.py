@@ -1,30 +1,21 @@
 """Lock the Afterlife toggle manifest and the Java / rule files in step.
 
 afterlife/toggles.json is the single source of truth for the Afterlife Settings
-page (its own `_about` says the page, the translation test, the boot guard and
-the docs all read it).  This suite checks that the three code artifacts that
-must mirror the manifest never drift from it:
+page.  This suite checks that the code that must mirror it never drifts from it:
 
   * afterlife/java/.../settings/Toggles.java   -- the ALL[] table the page builds
   * afterlife/java/.../hooks/GuardHook.java    -- the boot guard's clear-list
   * afterlife/hooks.txt, afterlife/apphooks.txt -- the hook rules + their classes
+  * every hook class                           -- which toggles the code really reads
 
-Fact taken from the real files (not a guess): Toggles.java ALL and the GuardHook
-clear-list each hold exactly 27 keys -- every one of the 25 `type:"switch"`
-toggles PLUS two non-switch controls whose feature is still backed by a
-`persist.sys.afterlife.<key>` property: `hideapps` (type "picker", where
-services.jar) and `keybox` (type "action", where system_server).  The only two
-manifest toggles that are NOT carried into Java/guard are the two *pure page
-controls* `pifapps` and `pifupdate` (non-switch AND where == "page": nothing but
-a button/picker on the page, no backing property).
+Toggles.java holds every toggle that has a state: a persist.sys.afterlife.<key>
+property, or (where == "settings") an Android setting and nothing else.  Only the
+two pure page controls, `pifapps` and `pifupdate`, are not in it.  The guard
+clears the properties; an Android setting is not its business.
 
-So the manifest set that Toggles.java and GuardHook must equal is the
-*property-backed* toggles -- `type == "switch" OR where != "page"` -- which is
-how this suite realises the task's "restrict the comparison to switches" rule.
-For every key shared by the manifest and Toggles.java, category / card / restart
-all agree.  If the owner instead means `hideapps`/`keybox` to be plain switches
-(or means them removed from the Java table), that is a source change to make,
-and `test_03c` / `test_05b` here would then be where the intent is pinned.
+A switch whose code does not exist (implemented: false) is marked .missing() in
+Toggles.java and stays greyed out on the page.  A switch that is not marked has
+to be read by a hook: no switch on the page may pretend to do something.
 
 Pure stdlib (json, re, unittest, pathlib).  Reads only files under the repo; no
 network; nothing under /tmp.
@@ -72,25 +63,27 @@ REQUIRED_TOGGLE_KEYS = {
 }
 
 
-def _property_backed(t):
-    """A toggle gets a persist.sys.afterlife.<key> property (so Toggles.java
-    tracks it and GuardHook clears it) unless it is a *pure page control*: a
-    non-switch control that also lives on the page (where == "page")."""
+def _has_state(t):
+    """A toggle has a state, so Toggles.java tracks it, unless it is a *pure page
+    control*: a non-switch control that also lives on the page."""
     return t["type"] == "switch" or t["where"] != "page"
 
 
 JSON_SWITCH = {t["key"] for t in TOGGLES if t["type"] == "switch"}
-JSON_PROP = {t["key"] for t in TOGGLES if _property_backed(t)}
-JSON_PAGE_ONLY = {t["key"] for t in TOGGLES} - JSON_PROP
+JSON_STATE = {t["key"] for t in TOGGLES if _has_state(t)}
+JSON_PAGE_ONLY = {t["key"] for t in TOGGLES} - JSON_STATE
+JSON_SETTING = {t["key"] for t in TOGGLES if t["where"] == "settings"}
+JSON_PROPERTY = JSON_STATE - JSON_SETTING
+JSON_WRITTEN = {t["key"] for t in TOGGLES if t["implemented"]}
 
 
 # --------------------------------------------------------------------------- #
 # Toggles.java  (parse the ALL[] table of `new T(...)` rows)
 # --------------------------------------------------------------------------- #
 def _t_rows(text):
-    """Yield the raw argument string of each `new T( ... )`, respecting string
-    literals so that commas/parens inside a title or summary don't split a row
-    (e.g. keybox's summary `Use a keybox you import (none is shipped)`)."""
+    """The raw argument string of each `new T( ... )` and what follows it up to
+    the next row, respecting string literals so that commas/parens inside a title
+    or summary don't split a row (e.g. keybox's `... (none is shipped)`)."""
     rows, i = [], 0
     while True:
         m = re.search(r"new\s+T\s*\(", text[i:])
@@ -114,7 +107,8 @@ def _t_rows(text):
             elif c == ")":
                 depth -= 1
             j += 1
-        rows.append(text[start:j - 1])
+        end = re.search(r"new\s+T\s*\(", text[j:])
+        rows.append((text[start:j - 1], text[j:j + end.start()] if end else text[j:]))
         i = j
     return rows
 
@@ -159,15 +153,18 @@ JAVA_RCONSTS = dict(re.findall(r"\b(R_[A-Z_]+)\s*=\s*(\d+)", _JTXT))
 
 _ALL_BLOCK = _require(re.search(r"T\[\]\s+ALL\s*=\s*\{(.*?)\n\s*\};", _JTXT, re.S),
                       "Toggles.java ALL[] table").group(1)
-# new T(key, cat, card, enTitle, enSummary, RESTART, setNs, setKey, setOn, setOff)
-JAVA_ROWS = [_split_args(r) for r in _t_rows(_ALL_BLOCK)]
+# new T(key, cat, card, enTitle, enSummary, RESTART).setting(...).closes(...).missing()
+JAVA_ROWS = [(_split_args(args), chain) for args, chain in _t_rows(_ALL_BLOCK)]
+EXTRAS = {"setting", "pokes", "closes", "redraws", "missing"}
 JAVA = {}
-for _a in JAVA_ROWS:
+for _a, _chain in JAVA_ROWS:
     if len(_a) >= 6:
         JAVA[_unquote(_a[0])] = {
             "cat": _unquote(_a[1]),
             "card": _unquote(_a[2]),
             "restart_const": _a[5].strip(),
+            "extras": {m: [_unquote(x) for x in _split_args(args)]
+                       for m, args in re.findall(r"\.(\w+)\(([^)]*)\)", _chain)},
         }
 
 # Map Toggles.java's R_* constants to toggles.json restart-level names.  Inferred
@@ -197,15 +194,16 @@ GUARD = set(GUARD_KEYS)
 # --------------------------------------------------------------------------- #
 # hooks.txt / apphooks.txt  (rules + the hook classes they name)
 # --------------------------------------------------------------------------- #
-VERBS = {"take", "call", "read", "start", "open"}
+VERBS = {"take", "call", "read", "const", "start", "open"}
 # token count per verb, from the format doc at the top of hooks.txt:
 #   take  METHOD               CLASS         -> 3
 #   call  METHOD  CALLED  N    CLASS         -> 5
 #   read  METHOD  FIELD   N    CLASS         -> 5
+#   const METHOD  NUMBER  N    CLASS.name    -> 5
 #   start METHOD               CLASS.name    -> 3
 #   open  CLASS or MEMBER                    -> 2
-EXPECTED_TOKENS = {"take": 3, "call": 5, "read": 5, "start": 3, "open": 2}
-COUNT_VERBS = {"call", "read"}  # carry an integer N at token index 3
+EXPECTED_TOKENS = {"take": 3, "call": 5, "read": 5, "const": 5, "start": 3, "open": 2}
+COUNT_VERBS = {"call", "read", "const"}  # carry an integer N at token index 3
 HOOK_PKG = "com.deathui.afterlife."
 
 
@@ -250,6 +248,14 @@ def _class_of_file(path):
 
 
 HOOK_FILES = {_class_of_file(p): p for p in sorted((AF / "java").rglob("*Hook.java"))}
+
+# Which toggles the code in the image asks for: everything but the page itself.
+READS = {}
+for _p in sorted((AF / "java").rglob("*.java")):
+    if _p.is_relative_to(AF / "java/settings"):
+        continue
+    for _k in re.findall(r'(?:\b(?:isOn|value)\("|"persist\.sys\.afterlife\.)([a-z0-9]+)"', _p.read_text()):
+        READS.setdefault(_k, set()).add(_p.stem)
 
 
 # --------------------------------------------------------------------------- #
@@ -305,10 +311,11 @@ class ManifestVsJavaTests(unittest.TestCase):
     def test_java_rows_shape(self):
         self.assertEqual(len(JAVA_ROWS), len(JAVA),
                          "a Toggles.java ALL row failed to parse or has a duplicate key")
-        for a in JAVA_ROWS:
+        for a, _chain in JAVA_ROWS:
             with self.subTest(row=a[:1]):
-                self.assertEqual(len(a), 10,
-                                 "new T(...) should have 10 args, got %d: %s" % (len(a), a))
+                self.assertEqual(len(a), 6,
+                                 "new T(...) should have 6 args, got %d: %s" % (len(a), a))
+                self.assertLessEqual(set(JAVA[_unquote(a[0])]["extras"]), EXTRAS)
 
     def test_restart_constants_cover_map(self):
         self.assertEqual(set(JAVA_RCONSTS), set(RESTART_MAP),
@@ -330,17 +337,43 @@ class ManifestVsJavaTests(unittest.TestCase):
                          "keys in Toggles.java ALL that are not toggles in toggles.json: %s"
                          % orphan)
 
-    def test_03c_java_table_equals_property_backed_set(self):
-        java_only = sorted(set(JAVA) - JSON_PROP)
-        json_only = sorted(JSON_PROP - set(JAVA))
+    def test_03c_java_table_equals_toggles_with_a_state(self):
+        java_only = sorted(set(JAVA) - JSON_STATE)
+        json_only = sorted(JSON_STATE - set(JAVA))
         self.assertEqual(
             (java_only, json_only), ([], []),
-            "Toggles.java ALL must equal the manifest's property-backed toggles "
+            "Toggles.java ALL must equal the manifest's toggles that have a state "
             "(type=='switch' OR where!='page').\n"
-            "  in Toggles.java but not property-backed in manifest: %s\n"
-            "  property-backed in manifest but missing from Toggles.java: %s\n"
+            "  in Toggles.java but without a state in the manifest: %s\n"
+            "  with a state in the manifest but missing from Toggles.java: %s\n"
             "  (pure page controls, correctly excluded: %s)"
             % (java_only, json_only, sorted(JSON_PAGE_ONLY)))
+
+    def test_03d_a_plain_setting_is_marked_as_one(self):
+        self.assertEqual({k for k, j in JAVA.items() if "setting" in j["extras"]}, JSON_SETTING)
+        for k, j in JAVA.items():
+            for extra in ("setting", "pokes"):
+                if extra in j["extras"]:
+                    with self.subTest(key=k):
+                        space, name, on, off = j["extras"][extra]
+                        # isOn reads a plain setting back from the system table only
+                        self.assertIn(space, ("system",) if extra == "setting" else ("system", "secure"))
+                        self.assertTrue(name)
+                        self.assertNotEqual(float(on), float(off))
+
+    def test_03e_what_is_not_written_is_greyed_out(self):
+        self.assertEqual({k for k, j in JAVA.items() if "missing" in j["extras"]}, JSON_STATE - JSON_WRITTEN)
+
+    def test_03f_closing_an_app_needs_its_name(self):
+        for k, j in JAVA.items():
+            with self.subTest(key=k):
+                closes = j["extras"].get("closes", [])
+                if j["restart_const"] == "R_APP" and "missing" not in j["extras"]:
+                    self.assertTrue(closes, "Apply would do nothing")
+                else:
+                    self.assertEqual(closes, [], "Apply never closes these")
+                for app in closes:
+                    self.assertRegex(app, r"^[a-z0-9]+(\.[a-z0-9]+)+$")
 
     def test_04_category_card_restart_agree(self):
         shared = sorted(set(JAVA) & set(BY_KEY))
@@ -364,19 +397,14 @@ class ManifestVsJavaTests(unittest.TestCase):
 # 5 : GuardHook clear-list
 # --------------------------------------------------------------------------- #
 class GuardHookTests(unittest.TestCase):
-    def test_05a_every_switch_key_cleared_by_guard(self):
-        missing = sorted(JSON_SWITCH - GUARD)
-        self.assertEqual(missing, [],
-                         "switch toggles not zeroed by GuardHook.clearAll(): %s" % missing)
-
-    def test_05b_guard_matches_java_table(self):
-        guard_only = sorted(GUARD - set(JAVA))
-        java_only = sorted(set(JAVA) - GUARD)
+    def test_05a_guard_clears_every_property_and_nothing_else(self):
+        guard_only = sorted(GUARD - JSON_PROPERTY)
+        json_only = sorted(JSON_PROPERTY - GUARD)
         self.assertEqual(
-            (guard_only, java_only), ([], []),
-            "GuardHook clear-list must match Toggles.java ALL exactly.\n"
-            "  cleared by guard but not in Toggles.java: %s\n"
-            "  in Toggles.java but not cleared by guard: %s" % (guard_only, java_only))
+            (guard_only, json_only), ([], []),
+            "GuardHook.clearAll() must clear every toggle that is a property.\n"
+            "  cleared by the guard but no property: %s\n"
+            "  a property that the guard leaves on: %s" % (guard_only, json_only))
 
     def test_05c_guard_keys_unique(self):
         dupes = sorted({k for k in GUARD_KEYS if GUARD_KEYS.count(k) > 1})
@@ -388,6 +416,19 @@ class GuardHookTests(unittest.TestCase):
                          % (MANIFEST["property_prefix"], JAVA_PREFIX))
         self.assertEqual(JAVA_PREFIX, GUARD_PREFIX,
                          "PREFIX: Toggles.java %r vs GuardHook %r" % (JAVA_PREFIX, GUARD_PREFIX))
+
+
+# --------------------------------------------------------------------------- #
+# The code behind the switches
+# --------------------------------------------------------------------------- #
+class HooksReadTogglesTests(unittest.TestCase):
+    def test_every_switch_on_the_page_does_something(self):
+        written = JSON_PROPERTY & JSON_WRITTEN
+        self.assertEqual(sorted(written - set(READS)), [], "no hook asks for these toggles")
+
+    def test_no_hook_asks_for_something_else(self):
+        self.assertEqual(sorted(set(READS) - (JSON_PROPERTY & JSON_WRITTEN)), [],
+                         "a hook asks for a toggle that toggles.json does not have, or calls unwritten")
 
 
 # --------------------------------------------------------------------------- #
