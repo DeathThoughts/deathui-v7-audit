@@ -1,0 +1,65 @@
+{
+  "name": "DeathUI 9: Revived - Experimental 1",
+  "file": "DeathUI-9-Revived-Experimental-1.zip",
+  "date": "2026-12-23",
+  "folder": "DeathUI 9 Revived [Experimental 1]",
+  "root": {
+    "Flash this whole zip in the recovery.txt": "This zip is the installer. Flash it in the recovery as you downloaded it, without extracting it.",
+    "This is the Experimental channel.txt": "DeathUI 9 Revived, Experimental 1. Same as Beta 1 plus the Afterlife toggles page in Settings, with every toggle off by default (so it behaves like Beta 1 until you turn one on). Not tested on a phone yet. To go back, flash the Beta 1 zip or fastboot flash the Beta 1 system image."
+  },
+  "corrected_system": {
+    "bytes": 6429159424,
+    "sha256": "b73272c5f0adc7e850a1cd9fef092ba9cf6fc61047784f7a753e3324593286f1"
+  },
+  "images": {
+    "system": "Fastboot Flashable Files/DeathUI 9 Revived Experimental.img",
+    "vendor": {
+      "SM-A556B": "Fastboot Flashable Files/Vendor for B Variant/DeathUI 9 Vendor [A556B BYI1].img",
+      "SM-A556E": "Fastboot Flashable Files/Vendor for E Variant/DeathUI 9 Vendor [A556E BYI4].img"
+    }
+  },
+  "odin": {
+    "Odin Flashable Files/OrangeFox with Disabled VBMeta.tar": {
+      "vendor_boot.img": "368d0edfa5fabab23fd625d127cbcc627124f467c7f0659e8010ed981747b274",
+      "vbmeta.img": "fe1f4b55088fbc97040bc898d8b076f93c93e203c8ba7a15c8348080351f4ca2"
+    },
+    "Odin Flashable Files/TWRP with Disabled VBMeta.tar": {
+      "vendor_boot.img": "e08c73045dff3ac2e905571f3d5727170c170e25d588cdb9477f457c1d929c0c",
+      "vbmeta.img": "fe1f4b55088fbc97040bc898d8b076f93c93e203c8ba7a15c8348080351f4ca2"
+    }
+  },
+  "files": {
+    "Optional Flashable Files/Flash in Recovery/Copy Partitions [LineageOS].zip": "98634a47553f4424642e269fd0e47713358266cd23e5797b4b27b8325be91103",
+    "Optional Flashable Files/Flash in Recovery/Thanatos 1.2.1 Kernel [KSU Next + SUSFS].zip": "5cc51ee690eccdb87c56f7e2c64b4271aef1b7f6adf8bbdfd8e53422754f899a",
+    "Optional Flashable Files/Flash in Recovery/Thanatos 1.2.1 Kernel [No Root].zip": "146fa2deb6826901d00e9cb633e0a9b1aec005fd136295b2cdd13e381c0d0784",
+    "Optional Flashable Files/Flash in Recovery/Updated OFox for Both Models.zip": "77fb9edb79b929fb592a64fee5ed3b87306fe4da1e7c6805e2662905112ef069",
+    "Useful APKs/KSU Next v3.4.2.apk": "774a5511f7034a4930e881114e202319cbdc34c5aaaa5c7c6b6d2902364e4c58",
+    "Useful Modules/LSXposed (Vector) v2.2.zip": "9ee8323575d615f7b3f1076ff60b2a63a49390ef11881b52632311a37f6f79cc",
+    "Useful Modules/Play Integrity Fork v19.zip": "83b4d5f32743805c5b5a69361d73b8ab9c095325e24f20711afa1abea837b58f",
+    "Useful Modules/ReZygisk v1.0.0.zip": "7904649b8dcaf2b060c3432df4fee302aeb1258da199d2b425335e82d49510e6",
+    "Useful Modules/TrickyStore v1.4.1.zip": "2f5e73fcba0e4e43b6e96b38f333cbe394873e3a81cf8fe1b831c2fbd6c46ea9",
+    "Useful Modules/VBMeta Fixer v1.2.0.zip": "81913043d2f7b80a39af17758c978b12a85e90f48e6c74484d22fcce4495b81f"
+  },
+  "notes": {
+    "Fastboot Flashable Files/System is for both models.txt": "System is for both models. The vendor is not: use the one of your variant.",
+    "Odin Flashable Files/Recovery is for both models.txt": "Recovery is for both models. Flash one of the two in the AP slot.",
+    "Useful Modules/0 These modules need the KSU Next kernel and are not tested on DeathUI 9 yet.txt": "These modules need the KSU Next kernel. Nobody has tested them on DeathUI 9 yet."
+  },
+  "downloads": [
+    "https://mirrorbits.lineageos.org/tools/copy-partitions-20261011-signed.zip",
+    "https://github.com/simplehima/thanatos-kernel/releases/download/v1.2.1/Thanatos-v1.2.1-6.1.177-KSUN-A55-20261212.zip",
+    "https://github.com/simplehima/thanatos-kernel/releases/download/v1.2.1/Thanatos-v1.2.1-6.1.177-Vanilla-A55-20261212.zip",
+    "https://github.com/KernelSU-Next/KernelSU-Next/releases/download/v3.4.2/KernelSU_Next_v3.4.2_33355-release.apk",
+    "https://github.com/JingMatrix/Vector/releases/download/v2.2/Vector-v2.2-3080-Release.zip",
+    "https://github.com/osm0sis/PlayIntegrityFork/releases/download/v19/PlayIntegrityFork-v19.zip",
+    "https://raw.githubusercontent.com/ThePedroo/RemoteFiles/006e00bc0bdd4bf0b00a7689d98c6841a6a58c90/ReZygisk/ReZygisk.zip",
+    "https://github.com/5ec1cff/TrickyStore/releases/download/1.4.1/Tricky-Store-v1.4.1-245-72b2e84-release.zip",
+    "https://github.com/reveny/Android-VBMeta-Fixer/releases/download/v1.2.0/VBMeta-Fixer-v1.2.0.zip"
+  ],
+  "recoveries": {
+    "a55x-orangefox-unified-offline": 17512758611,
+    "a55x-orangefox-unified-installer": 17513787161,
+    "a55x-twrp-unified-offline": 17511623907,
+    "a55x-vbmeta-disabled": 17511291183
+  }
+}

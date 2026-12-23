@@ -154,8 +154,10 @@ def main():
     parser.add_argument('--inputs', type=Path, required=True, help='directory with every input, named after its SHA-256')
     parser.add_argument('--installer', type=Path, required=True, help='the compiled pack/installer')
     parser.add_argument('--output', type=Path, required=True, help='directory for the pack')
+    parser.add_argument('--pack', type=Path, default=HERE / 'pack.json',
+                        help='the edition manifest: pack.json (default) or experimental.json')
     args = parser.parse_args()
-    pack = json.loads((HERE / 'pack.json').read_text())
+    pack = json.loads(args.pack.read_text())
     build(pack, eb_release.load(), args.inputs, args.installer, args.output / pack['file'])
 
 
