@@ -104,8 +104,11 @@ def verify(image_path, artifacts, keep_precompiled):
         raise ValueError("verify: system_ext build.prop edit missing")
     if not keep_precompiled:
         for p in REMOVE_DIRS:
-            if im.lookup(p) is not None:
-                raise ValueError(f"verify: {p} still present")
+            try:
+                im.lookup(p)
+            except FileNotFoundError:
+                continue  # absent is what we want
+            raise ValueError(f"verify: {p} still present")
     print("   verify OK")
 
 
