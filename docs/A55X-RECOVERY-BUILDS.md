@@ -9,38 +9,33 @@ The [A55x recovery builds workflow](../.github/workflows/a55x-recovery-build.yml
 | Date | Phone | Image | Kernel | Result |
 | --- | --- | --- | --- | --- |
 | 21 December 2026 | The second tester's SM-A556B | OrangeFox CI for the SM-A556B, run 50893555318 (`c7e1103838aa…`) | Thanatos | The tester flashed `vendor_boot.img`, Android started and Wi-Fi works. On 20 December the same phone had no `wlan0` with Thanatos. |
-| 22 December 2026 | The same phone | The same image | Thanatos | The recovery does not open. `adb reboot recovery` and the recovery option of KernelSU Next both end in Android. |
+| 22 December 2026 | The same phone | The same image | Thanatos | `adb reboot recovery` and the recovery option of KernelSU Next both end in Android. The kernel crashes while Android shuts down, most probably because of the SUSFS in KernelSU Next: see [below](#the-recovery-that-did-not-open). |
+| 22 December 2026, 19:37 | The same phone | The same image | Thanatos | The restart to the recovery did not crash. Android was back after eight minutes, with one other start in between, which fits an open recovery. Nobody has confirmed what the screen showed. |
 
-The first row is only about Android. Until 22 December there was no report of anyone opening the recovery of a CI image on a phone. See [the recovery that does not open](#the-recovery-that-does-not-open).
+The first row is only about Android. Nobody has yet said that they saw the recovery of a CI image on a phone.
 
-These are the tester's reports, without a log or a hash of the recovery read back from the phone. The phone's `system` and `vendor` were read back the same day and equal the frozen DeathUI 9 pair ([record](RUNTIME-TEST-MATRIX.md#a556b-working-installation)). Nothing was reported yet on userdata decryption in this recovery, the stock kernel with this image, the SM-A556E or the other seven images.
+The first two rows are the tester's reports. The cause in the second row and the whole third row come from the bug report of 23 December 2026. It has no hash of the recovery, but the bootloader logs the size of the ramdisk that it loads, and 55,258,394 bytes is the size in this image only. The phone's `system` and `vendor` were read back the same day and equal the frozen DeathUI 9 pair ([record](RUNTIME-TEST-MATRIX.md#a556b-working-installation)). Nothing was reported yet on userdata decryption in this recovery, the stock kernel with this image, the SM-A556E or the other seven images.
 
-### The recovery that does not open
+### The recovery that did not open
 
-Open since 22 December 2026, and the cause is not known. The unified OrangeFox and TWRP share their source commits and driver banks with this image, so they can have the same fault. Until one of them opens on a phone, the known good pair for the SM-A556B is OrangeFox R12.0_8 with the stock kernel.
+Solved on 23 December 2026 from a bug report: the recovery image was not the cause. The phone never got as far as starting it.
 
-What is known from that phone:
+- **What happened.** On 22 December Android was asked three times to restart, at 13:57 and 14:00 to the recovery and at 14:02 to the bootloader. Each time the kernel crashed while it shut Android down. After a crash the bootloader starts Android and the request is lost.
+- **The crash.** `VFS: Busy inodes after unmount of fuse`, then `kernel BUG at fs/super.c:510!`, in `generic_shutdown_super`. All three crashes have the same address. The shared storage could not be unmounted because something in the kernel still held files of it.
+- **What held them, most probably.** Fifteen seconds before the third crash the kernel module `susfs_guard_lkm` logged that it hides folders in `/sdcard/Android/data`, which is on that storage. This is the SUSFS of the KernelSU Next app. Version 3.4.2, the one in the [pack](DEATHUI9-PACK.md), carries the module inside its `libksud.so`. It stays off until someone turns it on. The ROM and the kernel image do not have it.
+- **Later that day.** The same phone, with the same recovery image, restarted at 19:37 to the recovery and at 19:57 to Android without a crash. On 23 December the module is no longer loaded.
 
-- On 20 December R12.0_8 opened with the stock kernel.
-- The same day it hung at the Samsung logo with the boot image of the DeathUI 8 pack. That kernel is 6.1.155, and R12.0_8 stops on purpose with any kernel that is not 6.1.93 or 6.1.177. So that case says nothing about Thanatos.
-- Nothing is recorded about R12.0_8 with Thanatos, or about the CI image with the stock kernel.
+That the module is the cause is a conclusion, not a proof. The first two crashes left only their address. Before the clean restart at 19:57 a foreign module was still loaded, by the kernel's taint flag, so having it loaded is not enough. The log of that session starts too late to show whether it hid folders. Nobody has turned it on again to see the crash return.
 
-What was checked offline, against R12.0_8:
+**If a restart to the recovery ends in Android:** turn off SUSFS in the KernelSU Next app, restart, and try again. The buttons open the recovery without Android's help: connect the phone to a PC by USB, hold the Side key and Volume Down until the screen goes off, then hold the Side key and Volume Up at once ([LineageOS describes the same](https://wiki.lineageos.org/devices/a55x/)). To see whether it was a crash, read `/proc/last_kmsg` in Android right after the failed try and look for `kernel BUG`. That log can contain the serial number, so it stays private.
+
+Still open: a tester's word that the recovery opens, decryption of the data partition in it, and all of this on an SM-A556E. The unified OrangeFox and TWRP share their source and driver banks with this image.
+
+What was checked offline before that report, against R12.0_8:
 
 - Compared by their strings, the two `init` programs differ only in build paths. The recovery program comes from a newer OrangeFox source (8d3349a9 instead of 8cd9df2b), and its strings differ in the options that the CI sets. None of the init files and scripts that differ restarts the phone.
-- In QEMU, with Thanatos 1.2.1 and the SM-A556B's own `init_boot`, both images start the recovery program. The driver lists were empty in that test. With the drivers, both stop at the same one, because the virtual machine has no Exynos hardware. The drivers, the display and the TEE are therefore not covered.
-- With Thanatos the CI image loads Samsung's drivers, and R12.0_8 loads the ones built for LineageOS. This is the largest difference between the two on that phone. Android runs with Samsung's drivers there, and it loads the same list as the recovery: the bank has no separate list for the recovery, and the recovery program loads no drivers itself.
-
-Four results from the phone would narrow it down:
-
-1. The hash of the flashed partition, to rule out a damaged write. It has to be `c7e1103838aa0865569ba156586fc50808f36a371cccc3d87f33b78ea50d2400`:
-
-   ```
-   su -c 'sha256sum /dev/block/by-name/vendor_boot$(getprop ro.boot.slot_suffix)'
-   ```
-2. `/proc/last_kmsg`, read in Android right after a failed try. It holds the kernel log of the start before, and the bootloader's lines in it say whether it chose the recovery. It can contain the serial number, so it stays private.
-3. A start with the buttons: hold the Side key and Volume Down until the screen goes off, then hold the Side key and Volume Up at once. If the recovery opens this way, the image is fine, and the request to open it gets lost when Android restarts.
-4. The same image with the stock `boot.img`.
+- In QEMU, with Thanatos 1.2.1 and the SM-A556B's own `init_boot`, both images start the recovery program. The driver lists were empty in that test. With the drivers, both stop at the same one, because the virtual machine has no Exynos hardware.
+- R12.0_8 stops on purpose with any kernel that is not 6.1.93 or 6.1.177. That is why it hung at the Samsung logo on 20 December with the boot image of the DeathUI 8 pack, which is 6.1.155.
 
 ## AVB verification and hardware status
 

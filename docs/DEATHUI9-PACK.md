@@ -31,7 +31,7 @@ Nobody has tried the modules on DeathUI 9, so the pack makes no promise about Pl
 Left out of the DeathUI 8 list:
 
 - **Integrity Box:** its scripts fetch a keybox from a remote address, so what it installs cannot be pinned or checked.
-- **SUSFS for KernelSU Next:** the kernel already has SUSFS 2.3.0, and the app loads its part.
+- **SUSFS for KernelSU Next:** the app brings SUSFS 2.3.0 itself, as a kernel module that stays off until someone turns it on. With it on, a phone [crashed at three restarts in a row](A55X-RECOVERY-BUILDS.md#the-recovery-that-did-not-open).
 - **Unlimited Photos Storage:** it makes the phone pass as a Pixel to get free storage.
 - **Kernels with `-Permissive` in their name:** SELinux stays enforcing.
 
@@ -116,7 +116,7 @@ Packs of earlier runs have an older system image and must not be used any more.
 Still open:
 
 - The first install on a phone, from the recovery and with the scripts.
-- The two recoveries in the pack. They share their source with an image whose recovery [did not open](A55X-RECOVERY-BUILDS.md#the-recovery-that-does-not-open) on an SM-A556B on 22 December 2026.
+- The two recoveries in the pack. They share their source with an image that is installed on an SM-A556B. On 22 December 2026 that phone [crashed on the way to it](A55X-RECOVERY-BUILDS.md#the-recovery-that-did-not-open), most probably because of the SUSFS in KernelSU Next. Nobody has reported yet that it opens.
 - The system image of the pack: a start after a clean install, and one after an install over an older DeathUI 9 without a format.
 - The stock `product` of the SM-A556E. Its hash comes from an extracted BYI4 image and was never compared with a phone. If a phone with the full A556EXXSABYI4 has another one, the installer refuses it.
 - The modules on DeathUI 9.
