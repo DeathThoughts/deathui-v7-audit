@@ -1,6 +1,7 @@
 package com.deathui.afterlife.hooks;
 
 import android.os.SystemProperties;
+import android.util.Log;
 import com.android.server.LocalServices;
 import com.android.server.SystemServiceManager;
 import com.android.server.am.ActivityManagerService;
@@ -34,7 +35,10 @@ public final class GuardHook {
             @Override public void run() {
                 try {
                     watch(phoneStarted);
-                } catch (InterruptedException ignored) {}
+                } catch (Throwable t) {
+                    // What a thread of the system server throws restarts Android, and this one runs at every start.
+                    Log.w("Afterlife", "the guard stopped early", t);
+                }
             }
         }, "afterlife-guard");
         t.setDaemon(true);

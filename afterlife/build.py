@@ -108,6 +108,12 @@ def _javac(classpath, out_dir, sources, sourcepath_roots=None):
 
 
 def build_hooks(toolc, tools, core, originals, out):
+    """The hooks of the three jars, in two dexes, because Android loads the jars in two places.
+
+    framework.jar and knoxsdk.jar are on the boot class path. A class there sees the other classes there and nothing
+    else, so a hook in it that names a class of services.jar dies with NoClassDefFoundError. The hooks of services.jar
+    live in services.jar itself. The check looks at each side with what that side can see.
+    """
     print("== hooks: stubs -> javac -> D8 -> edit jars -> check")
     fw = os.path.join(originals, ORIG_NAMES["framework"])
     svc = os.path.join(originals, ORIG_NAMES["services"])
@@ -117,23 +123,19 @@ def build_hooks(toolc, tools, core, originals, out):
     os.makedirs(o, exist_ok=True)
     stubs = os.path.join(o, "stubs-all.jar")
     dex(toolc, tools, ["stubs", stubs, rules, fw, svc, knox])
-    srcs = []
-    for grp in ("framework", "services", "knoxsdk"):
-        srcs += _find(os.path.join(REPO, "java", grp), ".java")
-    classes = os.path.join(o, "classes")
-    _javac(stubs, classes, srcs)
-    hookdex = os.path.join(o, "hookdex")
-    os.makedirs(hookdex, exist_ok=True)
-    d8(tools, core, [stubs], classes, hookdex)
-    outfw, outsvc, outknox = (os.path.join(o, d) for d in ("fw", "svc", "knox"))
-    for d in (outfw, outsvc, outknox):
+    boot, server, bootdex, serverdex, outfw, outsvc, outknox = (
+        os.path.join(o, d) for d in ("classes-boot", "classes-server", "dex-boot", "dex-server", "fw", "svc", "knox"))
+    for d in (bootdex, serverdex, outfw, outsvc, outknox):
         os.makedirs(d, exist_ok=True)
+    _javac(stubs, boot, [f for grp in ("framework", "knoxsdk") for f in _find(os.path.join(REPO, "java", grp), ".java")])
+    _javac(stubs + ":" + boot, server, _find(os.path.join(REPO, "java", "services"), ".java"))
+    together(lambda: d8(tools, core, [stubs], boot, bootdex), lambda: d8(tools, core, [stubs, boot], server, serverdex))
     together(lambda: dex(toolc, tools, ["edit", rules, "framework.jar", fw, outfw]),
              lambda: dex(toolc, tools, ["edit", rules, "services.jar", svc, outsvc]),
              lambda: dex(toolc, tools, ["edit", rules, "knoxsdk.jar", knox, outknox]))
-    coj = os.path.join(core, "core-oj.jar")
-    cla = os.path.join(core, "core-libart.jar")
-    dex(toolc, tools, ["check", hookdex, "--", outfw, outsvc, outknox, fw, svc, knox, coj, cla])
+    onboot = [outfw, outknox, fw, knox, os.path.join(core, "core-oj.jar"), os.path.join(core, "core-libart.jar")]
+    dex(toolc, tools, ["check", bootdex, "--", *onboot])
+    dex(toolc, tools, ["check", serverdex, "--", outsvc, svc, bootdex, *onboot])
     print("== hooks OK ->", o)
 
 
@@ -230,8 +232,8 @@ def _merge_plan(orig_names, edited, extra):
 def assemble(originals, out, asmdir):
     """Produce the five final files from the frozen originals and the dexes build produced.
 
-    Each keeps the names of its edited dexes. framework.jar gains the hook dex (all hook classes,
-    reached across the boot classpath by services.jar and knoxsdk.jar too). SecSettings.apk gains
+    Each keeps the names of its edited dexes. framework.jar gains the dex with its own hooks and those of
+    knoxsdk.jar, services.jar the dex with its own (build_hooks says why). SecSettings.apk gains
     the page dex, the app-hook dex and the pictures and the sound of assets/, MultiSoundSetting.apk
     gains the dex of its own hook. The certificates of the two apps must read back unchanged.
     """
@@ -246,8 +248,8 @@ def assemble(originals, out, asmdir):
 
     # key, output name, dir of edited dexes, extra dexes to append, is_apk
     jobs = [
-        ("framework", "framework.jar", os.path.join(H, "fw"), [os.path.join(H, "hookdex", "classes.dex")], False),
-        ("services", "services.jar", os.path.join(H, "svc"), [], False),
+        ("framework", "framework.jar", os.path.join(H, "fw"), [os.path.join(H, "dex-boot", "classes.dex")], False),
+        ("services", "services.jar", os.path.join(H, "svc"), [os.path.join(H, "dex-server", "classes.dex")], False),
         ("knoxsdk", "knoxsdk.jar", os.path.join(H, "knox"), [], False),
         ("secsettings", "SecSettings.apk", os.path.join(A, "sec"),
          [os.path.join(P, "dex", "classes.dex"), os.path.join(A, "dex", "classes.dex")], True),
