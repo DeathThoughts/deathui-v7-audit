@@ -32,9 +32,10 @@ INSTALL
 UPDATE FROM BETA 1
 
 1. Copy what you cannot lose to a PC or an SD card. Nobody has tried this update on a phone yet.
-2. Flash this zip in the recovery or from a PC, as in step 5 of INSTALL. You do not need the other steps.
-3. Do not choose Format Data. Your apps and files stay, and so do the kernel, the recovery and root.
-4. Restart to the system. The first start takes longer than usual, and apps can feel slower until the phone has been charging and idle for a while, because it has to compile the changed parts of the system itself. This happens only once.
+2. If the phone has root, turn off SUSFS and all modules in the KernelSU Next app and restart once. With SUSFS on, a phone crashed on its way to the recovery and ended in Android again. Without modules it is clear what comes from this version.
+3. Flash this zip in the recovery or from a PC, as in step 5 of INSTALL. You do not need the other steps.
+4. Do not choose Format Data. Your apps and files stay, and so do the kernel, the recovery and root.
+5. Restart to the system. The first start takes longer than usual, and apps can feel slower until the phone has been charging and idle for a while, because it has to compile the changed parts of the system itself. This happens only once.
 
 
 AFTERLIFE
@@ -65,12 +66,14 @@ OPTIONAL
 - Kernel: Thanatos 1.2.1, without root or with KernelSU Next and SUSFS. Flash one of the two in the recovery after the first start. Keep the recovery of this pack: with OrangeFox R12.0_8 this kernel has no Wi-Fi on the SM-A556B.
 - Root: flash the KSU Next kernel, then install the app in "Useful APKs".
 - Modules: they need the KSU Next kernel. Install them in its app, one at a time.
+- Leave SUSFS off in the KernelSU Next app: a phone crashed at three restarts in a row with it.
 - "Updated OFox for Both Models.zip" updates an older OrangeFox or TWRP without a PC.
 
 
 GOOD TO KNOW
 
 - The build number of this version is DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [EXPERIMENTAL - BUILD 1].
+- Bluetooth headphones can stay silent on the SM-A556B with SSC, the codec of Samsung's own earbuds. Then choose AAC in Developer options > Bluetooth > Bluetooth audio codec.
 - There are no updates over the air. The updater is switched off, so Settings has no Software update. New versions have to be flashed by hand.
 - To go back to stock, flash the same stock firmware in Odin. This erases the phone again.
 - SHA256SUMS.txt has the checksum of every file.

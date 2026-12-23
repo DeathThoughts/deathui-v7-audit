@@ -164,6 +164,8 @@ these files belong to another framework and deletes them at the first start (tri
 
 ## For a tester (English)
 
+0. **Only with root:** turn off SUSFS and all modules in the KernelSU Next app, and restart once. With SUSFS on, a phone
+   [crashed at every restart to the recovery](A55X-RECOVERY-BUILDS.md#the-recovery-that-did-not-open).
 1. **All off first.** Flash the Experimental zip the way you flashed Beta 1. The first start takes
    longer than usual (above). With every switch off it must behave like Beta 1 — check that first.
    Then run `adb shell getprop odsign.verification.success`. It should print `1`. Anything else means that
