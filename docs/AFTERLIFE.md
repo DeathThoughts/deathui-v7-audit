@@ -122,6 +122,12 @@ Android reads the apps again, and the search of Settings finds the new page, wit
   Android down with it. 2,843 answers of the changed classes in `framework.jar` were compared with
   Beta 1: never touched and turned off give the same answers, and turned on changes only what the
   switch is for.
+- No class of Samsung is gone. In `framework.jar` all 581,889 fields and methods keep the mark that says which
+  apps may use them. In `knoxsdk.jar` 961 lose the extra mark *test API*, which changes nothing, because all of them are
+  open to every app.
+- The package manager's own code read the certificates of the two changed apps the way it does at a start, and got
+  the same one as from the original files. For an app of the system partition a start only reads it. As a control, the
+  full check that an installation makes refused a changed app.
 - `fsck.erofs` is clean. The kernel mounts the image, and a comparison of every file with the Beta 1
   image shows only the changes above.
 - Made twice from empty folders, the image is the same byte for byte.
@@ -138,6 +144,13 @@ compile. How long a phone takes is not known; the emulator needed 6 minutes.
 Apps are not compiled at a start (`pm.dexopt.boot-after-ota=skip` in the image's `build.prop`). They
 can feel slower until the phone has been charging and idle for a while, because Android compiles them
 then.
+
+### For the next image
+
+`afterlife/apk.py` puts only dex files, libraries and the resource table on their boundary in a changed app. The original
+has every uncompressed file on four bytes. Now 604 small files in `SecSettings.apk` and 87 in `MultiSoundSetting.apk` are
+not, most of them pictures. Android copies such a file into memory where it could have used it in place, so this costs a
+little memory and time and breaks nothing. Fixing it changes the hash of the image.
 
 ## Rollback
 
