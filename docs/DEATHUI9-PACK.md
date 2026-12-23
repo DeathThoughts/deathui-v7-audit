@@ -1,6 +1,6 @@
 # DeathUI 9 pack
 
-One zip for the SM-A556B and the SM-A556E, with the folders of the DeathUI 8 pack. A recovery can install it as it is, and on a PC it extracts to images for fastboot, files for Odin, kernels, the root app and modules. The [workflow](../.github/workflows/deathui9-pack.yml) builds it from [`pack/pack.json`](../pack/pack.json), which names every file and pins it by SHA-256.
+One zip for the SM-A556B and the SM-A556E, with the folders of the DeathUI 8 pack. A recovery can install it as it is, and on a PC it extracts to images for fastboot, files for Odin, kernels, the root app and modules. The [workflow](../.github/workflows/deathui9-pack.yml) builds it from [`pack/pack.json`](../pack/pack.json), which names every file and pins it by SHA-256. The [Experimental edition](AFTERLIFE.md#the-pack) is another zip, with its own system image.
 
 Both vendor images are the frozen ones of [`references/eb-beta1.json`](../references/eb-beta1.json), byte for byte. The system image is the frozen one with four small changes, and it has to match the pin in `pack.json` too. [The system image](#the-system-image) lists them.
 

@@ -139,7 +139,8 @@ Compiled code fits only the exact file that it was made from. So the changed fil
 image, and the phone compiles the framework itself at its first start. That adds minutes to this start
 and to no other. Tried here with the image's own tools: `odrefresh` made all of it without an error
 (103 files, 73 MB in `/data`), the runtime then used it, and a second start had nothing left to
-compile. How long a phone takes is not known; the emulator needed 6 minutes.
+compile. How long a phone takes is not known; the emulator needed 6 minutes. All that time the screen stays on
+the first logo, because `init.rc` starts the boot animation only after this step.
 
 Apps are not compiled at a start (`pm.dexopt.boot-after-ota=skip` in the image's `build.prop`). They
 can feel slower until the phone has been charging and idle for a while, because Android compiles them
@@ -151,6 +152,21 @@ then.
 has every uncompressed file on four bytes. Now 604 small files in `SecSettings.apk` and 87 in `MultiSoundSetting.apk` are
 not, most of them pictures. Android copies such a file into memory where it could have used it in place, so this costs a
 little memory and time and breaks nothing. Fixing it changes the hash of the image.
+
+## The pack
+
+[`DeathUI-9-Revived-Experimental-1.zip`](https://nightly.link/neguinmaisbrabo-design/deathui-v7-audits/actions/artifacts/17714598858.zip),
+6,943,437,036 bytes, SHA-256 `87ee3ef1af172a598d1a9a455264f4570d8f7b8a98afe9bb5b149d7c82584e0b`. GitHub keeps it until
+23 March 2027. It is laid out and installed like the [Beta 1 pack](DEATHUI9-PACK.md).
+
+[Run 51455126566](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/51455126566) on 23 December
+2026, commit 9033f80, made it. The image came out with the pinned hash. The real zip was then installed over the stock
+partitions of the SM-A556B in chroots of both recoveries, in 127 seconds with OrangeFox and 149 with TWRP, and `system`
+and `vendor` read back right. Afterwards the zip was downloaded from the link above and read to the end: all files match
+its `SHA256SUMS.txt`. None of this was on a phone.
+
+To build it again, put `[experimental]` in the message of a commit that touches `afterlife/`, or start the workflow
+*DeathUI 9 Afterlife* by hand.
 
 ## Rollback
 
@@ -169,7 +185,7 @@ these files belong to another framework and deletes them at the first start (tri
 0. **Only with root:** turn off SUSFS and all modules in the KernelSU Next app, and restart once. With SUSFS on, a phone
    [crashed at every restart to the recovery](A55X-RECOVERY-BUILDS.md#the-recovery-that-did-not-open).
 1. **All off first.** Flash the Experimental zip the way you flashed Beta 1. The first start takes
-   longer than usual (above). With every switch off it must behave like Beta 1 — check that first.
+   longer than usual (above), and the screen can stay on the first logo for some minutes. With every switch off it must behave like Beta 1 — check that first.
    Then run `adb shell getprop odsign.verification.success`. It should print `1`. Anything else means that
    Android did not accept what it compiled at the first start, and the phone stays slow: report that.
 2. **One switch at a time.** Turn on a single switch, do the restart the page asks for, and check
