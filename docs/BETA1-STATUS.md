@@ -21,13 +21,20 @@ A third fault turned up on 23 December 2026 and is **not fixed in Beta 1**: Andr
 
 - **Cause.** The donor changed two dex files of `framework.jar` and left the code that Samsung had compiled from the old ones. The runtime compares checksums and refuses all of it: `dex file checksum 0x33823df0 does not match checksum 0xd7003057 of external dex file` (the image's own runtime, tried on a computer). `odrefresh` could compile it once and keep the result, but it only looks whether the files are there, and reports `Boot images on /system OK`. The compile profile has the old checksums too, so 6,744 methods of those two files are left out of every such compile.
 - **On a phone.** The kernel log of the [failed boots](A556B-BOOT-ROOT-CAUSE.md) shows it. `dex2oat` runs 1.2 s after zygote starts, long after `odsign` is done, and again right after init restarts zygote.
-- **Effect.** Every start takes longer, also when only Android restarts. Nobody has measured how much on a phone.
+- **Effect.** Every start takes longer, also when only Android restarts. On an SM-A556B with the Beta 1 image it is less than three seconds, which is all the time between the start of zygote and the loading of its classes (`/proc/boot_stat` in the bug report of 23 December). Every process there maps `/memfd:/system/framework/arm64/boot.vdex`, a file that exists only when the runtime compiled the framework in memory at that start.
 - **Fix.** Take the old compiled code out of the image, as the [Experimental image](AFTERLIFE.md#the-first-start-is-slower-once) does: the phone then compiles once and keeps it. For Beta 1 that means a new system image, so the maintainer decides.
 
 A fourth fault came with a tester's logs the same day and is **not fixed in Beta 1** either: Bluetooth audio stays silent when the phone's audio chip encodes it with SSC, the codec of Samsung's earbuds.
 
 - **Evidence.** On the SM-A556B the earbuds' own log shows no opened stream in 27 minutes of SSC over the chip, and 12 in 31 minutes of SSC in software. The [record](RUNTIME-TEST-MATRIX.md#ssc-over-the-audio-chip-is-silent) has the numbers, the limits and a test without root.
 - **Until then.** Choose AAC in the developer options. The switch *Disable Bluetooth A2DP hardware offload* there should also bring SSC back, which no phone has shown yet.
+
+A fifth fault is in the same bug report and is **not fixed** in Beta 1 or in the Experimental image: every start waits 75 seconds for a Knox Guard service that the A55 does not have.
+
+- **Evidence.** On the SM-A556B a start takes 109 seconds from the kernel to `bootcomplete`, and `StartKnoxGuard` takes 75.3 of them (`/proc/boot_stat`). It took just as long in an earlier start, whose kernel log has the same line.
+- **Cause.** The donor's `services.jar` looks for `vendor.samsung.hardware.kg30.ISehKg30/default` (`KnoxGuard30VendorController`). The stock vendors of both models only have the older `vendor.samsung.hardware.tlc.kg.ISehKg/default`. The call that looks for it waits without an end. `KnoxGuardNative` gives up on it after 25 seconds, three times in a row. Then `knox.kg.state` is `Error`, and the start goes on.
+- **Effect.** The slow start. It has to be the same on the SM-A556E, which has this system and no such service either, but no log shows it yet. The threads that wait never end: after 22 hours Android was still asking for the service three times a second.
+- **Possible fix.** `waitForDeclaredService` is Android's own call for a service that may be missing, and it answers at once. One call in `services.jar` would change. Knox Guard would stay in and only give up sooner. Its answer would then have another error code, 65282 instead of 65536, so what follows from each has to be compared first. This touches Knox Guard and needs a new system image, so the maintainer decides.
 - **Fix.** One line in the system's `build.prop` would make that switch the default. It also means a new system image.
 
 ## A556B boot report
