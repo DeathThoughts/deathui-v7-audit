@@ -3,8 +3,8 @@
 
 A phone compiles the changed framework on its first start. A class that Android's verifier refuses would only show
 there: a switch that crashes, or a phone that does not come up. This runs the same compiler, with the class path of the
-image, over the original files and over the changed ones, and compares them class by class. It fails when a class that
-was fine is not fine any more, when a class of ours is not, and when a class is gone.
+image, over the original files and over the changed ones, and compares them class by class. It fails when a class got
+worse, when a class of ours is not fully verified, and when a class is gone.
 
 It also makes the profiles again. They tell the phone which methods are worth compiling, by number, and the numbers of
 a changed file are different. Without new ones the phone would run most of the framework uncompiled.
@@ -30,7 +30,12 @@ APPS = {'/system/priv-app/SecSettings/SecSettings.apk': 'SecSettings.apk',
         '/system/priv-app/MultiSoundSetting/MultiSoundSetting.apk': 'MultiSoundSetting.apk'}
 # The profiles that name a changed file: where they are in the image, and their kind.
 PROFILES = {'/system/etc/boot-image.prof': 'boot', '/system/framework/services.jar.prof': 'app'}
-GOOD = {'Verified', 'VerifiedNeedsAccessChecks', 'SuperclassValidated', 'Initialized', 'VisiblyInitialized'}
+# How far the compiler got with a class, from bad to good (class_status.h of the runtime). VerifiedNeedsAccessChecks is
+# not good enough for a class of ours: it means that the class names something that it cannot see from where it is, and
+# it throws when it gets there. The boot guard was like that once, and the phone would never have come up.
+STATUS = ['NotReady', 'Retired', 'ErrorResolved', 'ErrorUnresolved', 'Idx', 'Loaded', 'Resolving', 'Resolved', 'Verifying',
+          'RetryVerificationAtRuntime', 'VerifiedNeedsAccessChecks', 'Verified', 'SuperclassValidated', 'Initializing',
+          'Initialized', 'VisiblyInitialized']
 
 
 def say(*words):
@@ -61,11 +66,8 @@ def compare(before, after):
     """The reasons to stop, for one file: a list of texts."""
     wrong = [f'{name} is gone' for name in sorted(set(before) - set(after))]
     for name, status in sorted(after.items()):
-        if status in GOOD:
-            continue
-        if name.startswith(OURS):
-            wrong.append(f'{name}: {status}')
-        elif name not in before or before[name] in GOOD:
+        needed = 'Verified' if name.startswith(OURS) else min('Verified', before.get(name, 'Verified'), key=STATUS.index)
+        if STATUS.index(status) < STATUS.index(needed):
             wrong.append(f'{name}: {before.get(name, "new")} -> {status}')
     return wrong
 
@@ -81,15 +83,21 @@ def taken(rules):
     return lines
 
 
+def our_methods(java, *folders):
+    """All methods of our classes in one file, in the words of a profile."""
+    return [f'L{file.relative_to(java / folder).with_suffix("").as_posix()};->*'
+            for folder in folders for file in sorted((java / folder).rglob('*.java'))]
+
+
 def new_profile(text, moved, ours):
-    """The text of a profile for the changed files: what a hook now calls stays as important as it was."""
+    """The text of a profile for the changed files: what a hook now calls stays as important as it was, and so is the hook."""
     lines = []
     for line in text.splitlines():
         lines.append(line)
         flags, method = re.match(r'([HSP]*)(.*)', line).groups()
         if flags and method in moved:
             lines.append(flags + moved[method])
-    return '\n'.join(lines + [f'HSPL{name}' for name in ours]) + '\n'
+    return '\n'.join(lines + [f'HSP{name}' for name in ours]) + '\n'
 
 
 def main():
@@ -107,7 +115,8 @@ def main():
     texts = {}
     for path, kind in PROFILES.items():
         jars = tools.boot_image if kind == 'boot' else [SERVICES]
-        texts[path] = tools.profile_text(image.read(path), jars)
+        known = {name: dex for jar in jars for name, dex in art.dexes(tools.root / jar.lstrip('/')).items()}
+        texts[path] = tools.profile_text(art.renew(image.read(path), known), jars)
         say(f'{path}: {len(texts[path].splitlines())} lines')
     tools.copy('/work/original/boot-image.prof', image.read('/system/etc/boot-image.prof'))
     before = compile_all(tools, 'original')
@@ -117,9 +126,10 @@ def main():
     moved = taken((here / 'hooks.txt').read_text())
     for path, kind in PROFILES.items():
         jars = tools.boot_image if kind == 'boot' else [SERVICES]
-        wanted = new_profile(texts[path], moved, [])
-        made = tools.make_profile(wanted, jars, kind)
-        lost = set(texts[path].splitlines()) - set(tools.profile_text(made, jars).splitlines())
+        ours = our_methods(here / 'java', *(['framework', 'knoxsdk'] if kind == 'boot' else ['services']))
+        made = tools.make_profile(new_profile(texts[path], moved, ours), jars, kind)
+        kept = tools.profile_text(made, jars)
+        lost = set(texts[path].splitlines()) - set(kept.splitlines()) | {name for name in ours if name.split('->')[0] not in kept}
         if lost:
             sys.exit(f'{path}: {len(lost)} lines did not make it into the new profile, such as {sorted(lost)[:3]}')
         (given.changed / Path(path).name).write_bytes(made)

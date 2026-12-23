@@ -64,6 +64,39 @@ def protobuf(data):
             raise ValueError('a field of an unexpected kind')
 
 
+def dexes(path):
+    """The dex files of a jar, as the table of a profile knows them: {name: (checksum, types, methods)}."""
+    found = {}
+    with zipfile.ZipFile(path) as jar:
+        for entry in jar.infolist():
+            if re.fullmatch(r'classes\d*\.dex', entry.filename):
+                with jar.open(entry) as file:
+                    head = file.read(0x60)
+                name = Path(path).name + (f'!{entry.filename}' if entry.filename != 'classes.dex' else '')
+                found[name] = (entry.CRC, *struct.unpack_from('<I', head, 0x40), *struct.unpack_from('<I', head, 0x58))
+    return found
+
+
+def renew(profile, known):
+    """The profile with the checksums of the dex files in `known`, where the numbers still mean the same.
+
+    A profile names methods by number and only counts for the dex whose checksum is in its table. The maker of this ROM
+    changed two dex files of framework.jar after Samsung had made the profile: 6744 methods would be left out, among them
+    most of android.app. Both have as many types and methods as before, so the numbers did not move.
+    """
+    data = bytearray(profile)
+    at, = struct.unpack_from('<I', data, 16)  # the first section is the table, and it is not compressed
+    count, = struct.unpack_from('<H', data, at)
+    at += 2
+    for _ in range(count):
+        _, types, methods, length = struct.unpack_from('<IIIH', data, at)
+        checksum, *numbers = known.get(data[at + 14:at + 14 + length].decode(), (None,))
+        if numbers == [types, methods]:
+            struct.pack_into('<I', data, at, checksum)
+        at += 14 + length
+    return bytes(data)
+
+
 class Log:
     """Listens where Android's log service would be: the tools write their errors there and nowhere else."""
 
