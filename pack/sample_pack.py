@@ -64,8 +64,10 @@ def main():
     parser.add_argument('--installer', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True, help='directory for the pack and the made-up stock partitions')
     parser.add_argument('--hole', type=int, default=0, help='zeros in front of the system image, in MiB')
+    parser.add_argument('--pack', type=Path, default=build_pack.HERE / 'pack.json',
+                        help='the edition manifest: pack.json (default) or experimental.json')
     args = parser.parse_args()
-    pack = json.loads((build_pack.HERE / 'pack.json').read_text())
+    pack = json.loads(args.pack.read_text())
     pack, lock = sample(pack, build_pack.eb_release.load(), args.inputs, args.output / 'stock', args.hole * MIB)
     build_pack.build(pack, lock, args.inputs, args.installer, args.output / pack['file'])
 

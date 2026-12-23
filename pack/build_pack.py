@@ -5,6 +5,9 @@ who extracts it on a PC and uses fastboot or Odin.
 pack.json names the files and pins their contents. The vendor images and the stock partitions keep the pins of the
 frozen lock, references/eb-beta1.json. The system image is the frozen one after patch_system.py, so pack.json pins it.
 Every input is a file named after its own SHA-256.
+
+experimental.json is another edition, with its own system image. Its key "texts" names the folder with its ReadME,
+changelog and credits. Without that key the folder is texts, and the flash scripts always come from there.
 """
 import argparse
 import hashlib
@@ -100,7 +103,8 @@ def build(pack, lock, inputs, installer, output):
     vendors = pack['images']['vendor']
     if vendors.keys() != lock['profiles'].keys():
         raise ValueError('the pack and the frozen lock have different models')
-    texts = {name: (HERE / 'texts' / name).read_text() for name in ('ReadME.txt', 'Changelog.txt', 'Credits and Sources.txt')}
+    own = HERE / pack.get('texts', 'texts')
+    texts = {name: (own / name).read_text() for name in ('ReadME.txt', 'Changelog.txt', 'Credits and Sources.txt')}
     texts |= {f'{FASTBOOT}/{name}': flash_script(name, pack, lock) for name in ('Flash on Windows.bat', 'Flash on Linux.sh')}
     texts |= {name: text + '\n' for name, text in pack['notes'].items()}
     pinned = {pack['images']['system']: pack['corrected_system']['sha256'],

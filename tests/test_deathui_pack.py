@@ -1,4 +1,4 @@
-"""Offline tests of the pack builder and the flash scripts, with made-up images and a stand-in for fastboot.
+"""Offline tests of the pack builder, the texts and the flash scripts, with made-up images and a stand-in for fastboot.
 
 On Windows the flash script tests run the .bat, elsewhere the .sh.
 """
@@ -18,20 +18,25 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'pack'))
+sys.path[:0] = [str(ROOT / 'pack'), str(ROOT / 'afterlife')]
 import build_pack
+import graft
 import patch_system
 import sample_pack
 
 WINDOWS = sys.platform == 'win32'
 REAL = json.loads((ROOT / 'pack/pack.json').read_text())
+EXPERIMENTAL = json.loads((ROOT / 'pack/experimental.json').read_text())
 LOCK = build_pack.eb_release.load()
 FASTBOOT = f'{REAL["folder"]}/{build_pack.FASTBOOT}'
 
 
 class PackTests(unittest.TestCase):
+    real = REAL
+
     @classmethod
     def setUpClass(cls):
         directory = tempfile.TemporaryDirectory()
@@ -40,21 +45,21 @@ class PackTests(unittest.TestCase):
         cls.inputs = cls.directory / 'inputs'
         cls.installer = cls.directory / 'installer'
         cls.installer.write_bytes(b'\x7fELF installer')
-        cls.pack, cls.lock = sample_pack.sample(REAL, LOCK, cls.inputs, cls.directory / 'stock')
-        cls.path = cls.directory / REAL['file']
+        cls.pack, cls.lock = sample_pack.sample(cls.real, LOCK, cls.inputs, cls.directory / 'stock')
+        cls.path = cls.directory / cls.real['file']
         build_pack.build(cls.pack, cls.lock, cls.inputs, cls.installer, cls.path)
         archive = zipfile.ZipFile(cls.path)
         cls.addClassCleanup(archive.close)
         cls.archive = archive
 
-
-class LayoutTests(PackTests):
     def names(self):
         return self.archive.namelist()
 
     def read(self, name):
-        return self.archive.read(f'{REAL["folder"]}/{name}')
+        return self.archive.read(f'{self.real["folder"]}/{name}')
 
+
+class LayoutTests(PackTests):
     def test_the_recovery_finds_the_installer(self):
         self.assertEqual(self.names()[:2], ['META-INF/com/google/android/update-binary', 'META-INF/com/deathui/install.json'])
         self.assertEqual(self.archive.read(self.names()[0]), b'\x7fELF installer')
@@ -145,8 +150,64 @@ class LayoutTests(PackTests):
             build_pack.check_names(['A/x.img', 'a/X.img'])
 
 
+class TextTests(PackTests):
+    """Each edition has its own texts in its zip. These are the ones of Beta 1."""
+    build_number = patch_system.BUILD_NUMBER.decode()
+
+    def test_the_readme_is_the_one_of_this_edition(self):
+        text = self.read('ReadME.txt').decode()
+        self.assertEqual(text.splitlines()[0], self.real['name'])
+        self.assertIn(self.build_number, text)
+        for profile in LOCK['profiles'].values():
+            self.assertIn(profile['firmware'], text)
+
+    def test_the_readme_names_files_of_the_pack(self):
+        known = {part for name in self.names() for part in Path(name).parts}
+        named = re.findall(r'"([^"]+)"', self.read('ReadME.txt').decode())
+        self.assertGreater(len(named), 5)
+        for name in named:
+            self.assertIn(name, known)
+
+    def test_the_credits_name_every_download(self):
+        text = self.read('Credits and Sources.txt').decode()
+        for url in self.real['downloads']:
+            project = {'mirrorbits.lineageos.org': 'wiki.lineageos.org', 'raw.githubusercontent.com': 'PerformanC/ReZygisk'}
+            host, *path = url.removeprefix('https://').split('/')
+            self.assertIn(project.get(host, '/'.join(path[:2])), text)
+
+
+class ExperimentalTextTests(TextTests):
+    real = EXPERIMENTAL
+    build_number = graft.DISPLAY_ID
+
+    def test_no_text_calls_itself_beta_1(self):
+        # A mention is fine: the ReadME says how to go back to Beta 1.
+        for entry in self.names():
+            if entry.endswith(('.txt', '.bat', '.sh', '.json')):
+                text = self.archive.read(entry).decode().lower()
+                for own in (REAL['name'], REAL['folder'], REAL['file'], patch_system.BUILD_NUMBER.decode(), 'this beta'):
+                    self.assertNotIn(own.lower(), text, entry)
+
+    def test_the_changelog_names_the_switches(self):
+        """By their titles on the page: the ones that can be turned on, and none of the greyed out ones."""
+        text = self.read('Changelog.txt').decode()
+        named = {entry.get('name').removeprefix('afterlife_').removesuffix('_title')
+                 for entry in ElementTree.parse(ROOT / 'afterlife/strings/values/strings.xml').getroot()
+                 if entry.get('name').endswith('_title') and entry.text in text}
+        toggles = json.loads((ROOT / 'afterlife/toggles.json').read_bytes())['toggles']
+        self.assertEqual(named, {toggle['key'] for toggle in toggles if toggle['implemented']})
+
+
 class RealPackTests(unittest.TestCase):
     """The real list of files. The images themselves are only in Actions."""
+
+    def test_the_editions_have_the_same_files(self):
+        for key in ('files', 'odin', 'downloads', 'recoveries'):
+            self.assertEqual(EXPERIMENTAL[key], REAL[key], key)
+        self.assertEqual(EXPERIMENTAL['images']['vendor'], REAL['images']['vendor'])
+        # Only the system image is another one, and it is made from the one of Beta 1.
+        self.assertEqual(EXPERIMENTAL['base_system'], REAL['corrected_system'])
+        self.assertNotEqual(EXPERIMENTAL['corrected_system'], REAL['corrected_system'])
 
     def test_every_file_has_a_source(self):
         pins = [*REAL['files'].values(), *(sha for members in REAL['odin'].values() for sha in members.values())]
@@ -165,27 +226,6 @@ class RealPackTests(unittest.TestCase):
             ('vendor', 'e6b45278817f8ed541c729a6860ec87299da75237217bab0b16b2fe4f1708376'),
             ('system', '0e0e57d0146e5a500def7d9f9c321623c3d2597d6e5be978de49e8976a84dfe8')])
         self.assertEqual(manifest['images'][2]['size'], LOCK['system']['bytes'])
-
-    def test_the_readme_names_files_of_the_pack(self):
-        paths = [*REAL['images']['vendor'].values(), REAL['images']['system'], *REAL['odin'], *REAL['files'], 'SHA256SUMS.txt',
-                 f'{build_pack.FASTBOOT}/Flash on Windows.bat', f'{build_pack.FASTBOOT}/Flash on Linux.sh']
-        known = {part for path in paths for part in Path(path).parts}
-        text = (ROOT / 'pack/texts/ReadME.txt').read_text()
-        self.assertIn(patch_system.BUILD_NUMBER.decode(), text)
-        named = re.findall(r'"([^"]+)"', text)
-        self.assertGreater(len(named), 5)
-        for name in named:
-            self.assertIn(name, known)
-        self.assertTrue(text.startswith(REAL['name'] + '\n'))
-        for profile in LOCK['profiles'].values():
-            self.assertIn(profile['firmware'], text)
-
-    def test_the_credits_name_every_download(self):
-        text = (ROOT / 'pack/texts/Credits and Sources.txt').read_text()
-        for url in REAL['downloads']:
-            project = {'mirrorbits.lineageos.org': 'wiki.lineageos.org', 'raw.githubusercontent.com': 'PerformanC/ReZygisk'}
-            host, *path = url.removeprefix('https://').split('/')
-            self.assertIn(project.get(host, '/'.join(path[:2])), text)
 
 
 def has_lz4():
