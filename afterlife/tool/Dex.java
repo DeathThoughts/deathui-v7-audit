@@ -84,7 +84,7 @@ import jdk.internal.org.objectweb.asm.ClassWriter;
  * A hook has the name of the method or field, and gets the object as its first parameter where there is one.
  */
 public final class Dex {
-    static final String REAL = "real$";
+    static final String REAL = "real$", OURS = "Lcom/deathui/";
 
     public static void main(String[] args) throws Exception {
         List<String> rest = List.of(args).subList(1, args.length);
@@ -356,15 +356,20 @@ public final class Dex {
     static void stubs(Path out, List<Rule> rules, List<String> inputs) throws Exception {
         Set<String> taken = new HashSet<>(), open = new HashSet<>(), done = new HashSet<>();
         for (Rule rule : rules) (rule.kind.equals("take") ? taken : rule.kind.equals("open") ? open : new HashSet<String>()).add(rule.place);
+        List<DexBackedDexFile> dexes = new ArrayList<>();
+        for (String input : inputs) dexes.addAll(load(input).values());
+        for (DexBackedDexFile dex : dexes) {
+            for (ClassDef def : dex.getClasses()) {
+                if (annotations(def.getAnnotations()).get("InnerClass.accessFlags") instanceof IntEncodedValue flags) NESTED.putIfAbsent(def.getType(), flags.getValue());
+            }
+        }
         try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(out.toFile()))) {
             zip.setLevel(1);
-            for (String input : inputs) {
-                for (DexBackedDexFile dex : load(input).values()) {
-                    for (ClassDef def : dex.getClasses()) {
-                        if (!done.add(def.getType())) continue;
-                        zip.putNextEntry(new ZipEntry(internal(def.getType()) + ".class"));
-                        zip.write(stub(def, taken, open));
-                    }
+            for (DexBackedDexFile dex : dexes) {
+                for (ClassDef def : dex.getClasses()) {
+                    if (!done.add(def.getType())) continue;
+                    zip.putNextEntry(new ZipEntry(internal(def.getType()) + ".class"));
+                    zip.write(stub(def, taken, open));
                 }
             }
         }
@@ -395,7 +400,8 @@ public final class Dex {
                 String inner = ((TypeEncodedValue) value).getValue();
                 String prefix = "L" + internal(def.getType()) + "$";
                 if (!inner.startsWith(prefix)) continue;
-                writer.visitInnerClass(internal(inner), internal(def.getType()), inner.substring(prefix.length(), inner.length() - 1), 0x9 | INNER.getOrDefault(inner, 0));
+                int flags = NESTED.getOrDefault(inner, 0x9);
+                writer.visitInnerClass(internal(inner), internal(def.getType()), inner.substring(prefix.length(), inner.length() - 1), open.contains(inner) ? opened(flags) : flags);
             }
         }
         for (Field field : def.getFields()) {
@@ -415,7 +421,8 @@ public final class Dex {
         return writer.toByteArray();
     }
 
-    static final Map<String, Integer> INNER = new HashMap<>();
+    /** The flags of every nested class: its outer class says them too, and javac believes whichever it reads first. */
+    static final Map<String, Integer> NESTED = new HashMap<>();
 
     static void method(ClassWriter writer, Method method, String name, int access) {
         if (name.equals("<clinit>")) return;
@@ -458,15 +465,36 @@ public final class Dex {
 
     // Checking
 
-    /** Everything that the new classes use has to exist, either in them or in the image. */
+    /**
+     * Everything that the new classes use has to exist, either in them or in the image. The other way round too:
+     * a changed method that calls a hook which is not there would only fail on the phone, in the middle of its start.
+     */
     static void check(List<String> added, List<String> image) throws Exception {
         Map<String, ClassDef> known = new HashMap<>();
         List<ClassDef> ours = new ArrayList<>();
         for (String path : added) for (DexBackedDexFile dex : load(path).values()) ours.addAll(dex.getClasses());
         for (ClassDef def : ours) known.putIfAbsent(def.getType(), def);
-        for (String path : image) for (DexBackedDexFile dex : load(path).values()) for (ClassDef def : dex.getClasses()) known.putIfAbsent(def.getType(), def);
+        List<ClassDef> changed = new ArrayList<>();
+        for (String path : image) {
+            for (DexBackedDexFile dex : load(path).values()) {
+                for (ClassDef def : dex.getClasses()) known.putIfAbsent(def.getType(), def);
+                if (dex.getMethodSection().stream().noneMatch(m -> m.getDefiningClass().startsWith(OURS))) continue;
+                for (ClassDef def : dex.getClasses()) if (!def.getType().startsWith(OURS)) changed.add(def);
+            }
+        }
         Set<String> missing = new TreeSet<>();
-        int uses = 0;
+        int uses = 0, hooks = 0;
+        for (ClassDef def : changed) {
+            for (Method method : def.getMethods()) {
+                if (method.getImplementation() == null) continue;
+                for (Instruction instruction : method.getImplementation().getInstructions()) {
+                    if (!(instruction instanceof ReferenceInstruction use) || !(use.getReference() instanceof MethodReference called) || !called.getDefiningClass().startsWith(OURS)) continue;
+                    hooks++;
+                    String problem = problem(def, instruction.getOpcode(), called, known);
+                    if (problem != null) missing.add(problem + "  in " + key(method));
+                }
+            }
+        }
         for (ClassDef def : ours) {
             for (Method method : def.getMethods()) {
                 if (method.getImplementation() == null) continue;
@@ -478,7 +506,7 @@ public final class Dex {
                 }
             }
         }
-        System.out.println(ours.size() + " classes use " + uses + " things");
+        System.out.println(ours.size() + " classes use " + uses + " things, the image calls a hook in " + hooks + " places");
         missing.forEach(System.out::println);
         if (!missing.isEmpty()) System.exit(1);
     }
