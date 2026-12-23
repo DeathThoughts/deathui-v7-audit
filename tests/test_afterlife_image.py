@@ -1,4 +1,5 @@
 """What stands between a build and a phone, without an image: afterlife/check_art.py and afterlife/graft.py."""
+import re
 import struct
 import sys
 import tempfile
@@ -12,6 +13,27 @@ sys.path.insert(0, str(AF))
 import art  # noqa: E402
 import check_art  # noqa: E402
 import graft  # noqa: E402
+
+
+class PlaceTests(unittest.TestCase):
+    def test_every_hook_is_where_its_jar_can_see_it(self):
+        """Android's first loader has framework.jar and knoxsdk.jar, and sees nothing of services.jar."""
+        first = {'framework', 'knoxsdk'}
+        sees = {'framework.jar': first, 'knoxsdk.jar': first, 'services.jar': first | {'services'}}
+        found = 0
+        for line in (AF / 'hooks.txt').read_text().splitlines():
+            if line.startswith('['):
+                jar = line.strip('[] ')
+            for name in re.findall(r'com\.deathui\.afterlife\.hooks\.(\w+)', line.split('#')[0]):
+                place, = (path.relative_to(AF / 'java').parts[0] for path in (AF / 'java').rglob(f'{name}.java'))
+                self.assertIn(place, sees[jar], f'{name}, used in {jar}')
+                found += 1
+        self.assertGreater(found, 20)
+
+    def test_the_first_loader_gets_no_class_that_names_services(self):
+        for folder in ('framework', 'knoxsdk'):
+            for path in (AF / 'java' / folder).rglob('*.java'):
+                self.assertNotRegex(path.read_text(), r'com\.android\.server', path.name)
 
 
 class CompareTests(unittest.TestCase):
