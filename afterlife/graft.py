@@ -5,8 +5,10 @@ Everything in the image stays byte-for-byte the same except:
   * framework.jar, services.jar, knoxsdk.jar, SecSettings.apk and MultiSoundSetting.apk, replaced
     by the patched ones (apk.py made them: hook rules applied, the page and hook dexes added, the
     APK signing block kept);
-  * the two build.props, whose build number becomes the Experimental one and whose fingerprint
-    is bumped so Android treats the swap as an update and re-reads the apps without a wipe;
+  * the two compile profiles that name methods of those jars by number, replaced by the ones that
+    check_art.py made again. With the old ones the phone would compile other methods than it should;
+  * the two build.props, whose build number becomes the Experimental one and whose version is
+    bumped, so that Android treats the swap as an update without a wipe (see VERSION_LINES);
   * the pre-compiled code of the framework and of the two apps (oat/arm64/vdex), removed so the
     phone recompiles the changed code from its new dexes on first boot. The freed blocks take the
     bigger new files, so the image keeps its exact size (erofs.Graft, proven in grafttest).
@@ -30,6 +32,8 @@ REPLACE = {
     "knoxsdk.jar": SYS + "/framework/knoxsdk.jar",
     "SecSettings.apk": SYS + "/priv-app/SecSettings/SecSettings.apk",
     "MultiSoundSetting.apk": SYS + "/priv-app/MultiSoundSetting/MultiSoundSetting.apk",
+    "boot-image.prof": SYS + "/etc/boot-image.prof",
+    "services.jar.prof": SYS + "/framework/services.jar.prof",
 }
 # Pre-compiled code to drop so the new dexes are recompiled on first boot.
 REMOVE_DIRS = [SYS + "/framework/arm64", SYS + "/framework/oat", SYS + "/priv-app/SecSettings/oat",
@@ -37,37 +41,41 @@ REMOVE_DIRS = [SYS + "/framework/arm64", SYS + "/framework/oat", SYS + "/priv-ap
 
 DISPLAY_ID = "DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [EXPERIMENTAL - BUILD 1]"
 DONOR = "S741BXXS3AZK1"
-# A distinct incremental so ro.build.fingerprint differs from the recorded one -> full re-scan.
-REVIVED = "S741BXXS3AZK1.rev1"
+REVIVED = DONOR + ".rev1"
+# The lines that make it an update. The package manager compares the fingerprints and reads the apps again, and the search
+# of Settings compares the incremental and indexes the new page. init makes ro.build.fingerprint out of the incremental.
+# ro.build.PDA has the same text and stays: Knox, DualDAR and the themes take that one apart like a Samsung version.
+VERSION_LINES = {
+    SYS + "/build.prop": ["ro.system.build.fingerprint", "ro.system.build.version.incremental", "ro.build.version.incremental"],
+    SYS + "/system_ext/etc/build.prop": ["ro.system_ext.build.fingerprint", "ro.system_ext.build.version.incremental"],
+}
 
 
-def bump_system(text):
-    """The /system/build.prop: new build number, and bump the incremental everywhere it appears."""
-    hits = text.count(DONOR)
-    if hits < 3:
-        raise ValueError(f"/system/build.prop: expected the donor id at least 3 times, found {hits}")
-    text = text.replace(DONOR, REVIVED)
-    text, n = re.subn(r"(?m)^ro\.build\.display\.id=.*$", "ro.build.display.id=" + DISPLAY_ID, text)
-    if n != 1:
-        raise ValueError(f"/system/build.prop: ro.build.display.id line not found (hits={n})")
+def new_props(path, text):
+    """A build.prop with the bumped version, and with the Experimental build number if it has one."""
+    def change(name, new):
+        nonlocal text
+        text, hits = re.subn(rf"(?m)^{re.escape(name)}=(.*)$", lambda line: f"{name}={new(line[1])}", text)
+        if hits != 1:
+            raise ValueError(f"{path}: expected {name} once, found it {hits} times")
+
+    def bump(value):
+        if value.count(DONOR) != 1 or REVIVED in value:
+            raise ValueError(f"{path}: this is not the version of Beta 1: {value}")
+        return value.replace(DONOR, REVIVED)
+    for name in VERSION_LINES[path]:
+        change(name, bump)
+    if path == SYS + "/build.prop":
+        change("ro.build.display.id", lambda old: DISPLAY_ID)
     return text
-
-
-def bump_system_ext(text):
-    """The /system/system_ext/etc/build.prop: bump the incremental (fingerprint + version lines)."""
-    hits = text.count(DONOR)
-    if hits < 1:
-        raise ValueError(f"system_ext build.prop: expected the donor id, found {hits}")
-    return text.replace(DONOR, REVIVED)
 
 
 def build(image_path, artifacts, keep_precompiled=False):
     g = erofs.Graft(image_path)
 
-    sysbp = g.image.read(SYS + "/build.prop").decode("utf-8")
-    g.replace(SYS + "/build.prop", bump_system(sysbp).encode("utf-8"))
-    extbp = g.image.read(SYS + "/system_ext/etc/build.prop").decode("utf-8")
-    g.replace(SYS + "/system_ext/etc/build.prop", bump_system_ext(extbp).encode("utf-8"))
+    props = {path: new_props(path, g.image.read(path).decode("utf-8")).encode("utf-8") for path in VERSION_LINES}
+    for path, data in props.items():
+        g.replace(path, data)
 
     for fname, path in REPLACE.items():
         src = os.path.join(artifacts, fname)
@@ -88,19 +96,17 @@ def build(image_path, artifacts, keep_precompiled=False):
     with ThreadPoolExecutor(4) as pool:
         g.commit(pool.map)
     print(f"   committed; free blocks left {sum(r[1] for r in g.free)}; size {os.path.getsize(image_path)}")
-    verify(image_path, artifacts, keep_precompiled)
+    verify(image_path, artifacts, props, keep_precompiled)
 
 
-def verify(image_path, artifacts, keep_precompiled):
+def verify(image_path, artifacts, props, keep_precompiled):
     im = erofs.Image(image_path)
     for fname, path in REPLACE.items():
         if im.read(path) != open(os.path.join(artifacts, fname), "rb").read():
             raise ValueError(f"verify: {path} did not read back as the artifact")
-    sysbp = im.read(SYS + "/build.prop").decode("utf-8")
-    if DISPLAY_ID not in sysbp or REVIVED not in sysbp:
-        raise ValueError("verify: /system/build.prop edits missing")
-    if REVIVED not in im.read(SYS + "/system_ext/etc/build.prop").decode("utf-8"):
-        raise ValueError("verify: system_ext build.prop edit missing")
+    for path, data in props.items():
+        if im.read(path) != data:
+            raise ValueError(f"verify: {path} did not read back with its new version")
     if not keep_precompiled:
         for p in REMOVE_DIRS:
             try:
@@ -114,7 +120,7 @@ def verify(image_path, artifacts, keep_precompiled):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--image", required=True, help="writable COPY of the Beta 1 system image; edited in place")
-    ap.add_argument("--artifacts", required=True, help="dir with the five files that build.py --assemble made")
+    ap.add_argument("--artifacts", required=True, help="dir with the files of build.py --assemble and the profiles of check_art.py")
     ap.add_argument("--keep-precompiled", action="store_true", help="debug: do not drop oat/vdex")
     a = ap.parse_args()
     build(a.image, a.artifacts, a.keep_precompiled)

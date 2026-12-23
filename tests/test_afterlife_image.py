@@ -1,4 +1,4 @@
-"""What stands between a build and a phone, without an image: afterlife/check_art.py."""
+"""What stands between a build and a phone, without an image: afterlife/check_art.py and afterlife/graft.py."""
 import struct
 import sys
 import tempfile
@@ -11,6 +11,7 @@ AF = Path(__file__).resolve().parents[1] / 'afterlife'
 sys.path.insert(0, str(AF))
 import art  # noqa: E402
 import check_art  # noqa: E402
+import graft  # noqa: E402
 
 
 class CompareTests(unittest.TestCase):
@@ -71,6 +72,42 @@ class ProfileTests(unittest.TestCase):
                 for name, data in {'classes.dex': dex(10, 20), 'classes2.dex': dex(30, 40), 'res/x.dex': b''}.items():
                     jar.writestr(name, data)
             self.assertEqual(art.dexes(path), {'a.jar': (zlib.crc32(dex(10, 20)), 10, 20), 'a.jar!classes2.dex': (zlib.crc32(dex(30, 40)), 30, 40)})
+
+
+class VersionTests(unittest.TestCase):
+    PROPS = {
+        '/system/build.prop': """ro.system.build.fingerprint=samsung/r14sxxx/a55x:17/CP2A.260605.016/S741BXXS3AZK1:user/release-keys
+ro.system.build.version.incremental=S741BXXS3AZK1
+ro.build.PDA=S741BXXS3AZK1
+ro.build.display.id=DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [BETA - BUILD 1]
+ro.build.version.incremental=S741BXXS3AZK1
+""",
+        '/system/system_ext/etc/build.prop': """ro.system_ext.build.fingerprint=samsung/r14sxxx/a55x:17/CP2A.260605.016/S741BXXS3AZK1:user/release-keys
+ro.system_ext.build.version.incremental=S741BXXS3AZK1
+"""}
+
+    def test_only_the_lines_that_make_it_an_update_change(self):
+        for path, text in self.PROPS.items():
+            new = graft.new_props(path, text).splitlines()
+            for before, after in zip(text.splitlines(), new, strict=True):
+                name = before.split('=')[0]
+                if name in graft.VERSION_LINES[path]:
+                    self.assertEqual(after, before.replace('S741BXXS3AZK1', 'S741BXXS3AZK1.rev1'))
+                    self.assertLess(len(after.split('=')[1]), 92)  # a longer value of a property is lost
+                elif name == 'ro.build.display.id':
+                    self.assertEqual(after, 'ro.build.display.id=DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [EXPERIMENTAL - BUILD 1]')
+                else:
+                    self.assertEqual(after, before)
+
+    def test_another_build_prop_stops_it(self):
+        path, text = '/system/build.prop', self.PROPS['/system/build.prop']
+        for wrong in (text.replace('ro.build.version.incremental=', 'x='), text + 'ro.build.display.id=twice\n', text.replace('AZK1', 'AZK2'),
+                      graft.new_props(path, text)):
+            with self.assertRaises(ValueError):
+                graft.new_props(path, wrong)
+
+    def test_the_profiles_go_in_where_they_came_from(self):
+        self.assertLessEqual({(path.rsplit('/', 1)[1], path) for path in check_art.PROFILES}, set(graft.REPLACE.items()))
 
 
 if __name__ == '__main__':
