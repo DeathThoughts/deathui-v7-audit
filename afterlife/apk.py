@@ -29,7 +29,8 @@ EOCD_SIG = b'PK\x05\x06'
 SIG_BLOCK_MAGIC = b'APK Sig Block 42'   # the 16 bytes that sit immediately before the central directory
 V2_BLOCK_ID = 0x7109871a                # APK Signature Scheme v2 id-value pair; carries the platform certificate
 V3_BLOCK_ID = 0x1b93ad61                # v3 fallback; its signed-data opens with the same digests + certificates
-ALIGN = 4                               # a stored dex / .so / resources.arsc must start on a 4-byte boundary
+ALIGN = 4                               # a stored dex / resources.arsc must start on a 4-byte boundary
+PAGE_ALIGN = 4096                        # a stored .so must stay page-aligned, or an extractNativeLibs=false app won't load it
 DOS_DATE, DOS_TIME = 0x0021, 0x0000     # 1980-01-01 00:00: a valid DOS timestamp for entries we create fresh
 DATA_DESCRIPTOR = 0x0008                # local-header flag: real sizes follow the data, not in the header
 
@@ -161,10 +162,19 @@ def _added(name, data):
                  internal=0, external=0, comment=b'', data=data)
 
 
-def _needs_align(entry):
-    """A stored dex, native library or resource table must be 4-byte aligned so the loader can mmap it in place."""
-    return entry.method == 0 and (entry.name.endswith('.dex') or entry.name.endswith('.so')
-                                  or entry.name == 'resources.arsc')
+def _alignment(entry):
+    """The boundary a stored entry's data must start on so the loader can mmap it, or 0 when it need not be aligned.
+
+    A native library has to keep its page alignment (the app that carries one has extractNativeLibs=false, so the loader
+    maps the .so straight out of the APK); a dex or the resource table needs 4 bytes. This matches `zipalign -p`.
+    """
+    if entry.method != 0:
+        return 0
+    if entry.name.endswith('.so'):
+        return PAGE_ALIGN
+    if entry.name.endswith('.dex') or entry.name == 'resources.arsc':
+        return ALIGN
+    return 0
 
 
 def _write(out_path, entries, block):
@@ -174,17 +184,18 @@ def _write(out_path, entries, block):
         pos = 0
         for e in entries:
             extra = b''
-            if _needs_align(e):
-                # Pad the local header's extra field so the payload that follows lands on a 4-byte boundary. The pad is
-                # raw filler, as zipalign writes it: a reader skips the extra field by its length and never parses it.
-                extra = b'\x00' * ((ALIGN - (pos + 30 + len(e.raw_name)) % ALIGN) % ALIGN)
+            align = _alignment(e)
+            if align:
+                # Pad the local header's extra field so the payload that follows lands on the boundary. The pad is raw
+                # filler, as zipalign writes it: a reader skips the extra field by its length and never parses it.
+                extra = b'\x00' * ((align - (pos + 30 + len(e.raw_name)) % align) % align)
             out.write(struct.pack('<4sHHHHHIIIHH', LOCAL_SIG, e.need, e.flag, e.method, e.mod_time, e.mod_date,
                                   e.crc, e.csize, e.usize, len(e.raw_name), len(extra)))
             out.write(e.raw_name)
             out.write(extra)
             directory.append((e, pos))
             pos += 30 + len(e.raw_name) + len(extra)
-            if _needs_align(e) and pos % ALIGN:
+            if align and pos % align:
                 raise AssertionError(f'{e.name}: payload lands unaligned at {pos}')
             out.write(e.data)
             pos += len(e.data)

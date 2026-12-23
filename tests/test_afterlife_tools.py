@@ -12,6 +12,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'afterlife'))
+import apk
 import build
 import extract
 import fetch_tools
@@ -80,6 +81,64 @@ class DownloadTests(unittest.TestCase):
             with self.assertRaises(OSError):
                 fetch_tools.download('https://example.com/tool')
         self.assertEqual(urlopen.call_count, 3)
+
+
+if __name__ == '__main__':
+    unittest.main()
+
+
+class RepackAlignmentTests(unittest.TestCase):
+    """apk.repack must keep a stored dex/arsc 4-byte aligned and a stored .so page-aligned, or an app with
+    extractNativeLibs=false (MultiSoundSetting carries a native library) fails to load it off the phone."""
+
+    def _source(self):
+        """A small archive like the ones we patch: a native lib, a dex, a resource table and an asset, all stored."""
+        import zipfile
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_STORED) as z:
+            z.writestr('AndroidManifest.xml', b'binary-xml-here')          # deflated-by-default would be fine too
+            z.writestr('lib/arm64-v8a/libx.so', b'\x7fELF' + b'x' * 500)
+            z.writestr('classes.dex', b'dex\n035\0' + b'c' * 900)
+            z.writestr('assets/afterlife/a.wav', b'RIFFwav' + b'w' * 77)
+            z.writestr('resources.arsc', b'\x02\x00\x0c\x00' + b'r' * 300)
+        return buffer.getvalue()
+
+    def _data_offsets(self, data):
+        """{name: absolute offset of its payload} read from the local headers."""
+        import struct
+        offsets, at = {}, 0
+        while data[at:at + 4] == b'PK\x03\x04':
+            name_len, extra_len = struct.unpack_from('<HH', data, at + 26)
+            csize = struct.unpack_from('<I', data, at + 18)[0]
+            name = data[at + 30:at + 30 + name_len].decode()
+            start = at + 30 + name_len + extra_len
+            offsets[name] = start
+            at = start + csize
+        return offsets
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.folder = Path(directory.name)
+        self.src = self.folder / 'in.apk'
+        self.src.write_bytes(self._source())
+
+    def test_stored_dex_so_and_arsc_are_aligned(self):
+        out = self.folder / 'out.apk'
+        apk.repack(self.src, out, replace={'classes.dex': b'dex\n035\0' + b'C' * 1500}, is_apk=False)
+        offsets = self._data_offsets(out.read_bytes())
+        self.assertEqual(offsets['lib/arm64-v8a/libx.so'] % apk.PAGE_ALIGN, 0, 'the .so must stay page-aligned')
+        self.assertEqual(offsets['classes.dex'] % apk.ALIGN, 0)
+        self.assertEqual(offsets['resources.arsc'] % apk.ALIGN, 0)
+
+    def test_the_so_is_page_aligned_even_after_an_added_dex(self):
+        out = self.folder / 'out.apk'
+        apk.repack(self.src, out, add=[('classes2.dex', b'dex\n035\0' + b'N' * 40)], is_apk=False)
+        import zipfile
+        with zipfile.ZipFile(out) as z:
+            self.assertIsNone(z.testzip())
+            self.assertEqual(z.read('lib/arm64-v8a/libx.so'), b'\x7fELF' + b'x' * 500)
+        self.assertEqual(self._data_offsets(out.read_bytes())['lib/arm64-v8a/libx.so'] % apk.PAGE_ALIGN, 0)
 
 
 if __name__ == '__main__':

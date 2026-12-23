@@ -4,14 +4,17 @@ The phone compiles the changed framework on its first start. With the compiler a
 the build finds out beforehand whether that will work. On an arm64 computer the tools run directly, elsewhere through
 qemu-aarch64-static. Both need root, for the chroot.
 """
+import contextlib
 import io
 import os
 import platform
 import re
 import shutil
+import socket
 import struct
 import subprocess
 import tempfile
+import threading
 import zipfile
 from pathlib import Path
 
@@ -59,6 +62,42 @@ def protobuf(data):
             yield key >> 3, number()
         else:
             raise ValueError('a field of an unexpected kind')
+
+
+class Log:
+    """Listens where Android's log service would be: the tools write their errors there and nowhere else."""
+
+    def __init__(self, path):
+        self.path, self.lines, self.over = Path(path), [], False
+
+    def __enter__(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.unlink(missing_ok=True)
+        self.socket = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+        self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 8 << 20)
+        self.socket.bind(str(self.path))
+        self.socket.settimeout(0.2)
+        self.thread = threading.Thread(target=self.listen)
+        self.thread.start()
+        return self.lines
+
+    def listen(self):
+        while True:
+            try:
+                entry = self.socket.recv(1 << 16)[11:]  # behind the header with the time and the thread
+            except TimeoutError:
+                if self.over:
+                    return
+                continue
+            message = entry[1:].partition(b'\0')[2].rstrip(b'\0').decode(errors='replace')
+            if entry[0] >= 5 and 'linkerconfig' not in message:  # a warning, or worse
+                self.lines.append('..VDIWEFS'[min(entry[0], 8)] + ' ' + message)
+
+    def __exit__(self, *_):
+        self.over = True
+        self.thread.join()
+        self.socket.close()
+        self.path.unlink()
 
 
 def needed(path):
@@ -177,9 +216,11 @@ class Art:
             program, environment = ['/qemu-aarch64-static', *settings, *program], {}
         chroot = shutil.which('chroot') or '/usr/sbin/chroot'
         options = {'capture_output': True, 'text': True, 'errors': 'replace', **options}
-        done = subprocess.run([chroot, str(self.root), *program], env=environment, **options)
+        with Log(self.root / 'dev/socket/logdw') as log:
+            done = subprocess.run([chroot, str(self.root), *program], env=environment, **options)
+        done.log = log
         if check and done.returncode:
-            raise RuntimeError(f'{tool} ended with {done.returncode}:\n{(done.stderr or "")[-4000:]}')
+            raise RuntimeError(f'{tool} ended with {done.returncode}:\n' + '\n'.join([(done.stderr or '')[-2000:], *log[-20:]]))
         return done
 
     def profile_text(self, profile, jars):
@@ -196,10 +237,14 @@ class Art:
         self.run('profman', '--create-profile-from=/work/new.txt', f'--output-profile-type={kind}', '--reference-profile-file=/work/new.prof', *files)
         return (self.root / 'work/new.prof').read_bytes()
 
+    def classes(self, oat):
+        """What the compiler thinks of each class in a compiled file: {class: status}."""
+        text = self.run('oatdump', f'--oat-file={oat}', '--list-classes', '--no-disassemble').stdout
+        return dict(re.findall(r'(?m)^\s*\d+: (L\S+;) \(offset=\S+\) \(type_idx=\d+\) \((\w+)\)', text))
+
     def compile(self, *args, boot=None, **options):
         """Call the compiler as the phone does, with the class path of the image."""
         boot = boot or self.boot
-        os.makedirs(self.root / 'work/out', exist_ok=True)
         return self.run('dex2oat64', '--instruction-set=arm64', '--android-root=/system', '--force-determinism', '--abort-on-hard-verifier-error',
                         f'-j{os.cpu_count()}', '--runtime-arg', '-Xms64m', '--runtime-arg', '-Xmx512m',
                         '--runtime-arg', '-Xbootclasspath:' + ':'.join(boot), '--runtime-arg', '-Xbootclasspath-locations:' + ':'.join(boot), *args, **options)
