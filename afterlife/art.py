@@ -4,7 +4,6 @@ The phone compiles the changed framework on its first start. With the compiler a
 the build finds out beforehand whether that will work. On an arm64 computer the tools run directly, elsewhere through
 qemu-aarch64-static. Both need root, for the chroot.
 """
-import contextlib
 import io
 import os
 import platform
