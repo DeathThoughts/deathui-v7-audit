@@ -7,9 +7,13 @@
     "Flash this whole zip in the recovery.txt": "This zip is the installer. Flash it in the recovery as you downloaded it, without extracting it.",
     "This is the Experimental channel.txt": "DeathUI 9 Revived, Experimental 1. Same as Beta 1 plus the Afterlife toggles page in Settings, with every toggle off by default (so it behaves like Beta 1 until you turn one on). Not tested on a phone yet. To go back, flash the Beta 1 zip or fastboot flash the Beta 1 system image."
   },
+  "base_system": {
+    "bytes": 6429159424,
+    "sha256": "0e0e57d0146e5a500def7d9f9c321623c3d2597d6e5be978de49e8976a84dfe8"
+  },
   "corrected_system": {
     "bytes": 6429159424,
-    "sha256": "b73272c5f0adc7e850a1cd9fef092ba9cf6fc61047784f7a753e3324593286f1"
+    "sha256": "d06b7415b6983123e3273be04dba0536afd559863812b1a75ae35290b26e1d84"
   },
   "images": {
     "system": "Fastboot Flashable Files/DeathUI 9 Revived Experimental.img",

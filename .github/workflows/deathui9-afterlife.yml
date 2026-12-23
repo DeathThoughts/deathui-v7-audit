@@ -67,11 +67,11 @@ jobs:
             echo "::error::Only $free bytes are free, and the build needs about 25 GB."
             exit 1
           fi
-          # The same frozen package the pack uses; patch_system.py makes the Beta 1 fixes the Experimental image starts from.
+          # The same frozen package the pack uses; patch_system.py makes the Beta 1 image the Experimental one starts from.
           GH_TOKEN=${{ github.token }} pack/fetch.sh inputs images
-          beta1=$(jq -er '.corrected_system.sha256' pack/experimental.json)
-          test -f "inputs/$beta1" || { echo "::error::the pinned Beta 1 system image is not among the fetched inputs"; exit 1; }
-          ln -s "$PWD/inputs/$beta1" system-OFFLINE.img
+          base=$(jq -er '.base_system.sha256' pack/experimental.json)
+          test -f "inputs/$base" || { echo "::error::the pinned Beta 1 system image is not among the fetched inputs"; exit 1; }
+          ln -s "$PWD/inputs/$base" system-OFFLINE.img
       - name: Build the dex, extract the originals, assemble the five files
         run: |
           set -euo pipefail
@@ -84,6 +84,11 @@ jobs:
           cp --reflink=auto system-OFFLINE.img experimental.img
           python3 afterlife/graft.py --image experimental.img --artifacts asm
           sha256sum experimental.img | tee experimental.sha256
+          # The pin is for reproducibility; graft.py's own read-back is the real gate, so a mismatch is only a warning
+          # (the LZ4 bytes can differ with a different liblz4). Update the pin when the runner's liblz4 moves.
+          got=$(cut -c1-64 experimental.sha256)
+          want=$(jq -er '.corrected_system.sha256' pack/experimental.json)
+          test "$got" = "$want" || echo "::warning::experimental image is $got, pinned $want (likely a different liblz4)"
       - name: The image's own dex2oat64 and profman verify the changed files
         run: |
           set -euo pipefail
