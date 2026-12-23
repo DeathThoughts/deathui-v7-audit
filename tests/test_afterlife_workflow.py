@@ -149,6 +149,15 @@ class PackTests(unittest.TestCase):
             for option in re.findall(r'--[a-z-]+', arguments):
                 self.assertRegex((ROOT / script).read_text(), f'''["']{option}["']''', script)
 
+    def test_no_job_deletes_a_script_that_it_still_needs(self):
+        """The first real run put its downloads into tools, and the clean-up took that folder of the repository along."""
+        for job in JOBS:
+            run = commands(job)
+            for found in re.finditer(r'\brm -r\w* (.+)', run):
+                ours = [name for name in found[1].split() if (ROOT / name).exists()]
+                if ours:
+                    self.assertNotRegex(run[found.end():], r'python3 |pack/|afterlife/', f'{job} deletes {ours}')
+
     def test_the_inputs_of_beta_1_are_enough(self):
         """fetch.sh reads only pack.json, so the Experimental pack cannot have another file."""
         beta, experimental = (json.loads((ROOT / 'pack' / name).read_text()) for name in ('pack.json', 'experimental.json'))

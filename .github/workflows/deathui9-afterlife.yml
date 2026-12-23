@@ -81,9 +81,9 @@ jobs:
         run: |
           set -euo pipefail
           javac -version
-          python3 afterlife/fetch_tools.py tools
+          python3 afterlife/fetch_tools.py jars
           python3 afterlife/extract.py system.img originals core
-          python3 afterlife/build.py --originals originals --tools tools --core core --out out --hooks --page --assemble asm
+          python3 afterlife/build.py --originals originals --tools jars --core core --out out --hooks --page --assemble asm
       # This also makes the two compile profiles that graft.py puts into the image. It needs root for the chroot.
       - name: Check them with the compiler of the image
         run: sudo python3 afterlife/check_art.py --image system.img --changed asm --root "$PWD/artroot"
@@ -104,7 +104,7 @@ jobs:
         run: |
           set -euo pipefail
           # The image has them now. The pack needs the room, and none of these files may get into an artifact.
-          sudo rm -rf artroot asm core originals out tools
+          sudo rm -rf artroot asm core originals out jars
           pack/build_installer.sh "$PWD/update-binary"
           mkdir output
           python3 pack/build_pack.py --pack pack/experimental.json --inputs inputs --installer update-binary --output output
