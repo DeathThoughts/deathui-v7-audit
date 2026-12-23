@@ -83,9 +83,9 @@ screen, phone, Recovery, Download and Fastboot.
 - A start counts as good when Android came up completely and stayed up for a minute. The third
   start in a row without that turns every switch off before anything reads one. Android crashing and
   starting again counts too, also when the phone itself did not restart.
-- It comes before Samsung's own rescue. `bootchecker` counts the starts too: it restarts the phone at the
-  fifth in a row, and only in later rounds it erases app data or opens the recovery to ask for that (read
-  from the program in the image).
+- It comes before Samsung's own rescue can touch app data. `bootchecker` counts Android's starts too: at
+  five it restarts the phone (a start after the reset reason `P|WD` counts as three), and only the third
+  such round opens the recovery to ask about erasing app data (read from the program in the image).
 - Android safe mode turns every switch off.
 - `hz120`, `outdoor` and `netspeed` stay as they are both times: they are plain Android settings.
 
