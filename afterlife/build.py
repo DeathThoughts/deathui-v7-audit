@@ -145,6 +145,34 @@ def build_page(toolc, tools, core, originals, out):
     cla = os.path.join(core, "core-libart.jar")
     dex(toolc, tools, ["check", pagedex, "--", sec, fw, coj, cla])
     print("== page OK ->", o)
+    return classes, pagedex
+
+
+def build_apphooks(toolc, tools, core, originals, out, page_classes, pagedex):
+    """Hooks that live inside SecSettings.apk. Their classes land in the added dex next to the
+    page and reach the toggle through the page's Toggles, so no framework dependency."""
+    print("== apphooks: SecSettings stubs -> javac -> D8 -> edit SecSettings -> check")
+    fw = os.path.join(originals, ORIG_NAMES["framework"])
+    sec = os.path.join(originals, ORIG_NAMES["secsettings"])
+    rules = os.path.join(REPO, "apphooks.txt")
+    o = os.path.join(out, "apphooks")
+    os.makedirs(o, exist_ok=True)
+    stubs = os.path.join(o, "secstubs.jar")
+    dex(toolc, tools, ["stubs", stubs, rules, sec, fw])
+    srcs = _find(os.path.join(REPO, "java", "apphooks"), ".java")
+    classes = os.path.join(o, "classes")
+    _javac(stubs + ":" + page_classes, classes, srcs)
+    appdex = os.path.join(o, "dex")
+    os.makedirs(appdex, exist_ok=True)
+    d8(tools, core, [stubs, page_classes], classes, appdex)
+    outsec = os.path.join(o, "sec")
+    os.makedirs(outsec, exist_ok=True)
+    dex(toolc, tools, ["edit", rules, "SecSettings.apk", sec, outsec])
+    coj = os.path.join(core, "core-oj.jar")
+    cla = os.path.join(core, "core-libart.jar")
+    # BatteryHook's refs: Context (framework), Toggles (page dex), BatteryInfoUtils.real$ (edited sec)
+    dex(toolc, tools, ["check", appdex, "--", outsec, sec, fw, coj, cla, pagedex])
+    print("== apphooks OK ->", o)
 
 
 def main():
@@ -162,7 +190,8 @@ def main():
     if a.hooks or both:
         build_hooks(toolc, a.tools, a.core, a.originals, a.out)
     if a.page or both:
-        build_page(toolc, a.tools, a.core, a.originals, a.out)
+        page_classes, pagedex = build_page(toolc, a.tools, a.core, a.originals, a.out)
+        build_apphooks(toolc, a.tools, a.core, a.originals, a.out, page_classes, pagedex)
     print("== build.py done")
 
 

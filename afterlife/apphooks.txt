@@ -1,0 +1,10 @@
+# Afterlife hook rules that live inside the system apps (SecSettings.apk and, later,
+# MultiSoundSetting.apk / DAAgent.apk). Same format as hooks.txt. Each hook reads its toggle
+# first and returns the real value when the toggle is off, so an all-off build is still Beta 1.
+# The hook classes compile into the same added dex the page uses, so they share Toggles.
+
+[SecSettings.apk]
+
+# --- Battery health and cycle count: Samsung gates the health/cycle pages on an EU-regulatory
+#     or domestic model; with the toggle on, say the regulatory data is available. ---
+take  Lcom/samsung/android/settings/deviceinfo/batteryinfo/BatteryInfoUtils;->isAvailableBatteryRegulatory(Landroid/content/Context;)Z   com.deathui.afterlife.apphooks.BatteryHook
