@@ -17,6 +17,13 @@ The review changes diagnostics, validation, tests, build safeguards and document
 
 A report of 22 December 2026 led to two faults in the common system: online games fail on mobile data, and apps are closed while there is still room in swap. Both come from the donor and apply to E and B. The [record](GAME-DATA-AND-MEMORY.md) has the causes, the checks and a fix that changes 12 KiB of the image. The maintainer approved it for Beta 1 the same day, and the [pack](DEATHUI9-PACK.md) carries the corrected system. No phone has run it yet. The frozen reference stays as it is.
 
+A third fault turned up on 23 December 2026 and is **not fixed in Beta 1**: Android compiles its framework again at every start.
+
+- **Cause.** The donor changed two dex files of `framework.jar` and left the code that Samsung had compiled from the old ones. The runtime compares checksums and refuses all of it: `dex file checksum 0x33823df0 does not match checksum 0xd7003057 of external dex file` (the image's own runtime, tried on a computer). `odrefresh` could compile it once and keep the result, but it only looks whether the files are there, and reports `Boot images on /system OK`. The compile profile has the old checksums too, so 6,744 methods of those two files are left out of every such compile.
+- **On a phone.** The kernel log of the [failed boots](A556B-BOOT-ROOT-CAUSE.md) shows it. `dex2oat` runs 1.2 s after zygote starts, long after `odsign` is done, and again right after init restarts zygote.
+- **Effect.** Every start takes longer, also when only Android restarts. Nobody has measured how much on a phone.
+- **Fix.** Take the old compiled code out of the image, as the [Experimental image](AFTERLIFE.md#the-first-start-is-slower-once) does: the phone then compiles once and keeps it. For Beta 1 that means a new system image, so the maintainer decides.
+
 ## A556B boot report
 
 On 17 December the maintainer relayed a failed boot on a physical SM-A556B. The Android logo faded before the tester reached a usable UI. The subsequent BYI1 recovery readback matches the exact shared system and regional B vendor. **Do not distribute this candidate for B.**
