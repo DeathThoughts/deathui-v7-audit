@@ -5,17 +5,16 @@ The files are in the repository, so a build does not need this script. It is her
 was downloaded or taken from Samsung. banner.png is the picture that the owner chose, drawn by a script as well: noise
 bent into mist, and the name in the Inter font (SIL Open Font License). Give a bigger picture as BANNER to replace it.
 
-Usage: make_assets.py [BANNER]   (needs Pillow)
+Usage: make_assets.py [--out DIR] [BANNER]   (needs Pillow; --out defaults to afterlife/assets)
 """
+import argparse
 import math
 import struct
-import sys
 import wave
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-HERE = Path(__file__).resolve().parent / 'assets'
 BANNER_SIZE = (1080, 486)   # as wide as the screen of the A55
 ICON_SIZE = 156             # 26 dp, twice as large as on the A55
 RATE = 44100
@@ -27,7 +26,7 @@ PAD = ((146.83, 0.20), (220.00, 0.16), (293.66, 0.13), (440.00, 0.05))
 SECONDS = 2.6
 
 
-def sound():
+def sound(out):
     """A low chord that swells and three bells on top of it, about two and a half seconds."""
     samples = []
     for i in range(int(SECONDS * RATE)):
@@ -42,14 +41,14 @@ def sound():
             value += strike * sum(part * math.exp(-age * ratio ** 0.7 / fade) * math.sin(2 * math.pi * f * ratio * age) for ratio, part in OVERTONES)
         samples.append(value * min(1.0, (SECONDS - t) / 0.5))
     loudest = max(map(abs, samples))
-    with wave.open(str(HERE / 'start.wav'), 'wb') as out:
-        out.setnchannels(1)
-        out.setsampwidth(2)
-        out.setframerate(RATE)
-        out.writeframes(b''.join(struct.pack('<h', round(s / loudest * 0.6 * 32767)) for s in samples))
+    with wave.open(str(out / 'start.wav'), 'wb') as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(RATE)
+        wav.writeframes(b''.join(struct.pack('<h', round(s / loudest * 0.6 * 32767)) for s in samples))
 
 
-def icon():
+def icon(out):
     """A small ghost with a halo on a purple disc, in the style of the other icons of Settings."""
     n = ICON_SIZE * 8
     u = n / 104
@@ -73,16 +72,20 @@ def icon():
     edge = Image.new('L', (n, n), 0)
     ImageDraw.Draw(edge).ellipse([0, 0, n - 1, n - 1], fill=255)
     disc.putalpha(edge)
-    disc.resize((ICON_SIZE, ICON_SIZE), Image.LANCZOS).save(HERE / 'icon.png', optimize=True)
+    disc.resize((ICON_SIZE, ICON_SIZE), Image.LANCZOS).save(out / 'icon.png', optimize=True)
 
 
-def banner(source):
-    Image.open(source).convert('RGB').resize(BANNER_SIZE, Image.LANCZOS).save(HERE / 'banner.png', optimize=True)
+def banner(source, out):
+    Image.open(source).convert('RGB').resize(BANNER_SIZE, Image.LANCZOS).save(out / 'banner.png', optimize=True)
 
 
 if __name__ == '__main__':
-    HERE.mkdir(exist_ok=True)
-    sound()
-    icon()
-    if len(sys.argv) > 1:
-        banner(sys.argv[1])
+    ask = argparse.ArgumentParser()
+    ask.add_argument('--out', type=Path, default=Path(__file__).resolve().parent / 'assets')
+    ask.add_argument('source', nargs='?', help='a bigger banner to scale in place of the committed one')
+    given = ask.parse_args()
+    given.out.mkdir(parents=True, exist_ok=True)
+    sound(given.out)
+    icon(given.out)
+    if given.source:
+        banner(given.source, given.out)

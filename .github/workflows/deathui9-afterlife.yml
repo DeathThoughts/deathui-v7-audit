@@ -1,0 +1,100 @@
+name: DeathUI 9 Afterlife
+# The Afterlife toggles page for the Experimental channel. Every push that touches afterlife/ runs the offline tests
+# (the toggle table, the strings and the pinned tools). A commit message with [experimental], or a manual run, builds
+# the real dex payloads from the frozen Beta 1 binaries, assembles the five patched files, grafts them into a copy of
+# the image, and lets the image's own dex2oat64 verify the result class by class. The heavy job keeps the image as an
+# artifact and publishes nothing else. Nothing here flashes a phone.
+on:
+  push:
+    branches: [recovery/a55x-test]
+    paths:
+      - .github/workflows/deathui9-afterlife.yml
+      - afterlife/**
+      - tests/test_afterlife_*.py
+      - pack/experimental.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: The offline tests of Afterlife
+        run: |
+          set -euo pipefail
+          python3 -m unittest tests.test_afterlife_toggles tests.test_afterlife_strings tests.test_afterlife_tools
+          python3 -c "import json; json.load(open('afterlife/toggles.json')); json.load(open('afterlife/pins.json'))"
+      - name: The assets are the ones the script makes
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet 'Pillow==13.0.0'   # same version the committed icon was drawn with
+          python3 afterlife/make_assets.py --out check
+          # icon.png and start.wav must be exactly what make_assets.py produces; the banner is the owner's picture.
+          cmp afterlife/assets/icon.png check/icon.png
+          cmp afterlife/assets/start.wav check/start.wav
+
+  # The real dex, the five patched files, the grafted image, and the image's own compiler checking them. arm64 so
+  # dex2oat64 runs without emulation. Locked behind [experimental] or a manual run; a push never triggers it.
+  image:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[experimental]')
+    needs: tests
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Tools for the build and the check
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y openjdk-21-jdk-headless erofs-utils
+      - name: Fetch the pinned Beta 1 image
+        run: |
+          set -euo pipefail
+          free=$(df --output=avail -B1 . | tail -n 1)
+          if (( free < 25 * 1000 ** 3 )); then
+            echo "::error::Only $free bytes are free, and the build needs about 25 GB."
+            exit 1
+          fi
+          # The same frozen package the pack uses; patch_system.py makes the Beta 1 fixes the Experimental image starts from.
+          GH_TOKEN=${{ github.token }} pack/fetch.sh inputs images
+          beta1=$(jq -er '.corrected_system.sha256' pack/experimental.json)
+          test -f "inputs/$beta1" || { echo "::error::the pinned Beta 1 system image is not among the fetched inputs"; exit 1; }
+          ln -s "$PWD/inputs/$beta1" system-OFFLINE.img
+      - name: Build the dex, extract the originals, assemble the five files
+        run: |
+          set -euo pipefail
+          python3 afterlife/fetch_tools.py tools
+          python3 afterlife/extract.py system-OFFLINE.img originals core
+          python3 afterlife/build.py --originals originals --tools tools --core core --out out --assemble asm
+      - name: Graft them into a copy of the image
+        run: |
+          set -euo pipefail
+          cp --reflink=auto system-OFFLINE.img experimental.img
+          python3 afterlife/graft.py --image experimental.img --artifacts asm
+          sha256sum experimental.img | tee experimental.sha256
+      - name: The image's own dex2oat64 and profman verify the changed files
+        run: |
+          set -euo pipefail
+          sudo python3 afterlife/check_art.py --image system-OFFLINE.img --changed asm --root "$PWD/artroot"
+      - name: Keep the image and the five files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: deathui9-experimental-image
+          path: |
+            experimental.img
+            experimental.sha256
+            asm
+          compression-level: 0
+          retention-days: 14
