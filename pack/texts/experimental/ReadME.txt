@@ -1,11 +1,11 @@
-DeathUI 9: Revived - Experimental 1
+DeathUI 9: Revived - Experimental 2
 One UI 9 and Android 17 for the Galaxy A55 5G, SM-A556B and SM-A556E.
 
-This is Beta 1 plus Afterlife, a page in Settings with switches for things that Samsung hides or does not allow. All switches are off at first, and as long as they are off, the phone should behave as it does with Beta 1.
+This is Beta 1 plus Afterlife, a page in Settings with switches for things that Samsung hides or does not allow. All switches are off at first, and as long as they are off, the phone should behave as it does with Beta 1. Only the start should be over a minute faster, because Knox Guard is out.
 
 Nothing of this version has been tried on a phone yet. It is only for people who can go back to Beta 1 on their own, so keep the Beta 1 zip.
 
-If the phone has Beta 1 now, go to UPDATE FROM BETA 1. The next two parts are for a phone with the stock firmware or another ROM.
+If the phone has Beta 1 or Experimental 1 now, go to UPDATE. The next two parts are for a phone with the stock firmware or another ROM.
 
 
 BEFORE YOU START
@@ -29,7 +29,9 @@ INSTALL
 7. Restart to the system. The first start can take several minutes, and apps can feel slower until the phone has been charging and idle for a while, because it has to compile the changed parts of the system itself.
 
 
-UPDATE FROM BETA 1
+UPDATE
+
+This is for a phone with Beta 1 or Experimental 1.
 
 1. Copy what you cannot lose to a PC or an SD card. Nobody has tried this update on a phone yet.
 2. If the phone has root, turn off SUSFS and all modules in the KernelSU Next app and restart once. With SUSFS on, a phone crashed on its way to the recovery and ended in Android again. Without modules it is clear what comes from this version.
@@ -72,8 +74,9 @@ OPTIONAL
 
 GOOD TO KNOW
 
-- The build number of this version is DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [EXPERIMENTAL - BUILD 1].
+- The build number of this version is DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [EXPERIMENTAL - BUILD 2].
 - Bluetooth headphones can stay silent on the SM-A556B with SSC, the codec of Samsung's own earbuds. Then choose AAC in Developer options > Bluetooth > Bluetooth audio codec.
+- Knox Guard is out. It is Samsung's remote lock for phones that are paid in instalments, and it could not run here: the A55 does not have the part that this version of it needs.
 - There are no updates over the air. The updater is switched off, so Settings has no Software update. New versions have to be flashed by hand.
 - To go back to stock, flash the same stock firmware in Odin. This erases the phone again.
 - SHA256SUMS.txt has the checksum of every file.

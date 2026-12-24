@@ -1,12 +1,12 @@
 {
-  "name": "DeathUI 9: Revived - Experimental 1",
-  "file": "DeathUI-9-Revived-Experimental-1.zip",
+  "name": "DeathUI 9: Revived - Experimental 2",
+  "file": "DeathUI-9-Revived-Experimental-2.zip",
   "date": "2026-12-23",
-  "folder": "DeathUI 9 Revived [Experimental 1]",
+  "folder": "DeathUI 9 Revived [Experimental 2]",
   "texts": "texts/experimental",
   "root": {
     "Flash this whole zip in the recovery.txt": "This zip is the installer. Flash it in the recovery as you downloaded it, without extracting it.",
-    "This is the Experimental channel.txt": "This is Beta 1 plus Afterlife, a page in Settings with switches that are all off at first. Nothing of it has been tried on a phone yet, so flash it only if you can go back to Beta 1 on your own. If the phone has Beta 1 now, do not format data. To go back, turn everything off in Afterlife and flash the Beta 1 zip the same way, without formatting data. That has not been tried on a phone either. The ReadME says what to save before you go back."
+    "This is the Experimental channel.txt": "This is Beta 1 plus Afterlife, a page in Settings with switches that are all off at first, and without Knox Guard. Nothing of it has been tried on a phone yet, so flash it only if you can go back to Beta 1 on your own. If the phone has Beta 1 or Experimental 1 now, do not format data. To go back, turn everything off in Afterlife and flash the Beta 1 zip the same way, without formatting data. That has not been tried on a phone either. The ReadME says what to save before you go back."
   },
   "base_system": {
     "bytes": 6429159424,
@@ -14,7 +14,7 @@
   },
   "corrected_system": {
     "bytes": 6429159424,
-    "sha256": "092200646516d802ff6d0c918c87246879150c012dffbf3d9c0cd6209f9f9800"
+    "sha256": "af94077a550500c963cabbf98a8d6595b60b4067f4d9feaa1b6608c1c2852938"
   },
   "images": {
     "system": "Fastboot Flashable Files/DeathUI 9 Revived Experimental.img",

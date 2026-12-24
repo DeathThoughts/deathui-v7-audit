@@ -1,7 +1,7 @@
 {
-  "_about": "Single source of truth for the Afterlife page: every toggle, which image file carries it, the lightest restart it needs, and whether its switch is already written. A switch that is not written yet stays on the page, greyed out. The tests hold the page, the boot guard and the hooks to this list. Restart levels marked \"provisional\": true are a best guess from reading the code and must be confirmed on a phone (owner's rule: a restart level is not 'working' until tried). All switches default off; with everything off the build behaves like Beta 1.",
+  "_about": "Single source of truth for the Afterlife page: every toggle, which image file carries it, the lightest restart it needs, and whether its switch is already written. A switch that is not written yet stays on the page, greyed out. The tests hold the page, the boot guard and the hooks to this list. Restart levels marked \"provisional\": true are a best guess from reading the code and must be confirmed on a phone (owner's rule: a restart level is not 'working' until tried). All switches default off; with everything off the build behaves like Beta 1, but without Knox Guard, which has no switch.",
   "property_prefix": "persist.sys.afterlife.",
-  "image": "Experimental 1",
+  "image": "Experimental 2",
   "restart_levels": {
     "none": "takes effect at once",
     "app": "close the apps that read it (force-stop)",

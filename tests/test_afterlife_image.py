@@ -114,10 +114,10 @@ ro.system_ext.build.version.incremental=S741BXXS3AZK1
             for before, after in zip(text.splitlines(), new, strict=True):
                 name = before.split('=')[0]
                 if name in graft.VERSION_LINES[path]:
-                    self.assertEqual(after, before.replace('S741BXXS3AZK1', 'S741BXXS3AZK1.rev1'))
+                    self.assertEqual(after, before.replace('S741BXXS3AZK1', 'S741BXXS3AZK1.rev2'))
                     self.assertLess(len(after.split('=')[1]), 92)  # a longer value of a property is lost
                 elif name == 'ro.build.display.id':
-                    self.assertEqual(after, 'ro.build.display.id=DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [EXPERIMENTAL - BUILD 1]')
+                    self.assertEqual(after, 'ro.build.display.id=DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [EXPERIMENTAL - BUILD 2]')
                 else:
                     self.assertEqual(after, before)
 
@@ -127,6 +127,17 @@ ro.system_ext.build.version.incremental=S741BXXS3AZK1
                       graft.new_props(path, text)):
             with self.assertRaises(ValueError):
                 graft.new_props(path, wrong)
+
+    def test_knox_guard_is_out_as_a_whole(self):
+        """Its service waited 75 seconds at every start. Its two apps without it, or the other way round, was never the plan."""
+        self.assertEqual(graft.REMOVE_APPS, ['/system/priv-app/KnoxGuard', '/system/priv-app/SIAAgent'])
+        rule, = (line.split() for line in (AF / 'hooks.txt').read_text().splitlines() if line.endswith('KnoxGuardHook'))
+        self.assertEqual(rule[0:4:3], ['call', '1'])  # one place: another question about a factory build would be another service
+        self.assertIn('SystemServer;->startOtherServices(', rule[1])
+        self.assertEqual(rule[2], 'Landroid/os/FactoryTest;->isFactoryBinary()Z')
+        hook = (AF / 'java/services/com/deathui/afterlife/hooks/KnoxGuardHook.java').read_text()
+        self.assertIn('return true;', hook)
+        self.assertNotIn('Afterlife.', hook)  # no toggle
 
     def test_the_profiles_go_in_where_they_came_from(self):
         self.assertLessEqual({(path.rsplit('/', 1)[1], path) for path in check_art.PROFILES}, set(graft.REPLACE.items()))

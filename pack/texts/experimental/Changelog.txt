@@ -1,4 +1,8 @@
-New in this version, compared with Beta 1:
+New in this version, compared with Experimental 1:
+Every start should be over a minute faster. Knox Guard is out: it waited 75 seconds at each start for a part that the A55 does not have.
+Everything else is the same as in Experimental 1.
+
+New in both, compared with Beta 1:
 Settings has a page called Afterlife, right below Advanced features. All its switches are off at first.
 Apps: Install older versions, Install old apps, Turn off ASKS (Samsung's list of unknown sources), Dual Messenger for every app, Several users.
 Privacy: Screenshot protected windows, Silent screenshots, Hide IMEI and serial.

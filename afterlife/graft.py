@@ -11,7 +11,9 @@ Everything in the image stays byte-for-byte the same except:
     bumped, so that Android treats the swap as an update without a wipe (see VERSION_LINES);
   * the pre-compiled code of the framework and of the two apps (oat/arm64/vdex), removed so the
     phone recompiles the changed code from its new dexes on first boot. The freed blocks take the
-    bigger new files, so the image keeps its exact size (erofs.Graft, proven in grafttest).
+    bigger new files, so the image keeps its exact size (erofs.Graft, proven in grafttest);
+  * the two apps of Knox Guard, removed. One dies at every start on the A55, the other only watches
+    over it, and hooks.txt keeps their service from starting.
 
 This touches the boot path, so it refuses if any expected file or string is missing rather than
 guess. It does not flash anything; it writes a new image file for the pack to install.
@@ -38,10 +40,11 @@ REPLACE = {
 # Pre-compiled code to drop so the new dexes are recompiled on first boot.
 REMOVE_DIRS = [SYS + "/framework/arm64", SYS + "/framework/oat", SYS + "/priv-app/SecSettings/oat",
                SYS + "/priv-app/MultiSoundSetting/oat"]
+REMOVE_APPS = [SYS + "/priv-app/KnoxGuard", SYS + "/priv-app/SIAAgent"]
 
-DISPLAY_ID = "DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [EXPERIMENTAL - BUILD 1]"
+DISPLAY_ID = "DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [EXPERIMENTAL - BUILD 2]"
 DONOR = "S741BXXS3AZK1"
-REVIVED = DONOR + ".rev1"
+REVIVED = DONOR + ".rev2"  # goes up with every build, or a phone with the build before keeps what it read from that one
 # The lines that make it an update. The package manager compares the fingerprints and reads the apps again, and the search
 # of Settings compares the incremental and indexes the new page. init makes ro.build.fingerprint out of the incremental.
 # ro.build.PDA has the same text and stays: Knox, DualDAR and the themes take that one apart like a Samsung version.
@@ -84,6 +87,10 @@ def build(image_path, artifacts, keep_precompiled=False):
         g.replace(path, open(src, "rb").read())
         print(f"   replace {path}  <- {fname} ({os.path.getsize(src)} bytes)")
 
+    for p in REMOVE_APPS:
+        g.remove(p)
+        print(f"   remove  {p}")
+
     if not keep_precompiled:
         for p in REMOVE_DIRS:  # stale compiled code next to a changed file is the one thing that must not stay
             g.remove(p)
@@ -107,13 +114,12 @@ def verify(image_path, artifacts, props, keep_precompiled):
     for path, data in props.items():
         if im.read(path) != data:
             raise ValueError(f"verify: {path} did not read back with its new version")
-    if not keep_precompiled:
-        for p in REMOVE_DIRS:
-            try:
-                im.lookup(p)
-            except FileNotFoundError:
-                continue  # absent is what we want
-            raise ValueError(f"verify: {p} still present")
+    for p in REMOVE_APPS + ([] if keep_precompiled else REMOVE_DIRS):
+        try:
+            im.lookup(p)
+        except FileNotFoundError:
+            continue  # absent is what we want
+        raise ValueError(f"verify: {p} still present")
     print("   verify OK")
 
 
