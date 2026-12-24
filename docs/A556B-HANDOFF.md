@@ -59,7 +59,7 @@ Commits on top of `c381250`:
 These carry over from the original handoff. Keep them.
 
 - **No device writes without the maintainer's approval:** no flash, format, wipe, factory reset, key deletion, data unlock or bootloader change. Device checks are read-only, in an already authorized OrangeFox session.
-- **No security bypass:** never mock or bypass Knox Guard, TEE, payment, encryption, AVB or signature checks. Keep SELinux enforcing. Do not suppress BootChecker. Do not remove policies to hide denials.
+- **No security bypass:** never mock or bypass Knox Guard, TEE, payment, encryption, AVB or signature checks. Keep SELinux enforcing. Do not suppress BootChecker. Do not remove policies to hide denials. One exception: on 23 December 2026 the maintainer had Knox Guard taken out of the Experimental edition, where it could not run ([why](AFTERLIFE.md#no-knox-guard)).
 - **Do not copy a boot chain or security component blindly.** CosmicUI's `vbmeta-patch` sets flags 0x03, which disables AVB. Do not copy it.
 - **Ask first:** get maintainer approval before any heavy build, large download or installation. Avoid system rebuilds and re-downloading multi-GB images.
 - **E is out of scope:** do not modify E to fix B. The SM-A556E is a daily driver.

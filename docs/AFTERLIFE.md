@@ -3,8 +3,8 @@
 Afterlife is a page inside **Settings**, below *Advanced features* (and in the Settings search),
 that turns on things Samsung ships but hides. It is only in the **Experimental** channel; **Beta 1
 has none of it**. Every switch is **off out of the box**, and as long as all are off the system
-answers like Beta 1. Only the phone's owner sees the page, because a switch counts for the whole
-phone and not for one user.
+answers like Beta 1, but [without Knox Guard](#no-knox-guard). Only the phone's owner sees the page,
+because a switch counts for the whole phone and not for one user.
 
 Nothing here has run on a phone yet. Everything below was read from the image or built and
 checked on a computer. Until a tester flashes it, treat it as *compiled and checked offline, not
@@ -62,6 +62,25 @@ evasion, so the code behind them is not built; the row is on the page but cannot
 `pifapps` and `pifupdate`, which only served it, are in the table but not on the page. `knox` is on
 the page and compiled, but like everything else it has not been tried on a phone.
 
+## No Knox Guard
+
+Knox Guard is Samsung's remote lock for phones that are paid in instalments. Experimental 2 takes it out, and there is no
+switch for it. The maintainer asked for this on 23 December 2026.
+
+- **Why.** Every start waited 75 seconds for a part that the A55 does not have, and the app of Knox Guard never ran here
+  ([record](BETA1-STATUS.md)). It only cost time.
+- **The service** does not start. `SystemServer.startOtherServices` asks one thing before it: whether this is Samsung's factory
+  build, which has no Knox Guard. In that one place `KnoxGuardHook` answers yes. The real answer stays the same everywhere else.
+- **Its two apps** are not in the image, `KnoxGuard` and `SIAAgent`. Samsung's own code lists the two together. The second one
+  watches over the first, and only on a phone that counts as financed.
+- **What asks for it.** Apps and the system go through `KnoxGuardManager`. Each of its 60 methods that use the service has an answer
+  for when there is none: USB debugging, VPNs and work profiles stay allowed, and the phone is not a financed one. Besides
+  `framework.jar`, `services.jar` and the two apps themselves, no code in the image names `SIAAgent`.
+- **What stays.** The bootloader and the TEE are not touched. Samsung's Settings does not let a phone that Knox Guard holds turn
+  on OEM unlocking, and without that this ROM cannot be installed.
+- **The risk.** DeathUI 9 has never started without this pause, so something could turn out to need the time. If
+  Experimental 2 does not start where Experimental 1 does, this is why.
+
 ## Restarts
 
 A switch declares the lightest restart that makes it take effect:
@@ -97,27 +116,27 @@ screen, phone, Recovery, Download and Fastboot.
    changed ones.
 3. `afterlife/check_art.py` compiles both with the image's own tools, compares them, and makes the two
    compile profiles again.
-4. `afterlife/graft.py` puts everything into the image → **`09220064…`** (`corrected_system`, what
-   the pack ships).
+4. `afterlife/graft.py` puts everything into the image and takes the two apps of Knox Guard out →
+   **`af94077a…`** (`corrected_system`, what the pack ships). The image of Experimental 1 was `09220064…`.
 
 Nine files change: `framework.jar`, `services.jar`, `knoxsdk.jar`, `SecSettings.apk`,
 `MultiSoundSetting.apk`, the profiles `boot-image.prof` and `services.jar.prof`, and the two
-`build.prop`. The compiled code that belonged to the old files is taken out (552 files). Every other
-file stays the same, and so does the size, **6,429,159,424 bytes**, so it still flashes for anyone
-who wrote Beta 1 from a PC.
+`build.prop`. The compiled code that belonged to the old files is taken out (552 files), and so are
+the [two apps of Knox Guard](#no-knox-guard) (6 files). Every other file stays the same, and so does
+the size, **6,429,159,424 bytes**, so it still flashes for anyone who wrote Beta 1 from a PC.
 
-Build number: `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [EXPERIMENTAL - BUILD 1]`. The fingerprints and
-the *incremental* get a `.rev1` as well. That is what makes the phone treat the image as an update:
-Android reads the apps again, and the search of Settings finds the new page, without a wipe.
-`ro.build.PDA` keeps the firmware's own text, because Knox and the themes take it apart.
+Build number: `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [EXPERIMENTAL - BUILD 2]`. The fingerprints and
+the *incremental* get a `.rev2` as well. That is what makes the phone treat the image as an update:
+Android reads the apps again, and the search of Settings finds the new page, without a wipe. So the
+number has to go up with every build. `ro.build.PDA` keeps the firmware's own text, because Knox and the themes take it apart.
 
 ### Checks that ran (computer only)
 
 - The image's **own `dex2oat64`** verified every changed file, class by class: framework
-  43506→43512 (6 new), services 18924→18935 (11 new), knoxsdk 1043 (0 new), SecSettings 36336→36360
+  43506→43512 (6 new), services 18924→18936 (12 new), knoxsdk 1043 (0 new), SecSettings 36336→36360
   (24 new), MultiSoundSetting 7491→7492 (1 new). **No class got worse, and all of ours are fully
   verified.**
-- The image's **own runtime** loaded the 17 hook classes of the three jars, each from the right
+- The image's **own runtime** loaded our 18 classes in the three jars, each from the right
   place, and ran the guard: it counts, turns the switches off on the third start, and cannot take
   Android down with it. 2,843 answers of the changed classes in `framework.jar` were compared with
   Beta 1: never touched and turned off give the same answers, and turned on changes only what the
@@ -131,13 +150,13 @@ Android reads the apps again, and the search of Settings finds the new page, wit
 - `fsck.erofs` is clean. The kernel mounts the image, and a comparison of every file with the Beta 1
   image shows only the changes above.
 - Made twice from empty folders, the image is the same byte for byte.
-- The whole test suite passes (309 tests on 23 December 2026).
+- The whole test suite passes (311 tests on 23 December 2026).
 
 ### The first start is slower, once
 
 Compiled code fits only the exact file that it was made from. So the changed files have none in the
 image, and the phone compiles the framework itself at its first start. That adds minutes to this start
-and to no other. Tried here with the image's own tools: `odrefresh` made all of it without an error
+and to no other. Tried here with Experimental 1 and the image's own tools: `odrefresh` made all of it without an error
 (103 files, 73 MB in `/data`), the runtime then used it, and a second start had nothing left to
 compile. How long a phone takes is not known; the emulator needed 6 minutes. All that time the screen stays on
 the first logo, because `init.rc` starts the boot animation only after this step.
@@ -155,6 +174,9 @@ little memory and time and breaks nothing. Fixing it changes the hash of the ima
 
 ## The pack
 
+**Experimental 2 has no pack yet.** Its code is here and the hash of its image is pinned in `pack/experimental.json`. The
+maintainer decides when Actions builds it. The newest pack is Experimental 1, which still has Knox Guard:
+
 [`DeathUI-9-Revived-Experimental-1.zip`](https://nightly.link/neguinmaisbrabo-design/deathui-v7-audits/actions/artifacts/17714598858.zip),
 6,943,437,036 bytes, SHA-256 `87ee3ef1af172a598d1a9a455264f4570d8f7b8a98afe9bb5b149d7c82584e0b`. GitHub keeps it until
 23 March 2027. It is laid out and installed like the [Beta 1 pack](DEATHUI9-PACK.md).
@@ -165,8 +187,8 @@ partitions of the SM-A556B in chroots of both recoveries, in 127 seconds with Or
 and `vendor` read back right. Afterwards the zip was downloaded from the link above and read to the end: all files match
 its `SHA256SUMS.txt`. None of this was on a phone.
 
-To build it again, put `[experimental]` in the message of a commit that touches `afterlife/`, or start the workflow
-*DeathUI 9 Afterlife* by hand.
+To build the pack of the present code, put `[experimental]` in the message of a commit that touches `afterlife/`, or start
+the workflow *DeathUI 9 Afterlife* by hand.
 
 ## Rollback
 
@@ -188,6 +210,9 @@ these files belong to another framework and deletes them at the first start (tri
    longer than usual (above), and the screen can stay on the first logo for some minutes. With every switch off it must behave like Beta 1 — check that first.
    Then run `adb shell getprop odsign.verification.success`. It should print `1`. Anything else means that
    Android did not accept what it compiled at the first start, and the phone stays slow: report that.
+   With Experimental 2, also restart once more and time it. An SM-A556B with Beta 1 took 1 minute 49 from the kernel to
+   the end of the start, and this should be over a minute less. `adb shell service check knoxguard_service` should say
+   *not found*.
 2. **One switch at a time.** Turn on a single switch, do the restart the page asks for, and check
    both that it works and that nothing else broke. The two light restarts (System UI, home screen)
    are worth trying on their own too.

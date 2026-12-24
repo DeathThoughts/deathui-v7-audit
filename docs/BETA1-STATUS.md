@@ -30,12 +30,12 @@ A fourth fault came with a tester's logs the same day and is **not fixed in Beta
 - **Until then.** Choose AAC in the developer options. The switch *Disable Bluetooth A2DP hardware offload* there should also bring SSC back, which no phone has shown yet.
 - **Fix.** One line in the system's `build.prop` would make that switch the default. It also means a new system image.
 
-A fifth fault is in the same bug report and is **not fixed** in Beta 1 or in the Experimental image: every start waits 75 seconds for a Knox Guard service that the A55 does not have.
+A fifth fault is in the same bug report and is **not fixed** in Beta 1 or in Experimental 1: every start waits 75 seconds for a Knox Guard service that the A55 does not have. [Experimental 2](AFTERLIFE.md#no-knox-guard) does not start Knox Guard any more.
 
 - **Evidence.** On the SM-A556B a start takes 109 seconds from the kernel to `bootcomplete`, and `StartKnoxGuard` takes 75.3 of them (`/proc/boot_stat`). It took just as long in an earlier start, whose kernel log has the same line.
 - **Cause.** The donor's `services.jar` looks for `vendor.samsung.hardware.kg30.ISehKg30/default` (`KnoxGuard30VendorController`). The stock vendors of both models only have the older `vendor.samsung.hardware.tlc.kg.ISehKg/default`. The call that looks for it waits without an end. `KnoxGuardNative` gives up on it after 25 seconds, three times in a row. Then `knox.kg.state` is `Error`, and the start goes on.
-- **Effect.** The slow start. It has to be the same on the SM-A556E, which has this system and no such service either, but no log shows it yet. The threads that wait never end: after 22 hours Android was still asking for the service three times a second.
-- **Possible fix.** `waitForDeclaredService` is Android's own call for a service that may be missing, and it answers at once. One call in `services.jar` would change. Knox Guard would stay in and only give up sooner. Its answer would then have another error code, 65282 instead of 65536, so what follows from each has to be compared first. This touches Knox Guard and needs a new system image, so the maintainer decides.
+- **Effect.** The slow start. It has to be the same on the SM-A556E, which has this system and no such service either, but no log shows it yet. The threads that wait never end: after 22 hours Android was still asking for the service three times a second. The app of Knox Guard does not run either: SELinux finds no context for its user ID, so its process dies each time that Android starts it.
+- **Fix.** On 23 December 2026 the maintainer asked for Knox Guard to be taken out. Beta 1 stays as it is.
 
 ## A556B boot report
 
