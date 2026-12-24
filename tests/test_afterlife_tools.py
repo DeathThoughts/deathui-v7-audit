@@ -7,6 +7,7 @@ import re
 import sys
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest import mock
 
@@ -82,9 +83,14 @@ class DownloadTests(unittest.TestCase):
                 fetch_tools.download('https://example.com/tool')
         self.assertEqual(urlopen.call_count, 3)
 
-
-if __name__ == '__main__':
-    unittest.main()
+    def test_a_file_that_maven_central_denies_comes_from_its_copy(self):
+        jar = next(tool['url'] for tool in PINS['tools'] if 'repo1.maven.org' in tool['url'])
+        gone = urllib.error.HTTPError(jar, 404, 'Not Found', {}, None)
+        self.addCleanup(gone.close)
+        with mock.patch('urllib.request.urlopen', side_effect=[gone, io.BytesIO(b'a tool')]) as urlopen:
+            self.assertEqual(fetch_tools.download(jar), b'a tool')
+        asked = [call.args[0] for call in urlopen.call_args_list]
+        self.assertEqual(asked, [jar, jar.replace('repo1.maven.org', 'maven-central.storage-download.googleapis.com')])
 
 
 class RepackAlignmentTests(unittest.TestCase):

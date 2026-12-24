@@ -12,17 +12,24 @@ from pathlib import Path
 
 PINS = Path(__file__).resolve().parent / 'pins.json'
 PAUSE = 5
+# Google's copy of Maven Central. On 24 December 2026 the original answered 404 for guava, which it has, every other time.
+CENTRAL, COPY = 'https://repo1.maven.org/maven2/', 'https://maven-central.storage-download.googleapis.com/maven2/'
 
 
 def download(url, tries=3):
+    places = [url]
+    if url.startswith(CENTRAL):
+        places.append(COPY + url.removeprefix(CENTRAL))
     for left in reversed(range(tries)):
-        try:
-            with urllib.request.urlopen(url, timeout=60) as answer:
-                return answer.read()
-        except OSError:
-            if not left:
-                raise
+        for place in places:
+            try:
+                with urllib.request.urlopen(place, timeout=60) as answer:
+                    return answer.read()
+            except OSError as error:
+                last = error
+        if left:
             time.sleep(PAUSE)
+    raise last
 
 
 def fetch(tools, folder):
