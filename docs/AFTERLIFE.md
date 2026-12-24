@@ -6,9 +6,18 @@ has none of it**. Every switch is **off out of the box**, and as long as all are
 answers like Beta 1, but [without Knox Guard](#no-knox-guard). Only the phone's owner sees the page,
 because a switch counts for the whole phone and not for one user.
 
-Nothing here has run on a phone yet. Everything below was read from the image or built and
-checked on a computer. Until a tester flashes it, treat it as *compiled and checked offline, not
-tested on a phone*.
+Experimental 2 has started on [one phone](#on-a-phone). That says nothing yet about the switches:
+everything below was read from the image or built and checked on a computer. Until a tester reports
+what a switch did, treat it as *compiled and checked offline, not tested on a phone*.
+
+## On a phone
+
+| Date | Phone | Build | Result |
+|---|---|---|---|
+| 24 December 2026 | The message names no model. This tester's phone has been an SM-A556E. | Experimental 2: `service check knoxguard_service` says *not found*, and Beta 1 still has that service | Android starts. `odsign.verification.success` is `1`, so it accepted what it had compiled by itself. The tester adds: "so far everything is working". |
+
+Not reported: which switches were tried, how long a start takes, how the pack was installed, and the recovery and kernel
+in use. Nobody has reported it on an SM-A556B.
 
 ## Where the code lives
 
@@ -60,7 +69,7 @@ apps or developer options from other apps, or change what Play Integrity sees. T
 evasion, so the code behind them is not built; the row is on the page but cannot be turned on.
 **Play Integrity Fix was dropped entirely** at the owner's request ("Tira so o pif", 23 Dec 2026), and
 `pifapps` and `pifupdate`, which only served it, are in the table but not on the page. `knox` is on
-the page and compiled, but like everything else it has not been tried on a phone.
+the page and compiled, and nobody has reported a result of it.
 
 ## No Knox Guard
 
@@ -78,8 +87,8 @@ switch for it. The maintainer asked for this on 23 December 2026.
   `framework.jar`, `services.jar` and the two apps themselves, no code in the image names `SIAAgent`.
 - **What stays.** The bootloader and the TEE are not touched. Samsung's Settings does not let a phone that Knox Guard holds turn
   on OEM unlocking, and without that this ROM cannot be installed.
-- **The risk.** DeathUI 9 has never started without this pause, so something could turn out to need the time. If
-  Experimental 2 does not start where Experimental 1 does, this is why.
+- **The risk.** Something could turn out to need that time. [One phone](#on-a-phone) has started without the pause, and its
+  tester has reported nothing broken. If Experimental 2 does not start where Experimental 1 does, this is why.
 
 ## Restarts
 
@@ -184,7 +193,7 @@ The newest pack is Experimental 2:
 2026, commit a335f21, made it. The image came out with the pinned hash. The real zip was then installed over the stock
 partitions of the SM-A556B in chroots of both recoveries, in 126 seconds with OrangeFox and 133 with TWRP, and `system`
 and `vendor` read back right. Afterwards the zip was downloaded from the link above and read to the end: all files match
-its `SHA256SUMS.txt`. None of this was on a phone.
+its `SHA256SUMS.txt`. None of these checks was on a phone. [One phone](#on-a-phone) has started this version since.
 
 **Experimental 1** still has Knox Guard. It is the one to compare with if Experimental 2 does not start:
 [`DeathUI-9-Revived-Experimental-1.zip`](https://nightly.link/neguinmaisbrabo-design/deathui-v7-audits/actions/artifacts/17714598858.zip),

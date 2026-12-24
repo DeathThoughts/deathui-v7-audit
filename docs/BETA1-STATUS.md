@@ -30,7 +30,7 @@ A fourth fault came with a tester's logs the same day and is **not fixed in Beta
 - **Until then.** Choose AAC in the developer options. The switch *Disable Bluetooth A2DP hardware offload* there should also bring SSC back, which no phone has shown yet.
 - **Fix.** One line in the system's `build.prop` would make that switch the default. It also means a new system image.
 
-A fifth fault is in the same bug report and is **not fixed** in Beta 1 or in Experimental 1: every start waits 75 seconds for a Knox Guard service that the A55 does not have. [Experimental 2](AFTERLIFE.md#no-knox-guard) does not start Knox Guard any more.
+A fifth fault is in the same bug report and is **not fixed** in Beta 1 or in Experimental 1: every start waits 75 seconds for a Knox Guard service that the A55 does not have. [Experimental 2](AFTERLIFE.md#no-knox-guard) does not start Knox Guard any more, and [a phone](AFTERLIFE.md#on-a-phone) has shown that the service is gone.
 
 - **Evidence.** On the SM-A556B a start takes 109 seconds from the kernel to `bootcomplete`, and `StartKnoxGuard` takes 75.3 of them (`/proc/boot_stat`). It took just as long in an earlier start, whose kernel log has the same line.
 - **Cause.** The donor's `services.jar` looks for `vendor.samsung.hardware.kg30.ISehKg30/default` (`KnoxGuard30VendorController`). The stock vendors of both models only have the older `vendor.samsung.hardware.tlc.kg.ISehKg/default`. The call that looks for it waits without an end. `KnoxGuardNative` gives up on it after 25 seconds, three times in a row. Then `knox.kg.state` is `Error`, and the start goes on.

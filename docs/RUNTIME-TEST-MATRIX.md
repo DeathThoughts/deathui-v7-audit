@@ -188,6 +188,8 @@ The checker row requires its own explicit result. Even if the inventory matches,
 
 **SM-A556B report, 23 December 2026.** On the same phone Bluetooth audio is silent most of the time with SSC, the codec of Samsung's own earbuds, and only with that one. A bug report and the log kept by the earbuds show [why](#ssc-over-the-audio-chip-is-silent). This corrects the Bluetooth part of the report of 21 December. By then the phone no longer had the frozen system but the [corrected one of the Beta 1 pack](DEATHUI9-PACK.md#the-system-image): the bug report has its build number and its swap limit, and Android knows no updater any more.
 
+**Experimental 2, 24 December 2026.** A tester reported that it starts and that everything has worked so far. The [record](AFTERLIFE.md#on-a-phone) has the two values they read. It is another system image than the frozen pair, so the table below stays as it is.
+
 PASS or FAIL (reported) records a specific tester observation. NOT TESTED means a separate result for that row has not been documented. The general success report does not establish every individual check. The exact-pair hardware gate remains open for each model.
 
 In guided mode record each check separately as PASS, FAIL, WARNING or NOT TESTED. Indicate a regression only if there is a matched comparison. Each session records model, firmware, region, image hashes, UTC time, alias and phase. Retain mode, frame rate, failure stage and sanitized evidence references alongside each specific observation. Use a fresh session for a different image pair, frame rate or codec.
