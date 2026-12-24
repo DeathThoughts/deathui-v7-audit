@@ -6,18 +6,20 @@ has none of it**. Every switch is **off out of the box**, and as long as all are
 answers like Beta 1, but [without Knox Guard](#no-knox-guard). Only the phone's owner sees the page,
 because a switch counts for the whole phone and not for one user.
 
-Experimental 2 has started on [an SM-A556E](#on-a-phone). That says nothing yet about the switches:
-everything below was read from the image or built and checked on a computer. Until a tester reports
-what a switch did, treat it as *compiled and checked offline, not tested on a phone*.
+Experimental 2 has started on [an SM-A556E](#on-a-phone), and the page has been seen on a phone. Of the
+switches only *Network speed* has been seen working: the rest of this file was read from the image or
+built and checked on a computer. Until a tester reports what a switch did, treat it as *compiled and
+checked offline, not tested on a phone*.
 
 ## On a phone
 
 | Date | Phone | Build | Result |
 |---|---|---|---|
 | 24 December 2026 | SM-A556E, as the maintainer confirmed | Experimental 2: `service check knoxguard_service` says *not found*, and Beta 1 still has that service | Android starts. `odsign.verification.success` is `1`, so it accepted what it had compiled by itself. The tester adds: "so far everything is working". |
+| 24 December 2026 | Not named. The SM-A556E above is the only phone known to run this version. | Experimental 2: the page shows `[EXPERIMENTAL - BUILD 2]` | A screen recording of 25 seconds. The row in Settings, the banner and five of the six categories open without an error (*Display & look* is not in it). Seven switches are on: Screenshot protected windows, Silent screenshots, Boot sound, High FPS in games, Battery health, Network speed and Knox pass. **Network speed works:** the status bar shows a speed, and it changes. What the other six do cannot be seen. |
 
-Not reported: which switches were tried, how long a start takes, how the pack was installed, and the recovery and kernel
-in use. Nobody has reported it on an SM-A556B.
+Not reported: what the other switches do, how long a start takes, how the pack was installed, and the recovery and
+kernel in use. Nobody has reported it on an SM-A556B.
 
 ## Where the code lives
 
@@ -176,6 +178,18 @@ then.
 
 ### For the next image
 
+The recording above showed two faults of the page. Both are corrected in the code, but Experimental 2 still has them:
+
+- **Apply forgot what was waiting** as soon as Android ended the Settings app. A switch like Knox pass was on, still needed the
+  restart, and the row said *Nothing to apply*. The keys that wait are now in the property `sys.afterlife.pending`, which a
+  restart of the phone empties.
+- **Apply stood in the last card**, as if it belonged to that group. It has a card of its own now. On the main page the
+  categories are one card, and *Turn everything off*, *Apply* and *Restart…* are another.
+
+The page was built against the image's own Settings app, and the memory of the Apply row was tried on a computer. The next
+image gets another hash, so it has to be made and checked here, and `pack/experimental.json` pinned again, before Actions
+builds a pack.
+
 `afterlife/apk.py` puts only dex files, libraries and the resource table on their boundary in a changed app. The original
 has every uncompressed file on four bytes. Now 604 small files in `SecSettings.apk` and 87 in `MultiSoundSetting.apk` are
 not, most of them pictures. Android copies such a file into memory where it could have used it in place, so this costs a
@@ -229,7 +243,8 @@ these files belong to another framework and deletes them at the first start (tri
    *not found*.
 2. **One switch at a time.** Turn on a single switch, do the restart the page asks for, and check
    both that it works and that nothing else broke. The two light restarts (System UI, home screen)
-   are worth trying on their own too.
+   are worth trying on their own too. In Experimental 2, press *Apply* before you leave Settings: the row
+   forgets what is waiting when Settings closes, and then you have to restart the phone yourself.
 3. **Safe mode** (hold the power menu's *Power off*): every switch must be off after it, except *Hold 120 Hz*,
    *Outdoor mode* and *Network speed*. Those three are plain Android settings and stay as you left them.
 4. Repeat the basics with the **Thanatos** kernel and with the **stock** kernel.
