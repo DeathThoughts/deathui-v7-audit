@@ -1,6 +1,6 @@
 # DeathUI 9 pack
 
-One zip for the SM-A556B and the SM-A556E, with the folders of the DeathUI 8 pack. A recovery can install it as it is, and on a PC it extracts to images for fastboot, files for Odin, kernels, the root app and modules. The [workflow](../.github/workflows/deathui9-pack.yml) builds it from [`pack/pack.json`](../pack/pack.json), which names every file and pins it by SHA-256. The [Experimental edition](AFTERLIFE.md#the-pack) is another zip, with its own system image.
+One zip for the SM-A556B and the SM-A556E, with the folders of the DeathUI 8 pack. A recovery can install it as it is, and on a PC it extracts to images for fastboot, files for Odin, kernels, the root app and modules. The [workflow](../.github/workflows/deathui9-pack.yml) builds it from [`pack/pack.json`](../pack/pack.json), which names every file and pins it by SHA-256. This page is about Beta 1, which only testers got. The [public release](AFTERLIFE.md#the-pack) is another zip. Its system image and its texts are its own, and all the rest is the same.
 
 Both vendor images are the frozen ones of [`references/eb-beta1.json`](../references/eb-beta1.json), byte for byte. The system image is the frozen one with four small changes, and it has to match the pin in `pack.json` too. [The system image](#the-system-image) lists them.
 
@@ -28,8 +28,11 @@ Checked offline before they were pinned:
 
 Nobody has tried the modules on DeathUI 9, so the pack makes no promise about Play Integrity.
 
+On 24 December 2026 every file was still the newest release of its project, by the tags of the project and the update address inside each module.
+
 Left out of the DeathUI 8 list:
 
+- **LSPosed 2.2.3:** the original project went on after Vector had taken its place, and this release of 18 December 2026 is newer than Vector v2.2. It corrects a crash of its manager on One UI. But its versions 2.x are closed source, and [its notice](https://github.com/LSPosed/LSPosed/blob/docs/NOTICE) offers them for personal use, while Vector may be passed on under the GPL. A note in the folder of modules of the public release says where to get LSPosed.
 - **Integrity Box:** its scripts fetch a keybox from a remote address, so what it installs cannot be pinned or checked.
 - **SUSFS for KernelSU Next:** the app brings SUSFS 2.3.0 itself, as a kernel module that stays off until someone turns it on. With it on, a phone [crashed at three restarts in a row](A55X-RECOVERY-BUILDS.md#the-recovery-that-did-not-open).
 - **Unlimited Photos Storage:** it makes the phone pass as a Pixel to get free storage.
@@ -55,6 +58,7 @@ Left out of the DeathUI 8 list:
 | DeathUI 8 Elite V7 | `DeathUI-ELITE [A55X] [S731BXXS5AZBB] [STABLE - BUILD 7]` |
 | Frozen DeathUI 9 | `DeathUI 9 [A55X]` |
 | DeathUI 9 of this pack | `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [BETA - BUILD 1]` |
+| The public release of DeathUI 9 | `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 1]` |
 
 The second bracket is the firmware that the ROM was ported from, not the firmware of the phone. A later version needs a new `BUILD_NUMBER` in the script. `ro.hdeath.rom.version` stays at 1.0.5.
 

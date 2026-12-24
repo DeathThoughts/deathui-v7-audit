@@ -1,15 +1,17 @@
-# Afterlife — the toggles page of DeathUI 9 Revived (Experimental)
+# Afterlife — the toggles page of DeathUI 9 Revived
 
 Afterlife is a page inside **Settings**, below *Advanced features* (and in the Settings search),
-that turns on things Samsung ships but hides. It is only in the **Experimental** channel; **Beta 1
-has none of it**. Every switch is **off out of the box**, and as long as all are off the system
-answers like Beta 1, but [without Knox Guard](#no-knox-guard). Only the phone's owner sees the page,
-because a switch counts for the whole phone and not for one user.
+that turns on things Samsung ships but hides. It is in the public release, **DeathUI 9: Revived**, and
+was in the two Experimental builds before it. **Beta 1 has none of it**. Every switch is **off out of
+the box**, and as long as all are off the system answers like Beta 1, but
+[without Knox Guard](#no-knox-guard). Only the phone's owner sees the page, because a switch counts
+for the whole phone and not for one user.
 
-Experimental 2 has started on [an SM-A556E](#on-a-phone), and the page has been seen on a phone. Of the
-switches only *Network speed* has been seen working: the rest of this file was read from the image or
-built and checked on a computer. Until a tester reports what a switch did, treat it as *compiled and
-checked offline, not tested on a phone*.
+Experimental 2 has started on [an SM-A556E](#on-a-phone), and the page has been seen on a phone. The
+public release only adds [three corrections](#what-the-public-release-corrects), and nobody has
+started it on a phone yet. Of the switches only *Network speed* has been seen working: the rest of
+this file was read from the image or built and checked on a computer. Until a tester reports what a
+switch did, treat it as *compiled and checked offline, not tested on a phone*.
 
 ## On a phone
 
@@ -28,8 +30,8 @@ kernel in use. Nobody has reported it on an SM-A556B.
   name (`afterlife/hooks.txt`, `afterlife/apphooks.txt`), applied at build time.
 - `afterlife/toggles.json` — the one table of switches: key, category, which file carries it, and
   the lightest restart it needs. The tests hold the page, the hooks and the guard to this table.
-- `pack/experimental.json` — the Experimental edition of the pack (same recoveries, kernels,
-  modules and installer as Beta 1, with texts of its own).
+- `pack/afterlife.json` — the public release, the edition of the pack with Afterlife (same recoveries, kernels,
+  modules and installer as Beta 1, with texts of its own in `pack/texts/afterlife`).
 
 A hook has to be in the jar that can see what it uses. Android loads `framework.jar` and
 `knoxsdk.jar` first, with a loader that sees nothing of `services.jar`. So the hooks of these two
@@ -75,7 +77,7 @@ the page and compiled, and nobody has reported a result of it.
 
 ## No Knox Guard
 
-Knox Guard is Samsung's remote lock for phones that are paid in instalments. Experimental 2 takes it out, and there is no
+Knox Guard is Samsung's remote lock for phones that are paid in instalments. It is out since Experimental 2, and there is no
 switch for it. The maintainer asked for this on 23 December 2026.
 
 - **Why.** Every start waited 75 seconds for a part that the A55 does not have, and the app of Knox Guard never ran here
@@ -90,7 +92,7 @@ switch for it. The maintainer asked for this on 23 December 2026.
 - **What stays.** The bootloader and the TEE are not touched. Samsung's Settings does not let a phone that Knox Guard holds turn
   on OEM unlocking, and without that this ROM cannot be installed.
 - **The risk.** Something could turn out to need that time. [An SM-A556E](#on-a-phone) has started without the pause,
-  and its tester has reported nothing broken. If Experimental 2 does not start where Experimental 1 does, this is why.
+  and its tester has reported nothing broken. If a phone starts with Experimental 1 and not with a later build, this is why.
 
 ## Restarts
 
@@ -119,7 +121,7 @@ screen, phone, Recovery, Download and Fastboot.
 - Android safe mode turns every switch off.
 - `hz120`, `outdoor` and `netspeed` stay as they are both times: they are plain Android settings.
 
-## How the Experimental image is made
+## How the image is made
 
 1. Frozen system → `pack/patch_system.py` (the two Beta 1 fixes, the DeathUI-8-style build number,
    the updater off) → the Beta 1 image, **`0e0e57d0…`** (`base_system`).
@@ -128,7 +130,8 @@ screen, phone, Recovery, Download and Fastboot.
 3. `afterlife/check_art.py` compiles both with the image's own tools, compares them, and makes the two
    compile profiles again.
 4. `afterlife/graft.py` puts everything into the image and takes the two apps of Knox Guard out →
-   **`af94077a…`** (`corrected_system`, what the pack ships). The image of Experimental 1 was `09220064…`.
+   **`4b72cb7a…`** (`corrected_system`, what the pack ships). The images before it were `af94077a…` (Experimental 2)
+   and `09220064…` (Experimental 1).
 
 Nine files change: `framework.jar`, `services.jar`, `knoxsdk.jar`, `SecSettings.apk`,
 `MultiSoundSetting.apk`, the profiles `boot-image.prof` and `services.jar.prof`, and the two
@@ -136,8 +139,8 @@ Nine files change: `framework.jar`, `services.jar`, `knoxsdk.jar`, `SecSettings.
 the [two apps of Knox Guard](#no-knox-guard) (6 files). Every other file stays the same, and so does
 the size, **6,429,159,424 bytes**, so it still flashes for anyone who wrote Beta 1 from a PC.
 
-Build number: `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [EXPERIMENTAL - BUILD 2]`. The fingerprints and
-the *incremental* get a `.rev2` as well. That is what makes the phone treat the image as an update:
+Build number: `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 1]`. The fingerprints and
+the *incremental* get a `.rev3` as well. That is what makes the phone treat the image as an update:
 Android reads the apps again, and the search of Settings finds the new page, without a wipe. So the
 number has to go up with every build. `ro.build.PDA` keeps the firmware's own text, because Knox and the themes take it apart.
 
@@ -161,7 +164,7 @@ number has to go up with every build. `ro.build.PDA` keeps the firmware's own te
 - `fsck.erofs` is clean. The kernel mounts the image, and a comparison of every file with the Beta 1
   image shows only the changes above.
 - Made twice from empty folders, the image is the same byte for byte.
-- The whole test suite passes (311 tests on 23 December 2026).
+- The whole test suite passes (313 tests on 24 December 2026).
 
 ### The first start is slower, once
 
@@ -176,24 +179,26 @@ Apps are not compiled at a start (`pm.dexopt.boot-after-ota=skip` in the image's
 can feel slower until the phone has been charging and idle for a while, because Android compiles them
 then.
 
-### For the next image
+### What the public release corrects
 
-The recording above showed two faults of the page. Both are corrected in the code, but Experimental 2 still has them:
+The recording above showed two faults of the page in Experimental 2:
 
 - **Apply forgot what was waiting** as soon as Android ended the Settings app. A switch like Knox pass was on, still needed the
-  restart, and the row said *Nothing to apply*. The keys that wait are now in the property `sys.afterlife.pending`, which a
+  restart, and the row said *Nothing to apply*. The keys that wait are in the property `sys.afterlife.pending` now, which a
   restart of the phone empties.
 - **Apply stood in the last card**, as if it belonged to that group. It has a card of its own now. On the main page the
   categories are one card, and *Turn everything off*, *Apply* and *Restart…* are another.
 
-The page was built against the image's own Settings app, and the memory of the Apply row was tried on a computer. The next
-image gets another hash, so it has to be made and checked here, and `pack/experimental.json` pinned again, before Actions
-builds a pack.
+The third correction cannot be seen. In a changed app, `afterlife/apk.py` put only dex files, libraries and the resource table
+on their boundary, while Samsung's files have every uncompressed file on four bytes. So 604 small files in `SecSettings.apk`, 87 in
+`MultiSoundSetting.apk` and 7 in `services.jar` were off, most of them pictures, and Android copied them into memory where it could
+have used them in place. Now all of them are aligned.
 
-`afterlife/apk.py` puts only dex files, libraries and the resource table on their boundary in a changed app. The original
-has every uncompressed file on four bytes. Now 604 small files in `SecSettings.apk` and 87 in `MultiSoundSetting.apk` are
-not, most of them pictures. Android copies such a file into memory where it could have used it in place, so this costs a
-little memory and time and breaks nothing. Fixing it changes the hash of the image.
+Everything else in the five changed files is the same as in Experimental 2, compared entry by entry. The only code that differs is
+the dex with our own page.
+
+The page was built against the image's own Settings app, and the memory of the Apply row was tried on a computer. No phone has
+shown either of them yet.
 
 ## The pack
 
@@ -215,7 +220,7 @@ its `SHA256SUMS.txt`. None of these checks was on a phone. [An SM-A556E](#on-a-p
 [Run 51455126566](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/51455126566) made it from commit
 9033f80, with the same checks.
 
-To build the pack of the present code, put `[experimental]` in the message of a commit that touches `afterlife/`, or start
+To build the pack of the present code, put `[afterlife]` in the message of a commit that touches `afterlife/`, or start
 the workflow *DeathUI 9 Afterlife* by hand.
 
 ## Rollback
@@ -227,24 +232,24 @@ touches boot, vendor, the bootloader or your data. Before that, delete the clone
 that these switches allowed: Beta 1 removes the clones of apps that Samsung does not list, with their
 data, and it has no page for users.
 
-What the Experimental image compiled into `/data` is no trouble for Beta 1: its own `odrefresh` sees that
+What this image compiled into `/data` is no trouble for Beta 1: its own `odrefresh` sees that
 these files belong to another framework and deletes them at the first start (tried on a computer).
 
 ## For a tester (English)
 
 0. **Only with root:** turn off SUSFS and all modules in the KernelSU Next app, and restart once. With SUSFS on, a phone
    [crashed at every restart to the recovery](A55X-RECOVERY-BUILDS.md#the-recovery-that-did-not-open).
-1. **All off first.** Flash the Experimental zip the way you flashed Beta 1. The first start takes
+1. **All off first.** Flash the zip the way you flashed Beta 1. The first start takes
    longer than usual (above), and the screen can stay on the first logo for some minutes. With every switch off it must behave like Beta 1 — check that first.
    Then run `adb shell getprop odsign.verification.success`. It should print `1`. Anything else means that
    Android did not accept what it compiled at the first start, and the phone stays slow: report that.
-   With Experimental 2, also restart once more and time it. An SM-A556B with Beta 1 took 1 minute 49 from the kernel to
+   Also restart once more and time it. An SM-A556B with Beta 1 took 1 minute 49 from the kernel to
    the end of the start, and this should be over a minute less. `adb shell service check knoxguard_service` should say
    *not found*.
 2. **One switch at a time.** Turn on a single switch, do the restart the page asks for, and check
    both that it works and that nothing else broke. The two light restarts (System UI, home screen)
-   are worth trying on their own too. In Experimental 2, press *Apply* before you leave Settings: the row
-   forgets what is waiting when Settings closes, and then you have to restart the phone yourself.
+   are worth trying on their own too. Once, turn on *Knox pass*, close Settings in the recent apps and open
+   the page again: *Apply* must still say that the phone has to restart.
 3. **Safe mode** (hold the power menu's *Power off*): every switch must be off after it, except *Hold 120 Hz*,
    *Outdoor mode* and *Network speed*. Those three are plain Android settings and stay as you left them.
 4. Repeat the basics with the **Thanatos** kernel and with the **stock** kernel.

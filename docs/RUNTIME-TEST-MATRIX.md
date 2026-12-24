@@ -58,7 +58,7 @@ su -c 's=$(getprop ro.boot.slot_suffix); for p in system vendor; do blockdev --g
 su -c 's=$(getprop ro.boot.slot_suffix); for p in product odm vendor_dlkm system_dlkm; do blockdev --getsize64 /dev/block/mapper/$p$s; sha256sum /dev/block/mapper/$p$s; done; getprop ro.build.version.sdk; getprop ro.build.version.incremental'
 ```
 
-A phone installed from the Beta 1 [pack](DEATHUI9-PACK.md) has the [corrected system](DEATHUI9-PACK.md#the-system-image) instead: the same 6,429,159,424 bytes with the SHA-256 `0e0e57d0146e5a500def7d9f9c321623c3d2597d6e5be978de49e8976a84dfe8`, and the build number `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [BETA - BUILD 1]`. The older check tools compare with the frozen reference and report it as a different image.
+A phone installed from the Beta 1 [pack](DEATHUI9-PACK.md) has the [corrected system](DEATHUI9-PACK.md#the-system-image) instead: the same 6,429,159,424 bytes with the SHA-256 `0e0e57d0146e5a500def7d9f9c321623c3d2597d6e5be978de49e8976a84dfe8`, and the build number `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [BETA - BUILD 1]`. The [public release](AFTERLIFE.md#how-the-image-is-made) has the same size too, with the SHA-256 `4b72cb7aa6eb330c929418745fe1fcf796ca3650dbc8709ceba4f1f05ea7e938` and `[STABLE - BUILD 1]`. The older check tools compare with the frozen reference and report both as a different image.
 
 ## Previous kernel panic
 
