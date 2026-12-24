@@ -174,18 +174,23 @@ little memory and time and breaks nothing. Fixing it changes the hash of the ima
 
 ## The pack
 
-**Experimental 2 has no pack yet.** Its code is here and the hash of its image is pinned in `pack/experimental.json`. The
-maintainer decides when Actions builds it. The newest pack is Experimental 1, which still has Knox Guard:
+The newest pack is Experimental 2:
 
-[`DeathUI-9-Revived-Experimental-1.zip`](https://nightly.link/neguinmaisbrabo-design/deathui-v7-audits/actions/artifacts/17714598858.zip),
-6,943,437,036 bytes, SHA-256 `87ee3ef1af172a598d1a9a455264f4570d8f7b8a98afe9bb5b149d7c82584e0b`. GitHub keeps it until
-23 March 2027. It is laid out and installed like the [Beta 1 pack](DEATHUI9-PACK.md).
+[`DeathUI-9-Revived-Experimental-2.zip`](https://nightly.link/neguinmaisbrabo-design/deathui-v7-audits/actions/artifacts/17723069146.zip),
+6,936,056,843 bytes, SHA-256 `0b098bd130ab6db609e6430fbb99d691fef4f0b0cf328ea70953945870e5175b`. GitHub keeps it until
+24 March 2027. It is laid out and installed like the [Beta 1 pack](DEATHUI9-PACK.md).
 
-[Run 51455126566](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/51455126566) on 23 December
-2026, commit 9033f80, made it. The image came out with the pinned hash. The real zip was then installed over the stock
-partitions of the SM-A556B in chroots of both recoveries, in 127 seconds with OrangeFox and 149 with TWRP, and `system`
+[Run 51474543587](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/51474543587) on 24 December
+2026, commit a335f21, made it. The image came out with the pinned hash. The real zip was then installed over the stock
+partitions of the SM-A556B in chroots of both recoveries, in 126 seconds with OrangeFox and 133 with TWRP, and `system`
 and `vendor` read back right. Afterwards the zip was downloaded from the link above and read to the end: all files match
 its `SHA256SUMS.txt`. None of this was on a phone.
+
+**Experimental 1** still has Knox Guard. It is the one to compare with if Experimental 2 does not start:
+[`DeathUI-9-Revived-Experimental-1.zip`](https://nightly.link/neguinmaisbrabo-design/deathui-v7-audits/actions/artifacts/17714598858.zip),
+6,943,437,036 bytes, SHA-256 `87ee3ef1af172a598d1a9a455264f4570d8f7b8a98afe9bb5b149d7c82584e0b`, kept until 23 March 2027.
+[Run 51455126566](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/51455126566) made it from commit
+9033f80, with the same checks.
 
 To build the pack of the present code, put `[experimental]` in the message of a commit that touches `afterlife/`, or start
 the workflow *DeathUI 9 Afterlife* by hand.
