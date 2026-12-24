@@ -88,8 +88,8 @@ if __name__ == '__main__':
 
 
 class RepackAlignmentTests(unittest.TestCase):
-    """apk.repack must keep a stored dex/arsc 4-byte aligned and a stored .so page-aligned, or an app with
-    extractNativeLibs=false (MultiSoundSetting carries a native library) fails to load it off the phone."""
+    """apk.repack must keep a stored .so page-aligned, or an app with extractNativeLibs=false (MultiSoundSetting carries
+    a native library) fails to load it off the phone. Everything else that is stored starts on four bytes."""
 
     def _source(self):
         """A small archive like the ones we patch: a native lib, a dex, a resource table and an asset, all stored."""
@@ -123,13 +123,13 @@ class RepackAlignmentTests(unittest.TestCase):
         self.src = self.folder / 'in.apk'
         self.src.write_bytes(self._source())
 
-    def test_stored_dex_so_and_arsc_are_aligned(self):
+    def test_every_stored_file_is_aligned(self):
         out = self.folder / 'out.apk'
         apk.repack(self.src, out, replace={'classes.dex': b'dex\n035\0' + b'C' * 1500}, is_apk=False)
         offsets = self._data_offsets(out.read_bytes())
         self.assertEqual(offsets['lib/arm64-v8a/libx.so'] % apk.PAGE_ALIGN, 0, 'the .so must stay page-aligned')
-        self.assertEqual(offsets['classes.dex'] % apk.ALIGN, 0)
-        self.assertEqual(offsets['resources.arsc'] % apk.ALIGN, 0)
+        self.assertEqual(len(offsets), 5)
+        self.assertEqual({name: start % apk.ALIGN for name, start in offsets.items()}, dict.fromkeys(offsets, 0))
 
     def test_the_so_is_page_aligned_even_after_an_added_dex(self):
         out = self.folder / 'out.apk'

@@ -11,8 +11,8 @@ are assembled the same way (is_apk=False).
 zipfile is deliberately not used to WRITE: it emits a normal end-of-archive (dropping any signing block) and may
 recompress stored entries, which would move a dex off its 4-byte boundary. The output is laid out by hand instead --
 original entries keep their compression method and their already-compressed bytes verbatim, replaced and added entries
-are stored uncompressed, and every stored dex, .so or resources.arsc is padded so its data starts 4-byte aligned, which
-is what lets the loader mmap it (zipalign). zipfile IS used to READ the source: most of SecSettings' ~10k entries carry
+are stored uncompressed, and every stored entry is padded so its data starts 4-byte aligned (a .so on a page), which is
+what lets the loader mmap it (zipalign). zipfile IS used to READ the source: most of SecSettings' ~10k entries carry
 a data descriptor (their sizes live in the central directory, the local header holds zeros), so the central directory
 is the one authoritative inventory of the archive, and that is exactly what ZipInfo exposes.
 """
@@ -29,7 +29,7 @@ EOCD_SIG = b'PK\x05\x06'
 SIG_BLOCK_MAGIC = b'APK Sig Block 42'   # the 16 bytes that sit immediately before the central directory
 V2_BLOCK_ID = 0x7109871a                # APK Signature Scheme v2 id-value pair; carries the platform certificate
 V3_BLOCK_ID = 0x1b93ad61                # v3 fallback; its signed-data opens with the same digests + certificates
-ALIGN = 4                               # a stored dex / resources.arsc must start on a 4-byte boundary
+ALIGN = 4                               # a stored entry starts on a 4-byte boundary; a dex and resources.arsc must
 PAGE_ALIGN = 4096                        # a stored .so must stay page-aligned, or an extractNativeLibs=false app won't load it
 DOS_DATE, DOS_TIME = 0x0021, 0x0000     # 1980-01-01 00:00: a valid DOS timestamp for entries we create fresh
 DATA_DESCRIPTOR = 0x0008                # local-header flag: real sizes follow the data, not in the header
@@ -166,15 +166,12 @@ def _alignment(entry):
     """The boundary a stored entry's data must start on so the loader can mmap it, or 0 when it need not be aligned.
 
     A native library has to keep its page alignment (the app that carries one has extractNativeLibs=false, so the loader
-    maps the .so straight out of the APK); a dex or the resource table needs 4 bytes. This matches `zipalign -p`.
+    maps the .so straight out of the APK). Everything else gets 4 bytes, as Samsung's own apps have it: a dex and the
+    resource table need them, and Android copies a picture that is not aligned into memory. This matches `zipalign -p`.
     """
     if entry.method != 0:
         return 0
-    if entry.name.endswith('.so'):
-        return PAGE_ALIGN
-    if entry.name.endswith('.dex') or entry.name == 'resources.arsc':
-        return ALIGN
-    return 0
+    return PAGE_ALIGN if entry.name.endswith('.so') else ALIGN
 
 
 def _write(out_path, entries, block):
