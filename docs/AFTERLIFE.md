@@ -230,7 +230,8 @@ these files belong to another framework and deletes them at the first start (tri
 2. **One switch at a time.** Turn on a single switch, do the restart the page asks for, and check
    both that it works and that nothing else broke. The two light restarts (System UI, home screen)
    are worth trying on their own too.
-3. **Safe mode** (hold the power menu's *Power off*): everything must go back to off.
+3. **Safe mode** (hold the power menu's *Power off*): every switch must be off after it, except *Hold 120 Hz*,
+   *Outdoor mode* and *Network speed*. Those three are plain Android settings and stay as you left them.
 4. Repeat the basics with the **Thanatos** kernel and with the **stock** kernel.
 
 | Switch | It works if |
