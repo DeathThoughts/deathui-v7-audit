@@ -202,19 +202,30 @@ shown either of them yet.
 
 ## The pack
 
-The newest pack is Experimental 2:
+The public release:
 
-[`DeathUI-9-Revived-Experimental-2.zip`](https://nightly.link/neguinmaisbrabo-design/deathui-v7-audits/actions/artifacts/17723069146.zip),
-6,936,056,843 bytes, SHA-256 `0b098bd130ab6db609e6430fbb99d691fef4f0b0cf328ea70953945870e5175b`. GitHub keeps it until
+[`DeathUI-9-Revived.zip`](https://nightly.link/neguinmaisbrabo-design/deathui-v7-audits/actions/artifacts/17802358553.zip),
+6,935,987,599 bytes, SHA-256 `ee3667416464ae45dc413f3952463f0970a3bd59575a0f7ed533f602d62559d4`. GitHub keeps it until
 24 March 2027. It is laid out and installed like the [Beta 1 pack](DEATHUI9-PACK.md).
 
-[Run 51474543587](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/51474543587) on 24 December
-2026, commit a335f21, made it. The image came out with the pinned hash. The real zip was then installed over the stock
-partitions of the SM-A556B in chroots of both recoveries, in 126 seconds with OrangeFox and 133 with TWRP, and `system`
-and `vendor` read back right. Afterwards the zip was downloaded from the link above and read to the end: all files match
-its `SHA256SUMS.txt`. None of these checks was on a phone. [An SM-A556E](#on-a-phone) has started this version since.
+[Run 51668930626](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/51668930626) on 24 December
+2026, commit 3bd4784, made it. The image came out with the pinned hash. The real zip was then installed over the stock
+partitions of the SM-A556B in chroots of both recoveries, in 146 seconds with OrangeFox and 137 with TWRP, and `system`
+and `vendor` read back right. The zip that this job downloaded has the hash of the one that the build made. It was not read
+again from the link above yet, because nightly.link did not answer that evening. None of these checks was on a phone.
 
-**Experimental 1** still has Knox Guard. It is the one to compare with if Experimental 2 does not start:
+Whoever is signed in to GitHub also finds the zip on the page of the run, under *Artifacts*.
+
+GitHub deletes the inputs of a build too: the recoveries on 21 January 2027 and the frozen package on 15 March 2027. After that
+nobody can build this pack in Actions again.
+
+**Experimental 2** is the last test version, and [an SM-A556E](#on-a-phone) has started it:
+[`DeathUI-9-Revived-Experimental-2.zip`](https://nightly.link/neguinmaisbrabo-design/deathui-v7-audits/actions/artifacts/17723069146.zip),
+6,936,056,843 bytes, SHA-256 `0b098bd130ab6db609e6430fbb99d691fef4f0b0cf328ea70953945870e5175b`, kept until 24 March 2027.
+[Run 51474543587](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/51474543587) made it from commit
+a335f21, with the same checks.
+
+**Experimental 1** still has Knox Guard. It is the one to compare with if a later version does not start:
 [`DeathUI-9-Revived-Experimental-1.zip`](https://nightly.link/neguinmaisbrabo-design/deathui-v7-audits/actions/artifacts/17714598858.zip),
 6,943,437,036 bytes, SHA-256 `87ee3ef1af172a598d1a9a455264f4570d8f7b8a98afe9bb5b149d7c82584e0b`, kept until 23 March 2027.
 [Run 51455126566](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/51455126566) made it from commit
