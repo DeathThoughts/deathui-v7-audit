@@ -188,7 +188,7 @@ The checker row requires its own explicit result. Even if the inventory matches,
 
 **SM-A556B report, 23 December 2026.** On the same phone Bluetooth audio is silent most of the time with SSC, the codec of Samsung's own earbuds, and only with that one. A bug report and the log kept by the earbuds show [why](#ssc-over-the-audio-chip-is-silent). This corrects the Bluetooth part of the report of 21 December. By then the phone no longer had the frozen system but the [corrected one of the Beta 1 pack](DEATHUI9-PACK.md#the-system-image): the bug report has its build number and its swap limit, and Android knows no updater any more.
 
-**Experimental 2, 24 December 2026.** A tester reported that it starts and that everything has worked so far. The [record](AFTERLIFE.md#on-a-phone) has the two values they read. It is another system image than the frozen pair, so the table below stays as it is.
+**SM-A556E report, 24 December 2026.** The tester of this model reported that Experimental 2 starts and that everything has worked so far. The [record](AFTERLIFE.md#on-a-phone) has the two values they read. It is another system image than the frozen pair, so the table below stays as it is.
 
 PASS or FAIL (reported) records a specific tester observation. NOT TESTED means a separate result for that row has not been documented. The general success report does not establish every individual check. The exact-pair hardware gate remains open for each model.
 
