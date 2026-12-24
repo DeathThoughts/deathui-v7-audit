@@ -1,8 +1,7 @@
 name: DeathUI 9 Afterlife
-# The Experimental edition: Beta 1 with the Afterlife page in Settings. Every push that touches it runs the offline
-# tests. A commit message with [experimental], or a manual run, makes the zip of pack/experimental.json from the frozen
-# Beta 1 images and installs it on a stand-in for the phone. The run keeps the zip as an artifact and publishes nothing
-# else.
+# The public release: Beta 1 with Afterlife, a page of switches in Settings. Every push that touches it runs the offline
+# tests. A commit message with [afterlife], or a manual run, makes the zip of pack/afterlife.json from the frozen Beta 1
+# images and installs it on a stand-in for the phone. The run keeps the zip as an artifact and publishes nothing else.
 on:
   push:
     branches: [recovery/a55x-test]
@@ -10,7 +9,7 @@ on:
       - .github/workflows/deathui9-afterlife.yml
       - afterlife/**
       - tests/test_afterlife_*.py
-      - pack/experimental.json
+      - pack/afterlife.json
   workflow_dispatch:
 
 permissions:
@@ -33,7 +32,7 @@ jobs:
           set -euo pipefail
           # By their names, so that a new test file runs without a change here.
           python3 -m unittest discover -s tests -p 'test_afterlife_*.py'
-          # The texts of the Experimental pack name the switches and the build number.
+          # The texts of its pack name the switches and the build number.
           python3 -m unittest tests.test_deathui_pack
           python3 -c "import json; json.load(open('afterlife/toggles.json')); json.load(open('afterlife/pins.json'))"
       - name: The assets are the ones the script makes
@@ -47,7 +46,7 @@ jobs:
 
   # On x86, because check_art.py was only tried there. It runs the tools of the image through qemu.
   pack:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[experimental]')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[afterlife]')
     needs: tests
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -75,7 +74,7 @@ jobs:
           fi
           pack/fetch.sh inputs images recoveries downloads
           # The system image of Beta 1 is changed in place, because a copy would need another 6.4 GB.
-          base=$(jq -er .base_system.sha256 pack/experimental.json)
+          base=$(jq -er .base_system.sha256 pack/afterlife.json)
           mv "inputs/$base" system.img
       - name: Build the changed files
         run: |
@@ -93,9 +92,9 @@ jobs:
         run: |
           set -euo pipefail
           found=$(sha256sum system.img | cut -c 1-64)
-          pinned=$(jq -er .corrected_system.sha256 pack/experimental.json)
+          pinned=$(jq -er .corrected_system.sha256 pack/afterlife.json)
           if [[ $found != "$pinned" ]]; then
-            echo "::error::The image is $found, and pack/experimental.json has $pinned."
+            echo "::error::The image is $found, and pack/afterlife.json has $pinned."
             sha256sum asm/*   # to find out which part differs
             exit 1
           fi
@@ -107,7 +106,7 @@ jobs:
           sudo rm -rf artroot asm core originals out jars
           pack/build_installer.sh "$PWD/update-binary"
           mkdir output
-          python3 pack/build_pack.py --pack pack/experimental.json --inputs inputs --installer update-binary --output output
+          python3 pack/build_pack.py --pack pack/afterlife.json --inputs inputs --installer update-binary --output output
           rm -rf inputs
           cd output
           {

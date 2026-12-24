@@ -1,18 +1,18 @@
-DeathUI 9: Revived - Experimental 2
+DeathUI 9: Revived
 One UI 9 and Android 17 for the Galaxy A55 5G, SM-A556B and SM-A556E.
 
-This is Beta 1 plus Afterlife, a page in Settings with switches for things that Samsung hides or does not allow. All switches are off at first, and as long as they are off, the phone should behave as it does with Beta 1. Only the start should be over a minute faster, because Knox Guard is out.
+This is the public release. It has Afterlife, a page in Settings with switches for things that Samsung hides or does not allow. All switches are off at first.
 
-Nothing of this version has been tried on a phone yet. It is only for people who can go back to Beta 1 on their own, so keep the Beta 1 zip.
+What was tried on phones: the last test version runs on an SM-A556E, and this release only corrects its Afterlife page. On the SM-A556B, DeathUI 9 runs without Afterlife, and nobody has started a version with it there yet. The zip installer and the two recoveries in this pack still need their first report from a phone too.
 
-If the phone has Beta 1 or Experimental 1 now, go to UPDATE. The next two parts are for a phone with the stock firmware or another ROM.
+If the phone has Beta 1 or an Experimental version now, go to UPDATE. The next two parts are for a phone with the stock firmware or another ROM.
 
 
 BEFORE YOU START
 
 - Installing erases the phone and trips Knox for good. Samsung Wallet payments and Secure Folder stop working, even if you go back to stock later. The bootloader has to be unlocked, and you flash at your own risk.
 - The phone needs this stock firmware first: A556BXXSABYI1 on the SM-A556B, A556EXXSABYI4 on the SM-A556E.
-- Look at the build number in Settings > About phone > Software information. On a custom ROM, look at the baseband version there instead: the firmware in DeathUI's build number is not the one of your phone. If the fifth character from the end is B or a later letter, the phone cannot go back to that firmware, and this version cannot be installed on it.
+- Look at the build number in Settings > About phone > Software information. On a custom ROM, look at the baseband version there instead: the firmware in DeathUI's build number is not the one of your phone. If the fifth character from the end is B or a later letter, the phone cannot go back to that firmware, and DeathUI 9 cannot be installed on it.
 
 
 INSTALL
@@ -31,52 +31,44 @@ INSTALL
 
 UPDATE
 
-This is for a phone with Beta 1 or Experimental 1.
+This is for a phone with Beta 1 or an Experimental version.
 
-1. Copy what you cannot lose to a PC or an SD card. Nobody has tried this update on a phone yet.
+1. Copy what you cannot lose to a PC or an SD card. Nobody has reported this update from a phone yet.
 2. If the phone has root, turn off SUSFS and all modules in the KernelSU Next app and restart once. With SUSFS on, a phone crashed on its way to the recovery and ended in Android again. Without modules it is clear what comes from this version.
 3. Flash this zip in the recovery or from a PC, as in step 5 of INSTALL. You do not need the other steps.
 4. Do not choose Format Data. Your apps and files stay, and so do the kernel, the recovery and root.
-5. Restart to the system. The first start takes longer than usual, and apps can feel slower until the phone has been charging and idle for a while, because it has to compile the changed parts of the system itself. This happens only once.
+5. Restart to the system. The first start takes longer than usual, as in step 7 of INSTALL. This happens only once.
+
+To go back to Beta 1, tap Turn everything off in Afterlife and flash the Beta 1 zip the same way, without Format Data. Did you use Dual Messenger for every app, or Several users? Then first save what you need from the clones and the users, and delete them: Beta 1 deletes the clones that Samsung does not allow, with their data, and has no page for users.
 
 
 AFTERLIFE
 
 - It is in Settings, right below Advanced features. The search in Settings finds its switches too.
 - Turn on one switch at a time, and use the phone for a while before the next one. If something goes wrong, you know which one it was.
-- Most switches work at once, or the next time you open an app. If the Apply row is not greyed out, tap it before you leave Settings: it restarts only what the change needs.
-- The greyed out switches are not in this build.
+- Network speed works on a phone. The other switches were only checked on a computer, so tell us which ones work for you and which do not.
+- Most switches work at once, or the next time you open an app. If the Apply row is not greyed out, tap it: it restarts only what the change needs.
+- The greyed out switches are not in this version.
 - If two starts in a row do not finish, the third one turns the switches off by itself. A start is finished when Android has been running for a minute. If the phone hangs, hold the Side key and Volume Down until the screen goes off, and it starts again.
 - Safe mode turns the switches off too. Both ways leave Hold 120 Hz, Outdoor mode and Network speed as they are, because these three are normal Android settings.
 - Call recording: the law about it differs by country. In some countries everyone in the call has to agree. Check what applies to you before you use it.
-
-
-GO BACK TO BETA 1
-
-This way back has not been tried on a phone yet.
-
-1. Did you use Dual Messenger for every app, or Several users? Then save what you need from the clones and the users, and delete them. When Beta 1 starts, it deletes the clones that Samsung does not allow, with their data, and it has no page for users.
-2. In Afterlife, tap Turn everything off.
-3. Flash the Beta 1 zip the way you flashed this one. Do not choose Format Data.
-4. Restart to the system.
-
-If the phone does not start any more, begin with step 3. If Beta 1 does not start either, choose Format Data in the recovery. That erases the phone.
 
 
 OPTIONAL
 
 - Kernel: Thanatos 1.2.1, without root or with KernelSU Next and SUSFS. Flash one of the two in the recovery after the first start. Keep the recovery of this pack: with OrangeFox R12.0_8 this kernel has no Wi-Fi on the SM-A556B.
 - Root: flash the KSU Next kernel, then install the app in "Useful APKs".
-- Modules: they need the KSU Next kernel. Install them in its app, one at a time.
+- Modules: they need the KSU Next kernel. Install them in its app, one at a time. There is a newer LSPosed than the Vector in this pack, and a note in "Useful Modules" says where to get it.
 - Leave SUSFS off in the KernelSU Next app: a phone crashed at three restarts in a row with it.
 - "Updated OFox for Both Models.zip" updates an older OrangeFox or TWRP without a PC.
 
 
 GOOD TO KNOW
 
-- The build number of this version is DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [EXPERIMENTAL - BUILD 2].
+- The build number of this version is DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 1].
+- If the phone does not start any more, choose Format Data in the recovery. That erases the phone. If it still does not start, go back to stock.
+- To go back to stock, flash the same stock firmware in Odin. This erases the phone again.
 - Bluetooth headphones can stay silent on the SM-A556B with SSC, the codec of Samsung's own earbuds. Then choose AAC in Developer options > Bluetooth > Bluetooth audio codec.
 - Knox Guard is out. It is Samsung's remote lock for phones that are paid in instalments, and it could not run here: the A55 does not have the part that this version of it needs.
 - There are no updates over the air. The updater is switched off, so Settings has no Software update. New versions have to be flashed by hand.
-- To go back to stock, flash the same stock firmware in Odin. This erases the phone again.
 - SHA256SUMS.txt has the checksum of every file.

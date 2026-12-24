@@ -29,7 +29,7 @@ import sample_pack
 
 WINDOWS = sys.platform == 'win32'
 REAL = json.loads((ROOT / 'pack/pack.json').read_text())
-EXPERIMENTAL = json.loads((ROOT / 'pack/experimental.json').read_text())
+AFTERLIFE = json.loads((ROOT / 'pack/afterlife.json').read_text())
 LOCK = build_pack.eb_release.load()
 FASTBOOT = f'{REAL["folder"]}/{build_pack.FASTBOOT}'
 
@@ -176,16 +176,17 @@ class TextTests(PackTests):
             self.assertIn(project.get(host, '/'.join(path[:2])), text)
 
 
-class ExperimentalTextTests(TextTests):
-    real = EXPERIMENTAL
+class AfterlifeTextTests(TextTests):
+    real = AFTERLIFE
     build_number = graft.DISPLAY_ID
 
-    def test_no_text_calls_itself_beta_1(self):
-        # A mention is fine: the ReadME says how to go back to Beta 1.
+    def test_no_text_calls_itself_a_beta(self):
+        # Only Beta 1 may be named: the ReadME says how to go back to it.
         for entry in self.names():
             if entry.endswith(('.txt', '.bat', '.sh', '.json')):
                 text = self.archive.read(entry).decode().lower()
-                for own in (REAL['name'], REAL['folder'], REAL['file'], patch_system.BUILD_NUMBER.decode(), 'this beta'):
+                self.assertNotRegex(text, r'beta(?! 1\b)', entry)
+                for own in (REAL['name'], REAL['folder'], REAL['file'], patch_system.BUILD_NUMBER.decode()):
                     self.assertNotIn(own.lower(), text, entry)
 
     def test_the_changelog_names_the_switches(self):
@@ -203,11 +204,11 @@ class RealPackTests(unittest.TestCase):
 
     def test_the_editions_have_the_same_files(self):
         for key in ('files', 'odin', 'downloads', 'recoveries'):
-            self.assertEqual(EXPERIMENTAL[key], REAL[key], key)
-        self.assertEqual(EXPERIMENTAL['images']['vendor'], REAL['images']['vendor'])
+            self.assertEqual(AFTERLIFE[key], REAL[key], key)
+        self.assertEqual(AFTERLIFE['images']['vendor'], REAL['images']['vendor'])
         # Only the system image is another one, and it is made from the one of Beta 1.
-        self.assertEqual(EXPERIMENTAL['base_system'], REAL['corrected_system'])
-        self.assertNotEqual(EXPERIMENTAL['corrected_system'], REAL['corrected_system'])
+        self.assertEqual(AFTERLIFE['base_system'], REAL['corrected_system'])
+        self.assertNotEqual(AFTERLIFE['corrected_system'], REAL['corrected_system'])
 
     def test_every_file_has_a_source(self):
         pins = [*REAL['files'].values(), *(sha for members in REAL['odin'].values() for sha in members.values())]

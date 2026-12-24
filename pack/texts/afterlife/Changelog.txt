@@ -1,0 +1,33 @@
+DeathUI 9: Revived, the public release:
+One UI 9 and Android 17, ported from the Galaxy S26 FE.
+The SM-A556B is supported now. Both models share one system image.
+Settings has a page called Afterlife, right below Advanced features. It has 22 switches, and all of them are off at first.
+Night mode works on both models.
+The camera has a 4K60 option.
+Video recording in WhatsApp and Telegram has a new fix. Please test it.
+Online games on mobile data have a new fix. Please test it.
+Background apps and the keyboard should stay open longer. Please test it.
+Every start should be over a minute faster. Knox Guard is out: it waited 75 seconds at each start for a part that the A55 does not have.
+OrangeFox and TWRP are one file for both models now, and keep the Wi-Fi working with the Thanatos kernel.
+Fastboot mode in both recoveries can flash the vendor image.
+The whole ROM can be installed from the recovery with one zip.
+The optional kernel is Thanatos 1.2.1 now, without root or with KernelSU Next.
+The updater in the ROM is switched off. New versions have to be flashed by hand.
+
+The switches of Afterlife:
+Apps: Install older versions, Install old apps, Turn off ASKS (Samsung's list of unknown sources), Dual Messenger for every app, Several users.
+Privacy: Screenshot protected windows, Silent screenshots, Hide IMEI and serial.
+Calls & sound: Call recording, Unknown-number ID, More separate app sounds (20 apps instead of 5), Boot sound.
+Display & look: Hold 120 Hz, Outdoor mode, Translucent Settings, Turn off live blur, Lighter home animation, Third-party fonts.
+Games, battery & network: High FPS in games, Battery health, Network speed.
+Integrity & Knox: Knox pass.
+Apply restarts only what the changed switches need. A Restart menu can also open the recovery, Download mode and Fastboot.
+If two starts in a row do not finish, the third one turns the switches off by itself. Safe mode turns them off too.
+Of the switches, only Network speed has been seen working on a phone so far. Please tell us about the others.
+
+For testers, new since Experimental 2:
+Apply remembers what still needs a restart, also after Settings was closed. Before, it said Nothing to apply.
+Apply has a card of its own, and does not look like a part of the group above it any more.
+
+For testers, new since Beta 1:
+Afterlife is new, and Knox Guard is out.

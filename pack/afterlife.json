@@ -1,12 +1,12 @@
 {
-  "name": "DeathUI 9: Revived - Experimental 2",
-  "file": "DeathUI-9-Revived-Experimental-2.zip",
-  "date": "2026-12-23",
-  "folder": "DeathUI 9 Revived [Experimental 2]",
-  "texts": "texts/experimental",
+  "name": "DeathUI 9: Revived",
+  "file": "DeathUI-9-Revived.zip",
+  "date": "2026-12-24",
+  "folder": "DeathUI 9 Revived",
+  "texts": "texts/afterlife",
   "root": {
     "Flash this whole zip in the recovery.txt": "This zip is the installer. Flash it in the recovery as you downloaded it, without extracting it.",
-    "This is the Experimental channel.txt": "This is Beta 1 plus Afterlife, a page in Settings with switches that are all off at first, and without Knox Guard. Nothing of it has been tried on a phone yet, so flash it only if you can go back to Beta 1 on your own. If the phone has Beta 1 or Experimental 1 now, do not format data. To go back, turn everything off in Afterlife and flash the Beta 1 zip the same way, without formatting data. That has not been tried on a phone either. The ReadME says what to save before you go back."
+    "Thank you for using DeathUI.txt": ""
   },
   "base_system": {
     "bytes": 6429159424,
@@ -14,10 +14,10 @@
   },
   "corrected_system": {
     "bytes": 6429159424,
-    "sha256": "af94077a550500c963cabbf98a8d6595b60b4067f4d9feaa1b6608c1c2852938"
+    "sha256": "4b72cb7aa6eb330c929418745fe1fcf796ca3650dbc8709ceba4f1f05ea7e938"
   },
   "images": {
-    "system": "Fastboot Flashable Files/DeathUI 9 Revived Experimental.img",
+    "system": "Fastboot Flashable Files/DeathUI 9 Revived.img",
     "vendor": {
       "SM-A556B": "Fastboot Flashable Files/Vendor for B Variant/DeathUI 9 Vendor [A556B BYI1].img",
       "SM-A556E": "Fastboot Flashable Files/Vendor for E Variant/DeathUI 9 Vendor [A556E BYI4].img"
@@ -48,7 +48,7 @@
   "notes": {
     "Fastboot Flashable Files/System is for both models.txt": "System is for both models. The vendor is not: use the one of your variant.",
     "Odin Flashable Files/Recovery is for both models.txt": "Recovery is for both models. Flash one of the two in the AP slot.",
-    "Useful Modules/0 These modules need the KSU Next kernel and are not tested on DeathUI 9 yet.txt": "These modules need the KSU Next kernel. Nobody has tested them on DeathUI 9 yet."
+    "Useful Modules/0 These modules need the KSU Next kernel and are not tested on DeathUI 9 yet.txt": "These modules need the KSU Next kernel. Nobody has tested them on DeathUI 9 yet.\n\nLSPosed itself is developed again. Its version 2.2.3 of 18 December 2026 is newer than the Vector in this folder, and it corrects a crash of its manager on One UI. It is closed source, and its makers offer it for personal use, so it is not in this pack. Get it on their page: https://github.com/LSPosed/LSPosed\nInstall only one of the two. When you install LSPosed, it sends its makers one report with the Android version and the type of processor. The same page says how to turn that off."
   },
   "downloads": [
     "https://mirrorbits.lineageos.org/tools/copy-partitions-20261011-signed.zip",

@@ -1,4 +1,4 @@
-"""Offline tests of the workflow that makes the Experimental pack, .github/workflows/deathui9-afterlife.yml.
+"""Offline tests of the workflow that makes the pack with Afterlife, .github/workflows/deathui9-afterlife.yml.
 
 Its long jobs run only after an approval, so a mistake in them would show late. The tests read the workflow as text and
 need nothing but the standard library. The step that compares the image with its pin runs here for real.
@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / '.github/workflows'
-LOCK = "github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[experimental]')"
+LOCK = "github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[afterlife]')"
 
 
 def read(name):
@@ -105,7 +105,7 @@ class ReaderTests(unittest.TestCase):
 
 class StartTests(unittest.TestCase):
     def test_a_push_to_the_branch_or_a_manual_run_starts_it(self):
-        paths = ['.github/workflows/deathui9-afterlife.yml', 'afterlife/**', 'tests/test_afterlife_*.py', 'pack/experimental.json']
+        paths = ['.github/workflows/deathui9-afterlife.yml', 'afterlife/**', 'tests/test_afterlife_*.py', 'pack/afterlife.json']
         self.assertEqual(AFTERLIFE['on'], {'push': {'branches': ['recovery/a55x-test'], 'paths': paths}, 'workflow_dispatch': ''})
 
     def test_such_a_push_does_not_start_the_recovery_build(self):
@@ -138,7 +138,7 @@ class PackTests(unittest.TestCase):
         # build.py builds nothing with --assemble alone. check_art.py makes two files that graft.py needs, and it needs
         # the image as it was before.
         order = ['fetch.sh inputs', 'extract.py', '--hooks --page --assemble asm', 'check_art.py', 'graft.py',
-                 '.corrected_system.sha256', 'build_pack.py --pack pack/experimental.json']
+                 '.corrected_system.sha256', 'build_pack.py --pack pack/afterlife.json']
         self.assertEqual(re.findall('|'.join(map(re.escape, order)), commands('pack')), order)
         self.assertEqual(JOBS['pack']['steps'][-1]['id'], 'upload')
 
@@ -159,11 +159,11 @@ class PackTests(unittest.TestCase):
                     self.assertNotRegex(run[found.end():], r'python3 |pack/|afterlife/', f'{job} deletes {ours}')
 
     def test_the_inputs_of_beta_1_are_enough(self):
-        """fetch.sh reads only pack.json, so the Experimental pack cannot have another file."""
-        beta, experimental = (json.loads((ROOT / 'pack' / name).read_text()) for name in ('pack.json', 'experimental.json'))
-        self.assertEqual(experimental['base_system'], beta['corrected_system'])
+        """fetch.sh reads only pack.json, so the pack with Afterlife cannot have another file."""
+        beta, afterlife = (json.loads((ROOT / 'pack' / name).read_text()) for name in ('pack.json', 'afterlife.json'))
+        self.assertEqual(afterlife['base_system'], beta['corrected_system'])
         for part in ('odin', 'files', 'downloads', 'recoveries'):
-            self.assertEqual(experimental[part], beta[part], part)
+            self.assertEqual(afterlife[part], beta[part], part)
 
     def test_only_the_zip_leaves_a_run(self):
         """The repository is public, and so are its artifacts."""
@@ -208,7 +208,7 @@ class PinTests(unittest.TestCase):
 
     def compare(self, pinned):
         (self.folder / 'pack').mkdir()
-        (self.folder / 'pack/experimental.json').write_text(json.dumps(pinned))
+        (self.folder / 'pack/afterlife.json').write_text(json.dumps(pinned))
         step, = (step for _, step in steps() if '.corrected_system.sha256' in step.get('run', ''))
         # The shell that GitHub takes when a step names none.
         return subprocess.run(['bash', '-e', '-c', step['run']], cwd=self.folder, capture_output=True, text=True)

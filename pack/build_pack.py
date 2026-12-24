@@ -6,7 +6,7 @@ pack.json names the files and pins their contents. The vendor images and the sto
 frozen lock, references/eb-beta1.json. The system image is the frozen one after patch_system.py, so pack.json pins it.
 Every input is a file named after its own SHA-256.
 
-experimental.json is another edition, with its own system image. Its key "texts" names the folder with its ReadME,
+afterlife.json is another edition, with its own system image. Its key "texts" names the folder with its ReadME,
 changelog and credits. Without that key the folder is texts, and the flash scripts always come from there.
 """
 import argparse
@@ -159,7 +159,7 @@ def main():
     parser.add_argument('--installer', type=Path, required=True, help='the compiled pack/installer')
     parser.add_argument('--output', type=Path, required=True, help='directory for the pack')
     parser.add_argument('--pack', type=Path, default=HERE / 'pack.json',
-                        help='the edition manifest: pack.json (default) or experimental.json')
+                        help='the edition manifest: pack.json (default) or afterlife.json')
     args = parser.parse_args()
     pack = json.loads(args.pack.read_text())
     build(pack, eb_release.load(), args.inputs, args.installer, args.output / pack['file'])
