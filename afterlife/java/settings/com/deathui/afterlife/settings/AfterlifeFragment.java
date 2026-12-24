@@ -8,6 +8,7 @@ import android.os.Bundle;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceScreen;
 import com.android.settings.SettingsPreferenceFragment;
+import com.samsung.android.settings.widget.SecInsetCategoryPreference;
 
 /**
  * The Afterlife home screen: the banner, the category rows, "Turn everything off", the Apply row and a
@@ -37,6 +38,7 @@ public class AfterlifeFragment extends SettingsPreferenceFragment {
         header.setSummary(Build.MODEL + "\n" + Build.DISPLAY);
         screen.addPreference(header);
 
+        screen.addPreference(new SecInsetCategoryPreference(ctx));  // what follows is a card of its own
         for (String id : CATS) {
             Preference row = new Preference(ctx);
             row.setTitle(Strings.cat(ctx, id));
@@ -45,6 +47,7 @@ public class AfterlifeFragment extends SettingsPreferenceFragment {
             screen.addPreference(row);
         }
 
+        screen.addPreference(new SecInsetCategoryPreference(ctx));
         Preference offAll = new Preference(ctx);
         offAll.setTitle(Strings.str(ctx, "afterlife_off_all", "Turn everything off"));
         offAll.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {

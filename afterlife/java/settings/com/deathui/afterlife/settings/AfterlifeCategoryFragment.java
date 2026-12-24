@@ -7,6 +7,7 @@ import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceScreen;
 import androidx.preference.SwitchPreferenceCompat;
 import com.android.settings.SettingsPreferenceFragment;
+import com.samsung.android.settings.widget.SecInsetCategoryPreference;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -60,6 +61,7 @@ public class AfterlifeCategoryFragment extends SettingsPreferenceFragment {
             group.addPreference(sw);
             switches.put(t, sw);
         }
+        screen.addPreference(new SecInsetCategoryPreference(ctx));  // Apply belongs to no card above it
         apply = new ApplyRow(ctx, screen);
     }
 

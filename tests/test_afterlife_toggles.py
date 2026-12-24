@@ -375,6 +375,13 @@ class ManifestVsJavaTests(unittest.TestCase):
                 for app in closes:
                     self.assertRegex(app, r"^[a-z0-9]+(\.[a-z0-9]+)+$")
 
+    def test_03g_what_waits_fits_into_its_property(self):
+        """Pending.java keeps the keys that wait for Apply in one property. Android refuses a value of more
+        than 91 bytes, and the page would forget them when Settings closes."""
+        waits = [k for k, j in JAVA.items() if j["restart_const"] != "R_NONE" and "missing" not in j["extras"]]
+        self.assertTrue(waits)
+        self.assertLessEqual(len(",".join(waits)), 91)
+
     def test_04_category_card_restart_agree(self):
         shared = sorted(set(JAVA) & set(BY_KEY))
         self.assertTrue(shared, "no shared keys to compare -- parsing broke")
