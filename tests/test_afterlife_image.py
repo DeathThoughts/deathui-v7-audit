@@ -114,10 +114,10 @@ ro.system_ext.build.version.incremental=S741BXXS3AZK1
             for before, after in zip(text.splitlines(), new, strict=True):
                 name = before.split('=')[0]
                 if name in graft.VERSION_LINES[path]:
-                    self.assertEqual(after, before.replace('S741BXXS3AZK1', 'S741BXXS3AZK1.rev2'))
+                    self.assertEqual(after, before.replace('S741BXXS3AZK1', 'S741BXXS3AZK1.rev3'))
                     self.assertLess(len(after.split('=')[1]), 92)  # a longer value of a property is lost
                 elif name == 'ro.build.display.id':
-                    self.assertEqual(after, 'ro.build.display.id=DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [EXPERIMENTAL - BUILD 2]')
+                    self.assertEqual(after, 'ro.build.display.id=DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 1]')
                 else:
                     self.assertEqual(after, before)
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble the Experimental system image from the frozen Beta 1 image and the patched artifacts.
+"""Assemble the system image with Afterlife from the frozen Beta 1 image and the patched artifacts.
 
 Everything in the image stays byte-for-byte the same except:
   * framework.jar, services.jar, knoxsdk.jar, SecSettings.apk and MultiSoundSetting.apk, replaced
@@ -7,7 +7,7 @@ Everything in the image stays byte-for-byte the same except:
     APK signing block kept);
   * the two compile profiles that name methods of those jars by number, replaced by the ones that
     check_art.py made again. With the old ones the phone would compile other methods than it should;
-  * the two build.props, whose build number becomes the Experimental one and whose version is
+  * the two build.props, whose build number becomes the one below and whose version is
     bumped, so that Android treats the swap as an update without a wipe (see VERSION_LINES);
   * the pre-compiled code of the framework and of the two apps (oat/arm64/vdex), removed so the
     phone recompiles the changed code from its new dexes on first boot. The freed blocks take the
@@ -42,9 +42,9 @@ REMOVE_DIRS = [SYS + "/framework/arm64", SYS + "/framework/oat", SYS + "/priv-ap
                SYS + "/priv-app/MultiSoundSetting/oat"]
 REMOVE_APPS = [SYS + "/priv-app/KnoxGuard", SYS + "/priv-app/SIAAgent"]
 
-DISPLAY_ID = "DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [EXPERIMENTAL - BUILD 2]"
+DISPLAY_ID = "DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 1]"
 DONOR = "S741BXXS3AZK1"
-REVIVED = DONOR + ".rev2"  # goes up with every build, or a phone with the build before keeps what it read from that one
+REVIVED = DONOR + ".rev3"  # goes up with every build, or a phone with the build before keeps what it read from that one
 # The lines that make it an update. The package manager compares the fingerprints and reads the apps again, and the search
 # of Settings compares the incremental and indexes the new page. init makes ro.build.fingerprint out of the incremental.
 # ro.build.PDA has the same text and stays: Knox, DualDAR and the themes take that one apart like a Samsung version.
@@ -55,7 +55,7 @@ VERSION_LINES = {
 
 
 def new_props(path, text):
-    """A build.prop with the bumped version, and with the Experimental build number if it has one."""
+    """A build.prop with the bumped version, and with the new build number if it has one."""
     def change(name, new):
         nonlocal text
         text, hits = re.subn(rf"(?m)^{re.escape(name)}=(.*)$", lambda line: f"{name}={new(line[1])}", text)
