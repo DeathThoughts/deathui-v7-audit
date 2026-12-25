@@ -216,6 +216,12 @@ again from the link above yet, because nightly.link did not answer that evening.
 
 Whoever is signed in to GitHub also finds the zip on the page of the run, under *Artifacts*.
 
+The workflow *DeathUI 9 to SourceForge* sends this zip straight to a SourceForge project, with a README that has the hash and
+the guide of the pack. It runs by hand only, and needs the SourceForge user name, the project's name and the secret
+`SOURCEFORGE_KEY`: the private half of an SSH key made for this, without a passphrase, whose public half is in the SourceForge
+account. By SourceForge's terms (read on 25 December 2026) a project has to be open source, and whoever uploads declares to
+have the rights to everything in it.
+
 GitHub deletes the inputs of a build too: the recoveries on 21 January 2027 and the frozen package on 15 March 2027. After that
 nobody can build this pack in Actions again.
 
