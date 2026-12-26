@@ -165,11 +165,11 @@ jobs:
           mkdir -p mounted/{ours,system,product,vendor,odm} report
           sudo mount -o loop,ro,nodev,nosuid,noexec ours.img mounted/ours
           for i in system product vendor odm; do sudo mount -o loop,ro,nodev,nosuid,noexec "work/images/$i.img" "mounted/$i"; done
-          grep -hE '^ro\.(build\.version\.(incremental|sdk|oneui)|vendor\.build\.version\.incremental)=' mounted/system/system/build.prop mounted/vendor/build.prop
+          sudo grep -hE '^ro\.(build\.version\.(incremental|sdk|oneui)|vendor\.build\.version\.incremental)=' mounted/system/system/build.prop mounted/vendor/build.prop
           for apk in $(sudo find mounted/{product,vendor,odm}/overlay -name '*.apk'); do
             echo "== ${apk#mounted}" && sudo ./aapt2 dump resources "$apk"
           done | xz > report/overlays-e-ezj1.txt.xz
-          sudo python3 tools/build_differences.py "$PWD/report/differences-e-ezj1.txt.xz" "$PWD/mounted/ours" "$PWD/mounted/system"
+          sudo AAPT2="$PWD/aapt2" python3 tools/build_differences.py "$PWD/report/differences-e-ezj1.txt.xz" "$PWD/mounted/ours" "$PWD/mounted/system"
           sudo python3 -I tools/hardware_names.py "$PWD/report/stock-e-ezj1.json.xz" "=$PWD/mounted/system" "/product=$PWD/mounted/product" "/vendor=$PWD/mounted/vendor" "/odm=$PWD/mounted/odm"
           ls -l report
       - uses: actions/upload-artifact@v4

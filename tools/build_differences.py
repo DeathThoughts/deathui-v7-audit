@@ -10,6 +10,7 @@ both systems, with the donor's value in ours and the A55's in the other. This co
     V  a constant field that has another value
     C  a method that is the same, except for its numbers and texts
     D  a class whose methods differ in more than that (another date of the build, or a function that one phone does not have)
+    R  a resource that has another value: a number, a switch or a setting (needs aapt2, whose path goes into $AAPT2)
 
 as "ours > reference". Registers, offsets, the width of an instruction and the numbers of resources are left out, because
 they change with every build. Nothing else of the code is written down.
@@ -20,6 +21,7 @@ import multiprocessing
 import os
 import re
 import struct
+import subprocess
 import sys
 import zipfile
 
@@ -197,6 +199,25 @@ def load(path):
     return methods, fields
 
 
+def resources(path):
+    """Name -> value without a qualifier, for the kinds of resources that can hold a setting."""
+    out, name = {}, None
+    text = subprocess.run([os.environ['AAPT2'], 'dump', 'resources', path], capture_output=True, text=True, errors='replace').stdout
+    for line in text.splitlines():
+        if line.startswith('    resource '):
+            name = line.split()[2]
+            if name.split('/')[0] not in ('bool', 'integer', 'dimen', 'fraction', 'array', 'string') or 'obfuscated' in name:
+                name = None
+        elif name and line.startswith('      ('):
+            plain = line.startswith('      () ')
+            if plain:
+                out[name] = line[9:].strip()
+        elif name and plain and name in out:
+            out[name] += ' ' + line.strip()
+    # A text with spaces is shown to people, and a number of another resource changes with every build.
+    return {k: v for k, v in out.items() if '@' not in v and (k[0] != 's' or ' ' not in v)}
+
+
 def show(value):
     text = repr(value) if isinstance(value, str) else str(value)
     return text if len(text) <= 90 else text[:87] + '...'
@@ -219,9 +240,12 @@ def compare(job):
         (m1, f1), (m2, f2) = load(ours), load(reference)
     except Exception as e:
         return name, [f'# not compared: {e!r}'[:200]]
-    if not m1 and not m2:
-        return name, []
     lines, other = [], {}
+    if 'AAPT2' in os.environ and name.endswith('.apk'):
+        r1, r2 = resources(ours), resources(reference)
+        lines += [f'R {k}: {r1.get(k, "-")[:400]} > {r2.get(k, "-")[:400]}' for k in sorted(r1.keys() | r2.keys()) if r1.get(k) != r2.get(k)]
+    if not m1 and not m2:
+        return name, lines
     for k in sorted(f1.keys() & f2.keys()):
         if f1[k] != f2[k]:
             lines.append(f'V {k}: {show(f1[k])} > {show(f2[k])}')
@@ -274,7 +298,7 @@ def main(target, ours, reference):
                     there = near[0]
                 jobs.append((name, path, there))
     jobs.sort(key=lambda j: -os.path.getsize(j[1]))
-    count = {'V': 0, 'C': 0, 'D': 0}
+    count = dict.fromkeys('VCDR', 0)
     with multiprocessing.Pool() as pool, lzma.open(target, 'wt') as out:
         for name, lines in pool.imap_unordered(compare, jobs, 1):
             for line in lines:
@@ -282,7 +306,7 @@ def main(target, ours, reference):
             if lines:
                 print(f'== {name}', *lines, sep='\n', file=out)
     print(f'{len(jobs)} files compared: {count["V"]} constant fields and {count["C"]} methods with other values, '
-          f'{count["D"]} classes with other code')
+          f'{count["D"]} classes with other code, {count["R"]} resources with other values')
 
 
 if __name__ == '__main__':
