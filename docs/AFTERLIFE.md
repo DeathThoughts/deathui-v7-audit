@@ -214,8 +214,9 @@ copy was not compared with the one above yet.
 [Run 51668930626](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/51668930626) on 24 December
 2026, commit 3bd4784, made it. The image came out with the pinned hash. The real zip was then installed over the stock
 partitions of the SM-A556B in chroots of both recoveries, in 146 seconds with OrangeFox and 137 with TWRP, and `system`
-and `vendor` read back right. The zip that this job downloaded has the hash of the one that the build made. It was not read
-again from the link above yet, because nightly.link did not answer that evening. None of these checks was on a phone.
+and `vendor` read back right. The zip that this job downloaded has the hash of the one that the build made. On 26 December it was
+read to the end from the link above too: the same hash, and all files match its `SHA256SUMS.txt`. nightly.link had not answered
+for hours on 24 and 25 December. None of these checks was on a phone.
 
 Whoever is signed in to GitHub also finds the zip on the page of the run, under *Artifacts*.
 
