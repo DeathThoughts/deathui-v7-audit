@@ -175,10 +175,10 @@ def recovery(root, partitions, pack, properties):
             subprocess.run(['umount', target], check=False)
 
 
-def install(root):
+def install(root, file='pack.zip'):
     """Unzip the installer with the recovery's own unzip and start it as the recovery does."""
     chroot = ('chroot', root)
-    unzip = subprocess.run([*chroot, '/system/bin/sh', '-c', 'cd /tmp && /system/bin/unzip -o pack.zip META-INF/com/google/android/update-binary'],
+    unzip = subprocess.run([*chroot, '/system/bin/sh', '-c', f'cd /tmp && /system/bin/unzip -o {file} META-INF/com/google/android/update-binary'],
                            stdin=subprocess.DEVNULL, capture_output=True, text=True)
     installer = root / 'tmp/META-INF/com/google/android/update-binary'
     if unzip.returncode or not installer.is_file():
@@ -186,7 +186,7 @@ def install(root):
     installer.chmod(0o755)
     read, write = os.pipe()
     started = time.monotonic()
-    with subprocess.Popen([*chroot, '/tmp/META-INF/com/google/android/update-binary', '3', str(write), '/tmp/pack.zip'],
+    with subprocess.Popen([*chroot, '/tmp/META-INF/com/google/android/update-binary', '3', str(write), f'/tmp/{file}'],
                           pass_fds=[write], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as process:
         os.close(write)
         with os.fdopen(read) as pipe:
@@ -269,15 +269,15 @@ class Trial:
         with (self.case(title, recovery_name, model, f'slot {slot}'),
               self.phone(recovery_name, model, slot) as (partitions, mount, other)):
             before = sha256(f'/dev/mapper/system{slot}')
-            mount(root / 'tmp/pack.zip', '--bind', self.args.update)
-            code, text = install(root)
+            # Next to the pack and not over it: where mounts are shared, the pack's own file would become the update too.
+            (root / 'tmp/update.zip').touch()
+            mount(root / 'tmp/update.zip', '--bind', self.args.update)
+            code, text = install(root, 'update.zip')
             assert code == 1 and 'this phone does not have' in text and 'Nothing on the phone was changed.' in text, 'wrong answer'
             assert sha256(f'/dev/mapper/system{slot}') == before, 'the old system changed'
-            mount(root / 'tmp/pack.zip', '--bind', self.args.pack)
             code, text = install(root)
             assert code == 0 and 'DeathUI is installed.' in text, 'the install failed'
-            mount(root / 'tmp/pack.zip', '--bind', self.args.update)
-            code, text = install(root)
+            code, text = install(root, 'update.zip')
             assert code == 0 and 'DeathUI is updated.' in text, 'the update failed'
             os.sync()
             Path('/proc/sys/vm/drop_caches').write_text('3')
