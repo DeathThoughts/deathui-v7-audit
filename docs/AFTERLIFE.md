@@ -7,9 +7,10 @@ the box**, and as long as all are off the system answers like Beta 1, but
 [without Knox Guard](#no-knox-guard). Only the phone's owner sees the page, because a switch counts
 for the whole phone and not for one user.
 
-The public release runs on [both models](#on-a-phone), as the maintainer reported on 26 December 2026. Its
-BUILD 2 adds one line [for Bluetooth headphones](#bluetooth-without-the-audio-chip), and no phone has shown
-that one yet. Of the switches only *Network speed* has been seen working: the rest of
+The public release runs on [both models](#on-a-phone), as the maintainer reported on 26 December 2026. That is
+BUILD 1. **BUILD 2 has not been built as a pack yet**, because the maintainer waits for more reports first. So far
+it repairs [Bluetooth headphones](#bluetooth-headphones) and [USB devices](#usb-devices-otg), and no phone has
+shown either of them. Of the switches only *Network speed* has been seen working: the rest of
 this file was read from the image or built and checked on a computer. Until a tester reports what a
 switch did, treat it as *compiled and checked offline, not tested on a phone*.
 
@@ -19,8 +20,9 @@ switch did, treat it as *compiled and checked offline, not tested on a phone*.
 |---|---|---|---|
 | 24 December 2026 | SM-A556E, as the maintainer confirmed | Experimental 2: `service check knoxguard_service` says *not found*, and Beta 1 still has that service | Android starts. `odsign.verification.success` is `1`, so it accepted what it had compiled by itself. The tester adds: "so far everything is working". |
 | 24 December 2026 | Not named. The SM-A556E above is the only phone known to run this version. | Experimental 2: the page shows `[EXPERIMENTAL - BUILD 2]` | A screen recording of 25 seconds. The row in Settings, the banner and five of the six categories open without an error (*Display & look* is not in it). Seven switches are on: Screenshot protected windows, Silent screenshots, Boot sound, High FPS in games, Battery health, Network speed and Knox pass. **Network speed works:** the status bar shows a speed, and it changes. What the other six do cannot be seen. |
-
-| 26 December 2026 | SM-A556E and SM-A556B | The public release, BUILD 1 | The maintainer: everything works on both, except that Bluetooth headphones need *Disable Bluetooth A2DP hardware offload* in Developer options. |
+| 26 December 2026 | SM-A556E and SM-A556B | The public release, BUILD 1 | The maintainer: everything works on both, except that Bluetooth headphones need *Disable Bluetooth A2DP hardware offload* in Developer options. [Why](#bluetooth-headphones) |
+| 26 December 2026 | Not named | Not named | Two logs: the kernel blocks a USB device that is plugged in, and Android notes `USB HOST is BLOCKED by UNKNOWN`. [Why](#usb-devices-otg) |
+| 26 December 2026 | Not named | Not named | A tester's screenshot: the ring in which One UI shows the face stays black while a face is registered, at 0%. The cause is [not known](RUNTIME-TEST-MATRIX.md#registering-a-face-stays-black) |
 
 Not reported in any of them: what the other switches do, how long a start takes, how the pack was installed, and the
 recovery and kernel in use.
@@ -96,30 +98,66 @@ switch for it. The maintainer asked for this on 23 December 2026.
 - **The risk.** Something could turn out to need that time. [Both models](#on-a-phone) run without the pause, and nothing
   broken has been reported. If a phone starts with Experimental 1 and not with a later build, this is why.
 
-## Bluetooth without the audio chip
+## Bluetooth headphones
 
-BUILD 2 differs from BUILD 1 in the system's `build.prop` and nowhere else: the build number, and a new last line,
-`persist.bluetooth.a2dp_offload.disabled=true`. The maintainer asked for it on 26 December 2026.
+They stay silent on both models when the phone's audio chip encodes the sound for them, as it does for SBC, aptX and SSC.
+With *Disable Bluetooth A2DP hardware offload* in Developer options the processor encodes, and the sound is there. The
+[measurements](RUNTIME-TEST-MATRIX.md#ssc-over-the-audio-chip-is-silent) are from an SM-A556B, and the maintainer reports the
+same for the SM-A556E.
 
-- **Why.** Bluetooth headphones stay silent when the phone's audio chip encodes the sound for them. The [measurements](RUNTIME-TEST-MATRIX.md#ssc-over-the-audio-chip-is-silent)
-  are from an SM-A556B, and by the maintainer's report the SM-A556E has the same fault. On both the sound comes back with
-  *Disable Bluetooth A2DP hardware offload* in Developer options. That switch writes this property.
-- **Who reads it.** Three programs in the image, and none in the two vendor images: the Bluetooth app at every connection and
+**Why.** When headphones connect, Android's audio policy library, which belongs to the system, tells the audio driver of the
+vendor the type of the device and the format that the chip has to encode. One UI for the A55 writes
+`connect=128;format=2097152`. The donor's library sends the same two numbers as `l_device_connect` and `l_a2dp_format`. The
+driver of the A55 looks for its own names, finds neither, and never opens the path from the chip to the headphones. It is the
+same file in the vendors of both models.
+
+BUILD 2 has two answers:
+
+1. **The chip's path, as on the stock system** (`afterlife/bt_audio.py`). 52 bytes of `libaudiopolicymanagerdefault.so` change. When
+   headphones connect, the format goes out under the name `l_deathui=1;connect=128;format`. The library does not look into a name,
+   so the driver finds both of its own next to the new ones. Every other message is the same as before.
+2. **Encoding by the processor, as the default** until a phone has shown that the first answer works. It is a new last line in the
+   system's `build.prop`, `persist.bluetooth.a2dp_offload.disabled=true`, which does the same as the switch in Developer options.
+
+The maintainer would rather have the chip do it, as on the stock system. If testers hear music over it on both models, the
+default goes out again before the pack is built.
+
+- **Tried on a computer, not on a phone.** The functions of the library and of the A55's driver ran in an emulator. The old message
+  never opens the path. The new one opens it when headphones connect. It closes when they leave and opens again after a change of
+  the codec. While the processor encodes, it stays closed.
+- **What it does not cover.** Two pairs of headphones at the same time: when one leaves, the driver closes the path, and the other
+  one could stay silent until it connects again.
+- **Who reads the property.** Three programs in the image, and none in the two vendor images: the Bluetooth app at every connection and
   codec change, its native library when Bluetooth starts, and Settings. With `true` the first two encode every codec
   themselves. The app only ever gave SBC, aptX and SSC to the chip. AAC and LDAC never went there, and calls do not use this path.
 - **It is a default.** The phone keeps a value that was chosen before, and that one wins. For whoever has the switch on nothing changes.
-  Whoever turned it on and off again has to turn it on once more.
-- **No patched Bluetooth module.** `com.android.bt.apex` stays as Samsung signed it, because both of its parts obey the property. UN1CA
-  does rebuild that module, but for other things: feature flags of its phones and VaultKeeper. Its fork for the Galaxy S20+ had the same
-  silence, also with an old vendor under the new module, and used this property against it.
-- **The price.** The processor has a little more to do while music plays. And while the switch is on, Android restarts the phone when
-  someone turns Developer options off. It asks first, and the switch stays on.
-- **Not known.** Why the chip's path never opens the stream. The stock `product` of the SM-A556E was not read for this either. It is
-  loaded after the system and could have the property too. The one of the SM-A556B does not have it.
+  Whoever turned it on and off again has the chip.
+- **No patched Bluetooth module.** `com.android.bt.apex` stays as Samsung signed it, because the message is not made there. UN1CA does
+  rebuild that module, but for other things: feature flags of its phones and VaultKeeper. For the Galaxy A53 it takes the whole audio
+  service, with this library, from the phone's own firmware. Its fork for the Galaxy S20+ had the same silence and used the property.
+- **The price of the default.** The processor has a little more to do while music plays. And while the switch is on, Android restarts
+  the phone when someone turns Developer options off. It asks first, and the switch stays on.
 
-**To see it on a phone** that has used the switch, the stored value has to go first. With root:
+**To see the default on a phone** that has used the switch, the stored value has to go first. With root:
 `adb shell su -c "resetprop -p -d persist.bluetooth.a2dp_offload.disabled"`, then restart. After that
 `adb shell getprop persist.bluetooth.a2dp_offload.disabled` prints `true` on BUILD 2 and nothing on BUILD 1.
+
+## USB devices (OTG)
+
+Sticks, mice and keyboards get power and nothing else, in every build from Beta 1 to BUILD 1.
+
+- **Why.** One UI refuses new USB devices while the phone is locked. For that the system writes the state of the lock to
+  `/sys/class/usb_notify/usb_control/usb_sl`. The USB driver of the A55 reads a number there. The donor's system writes a word,
+  `SUNNY_WORK_MODE` for unlocked and `RAINY_RESTRICT_MODE` for locked. The driver refuses both (`write failed: ENOMEM`), so it stays in
+  the state that it starts with, and there it blocks every device. The bug report of an SM-A556B from 23 December has it like
+  this for 22 hours. Thanatos uses the same driver module, so another kernel does not help.
+- **The repair** has no switch (`UsbHook`). One method of `services.jar` writes that file. It still writes the word first. If the kernel
+  refuses it, it writes the number that a newer version of the same driver has for the word: 0, 1 or 2.
+- **What comes back with it** is Samsung's protection. After a start, USB carries no data until the phone was unlocked once, not even
+  for `adb`. Later, a device that is plugged in while the screen is locked stays blocked. A phone without a screen lock has none of this.
+- **Checked on a computer:** the hook ran in the image's own runtime, on a kernel file that refuses words like this driver does
+  (`oom_score_adj`), and each state arrived as its number. The rules for the numbers come from the code of both driver modules, the one of
+  the vendor and the one of the recovery. No phone has run it yet.
 
 ## Restarts
 
@@ -157,28 +195,27 @@ screen, phone, Recovery, Download and Fastboot.
 3. `afterlife/check_art.py` compiles both with the image's own tools, compares them, and makes the two
    compile profiles again.
 4. `afterlife/graft.py` puts everything into the image and takes the two apps of Knox Guard out →
-   **`b354a1e3…`** (`corrected_system`, what the pack ships). The images before it were `4b72cb7a…` (BUILD 1),
+   **`078d9561…`** (`corrected_system`, what the pack ships). The images before it were `4b72cb7a…` (BUILD 1),
    `af94077a…` (Experimental 2) and `09220064…` (Experimental 1).
 
-Nine files change: `framework.jar`, `services.jar`, `knoxsdk.jar`, `SecSettings.apk`,
-`MultiSoundSetting.apk`, the profiles `boot-image.prof` and `services.jar.prof`, and the two
-`build.prop`. The compiled code that belonged to the old files is taken out (552 files), and so are
+Ten files change: `framework.jar`, `services.jar`, `knoxsdk.jar`, `SecSettings.apk`,
+`MultiSoundSetting.apk`, the profiles `boot-image.prof` and `services.jar.prof`, the audio policy library
+([Bluetooth](#bluetooth-headphones)), and the two `build.prop`. The compiled code that belonged to the old files is taken out (552 files), and so are
 the [two apps of Knox Guard](#no-knox-guard) (6 files). Every other file stays the same, and so does
 the size, **6,429,159,424 bytes**, so it still flashes for anyone who wrote Beta 1 from a PC.
 
 Build number: `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 2]`. The fingerprints and
-the *incremental* get a `.rev3` as well. That is what makes the phone treat the image as an update:
+the *incremental* get a `.rev4` as well (`.rev3` in BUILD 1). That is what makes the phone treat the image as an update:
 Android reads the apps again, and the search of Settings finds the new page, without a wipe. So this
-number has to go up with every build that changes an app or the framework. BUILD 2 changes neither and keeps
-the one of BUILD 1. `ro.build.PDA` keeps the firmware's own text, because Knox and the themes take it apart.
+number has to go up with every build that changes an app or the framework. `ro.build.PDA` keeps the firmware's own text, because Knox and the themes take it apart.
 
 ### Checks that ran (computer only)
 
 - The image's **own `dex2oat64`** verified every changed file, class by class: framework
-  43506→43512 (6 new), services 18924→18936 (12 new), knoxsdk 1043 (0 new), SecSettings 36336→36360
+  43506→43512 (6 new), services 18924→18937 (13 new), knoxsdk 1043 (0 new), SecSettings 36336→36360
   (24 new), MultiSoundSetting 7491→7492 (1 new). **No class got worse, and all of ours are fully
   verified.**
-- The image's **own runtime** loaded our 18 classes in the three jars, each from the right
+- The image's **own runtime** loaded our 19 classes in the three jars, each from the right
   place, and ran the guard: it counts, turns the switches off on the third start, and cannot take
   Android down with it. 2,843 answers of the changed classes in `framework.jar` were compared with
   Beta 1: never touched and turned off give the same answers, and turned on changes only what the
@@ -192,7 +229,7 @@ the one of BUILD 1. `ro.build.PDA` keeps the firmware's own text, because Knox a
 - `fsck.erofs` is clean. The kernel mounts the image, and a comparison of every file with the Beta 1
   image shows only the changes above.
 - Made twice from empty folders, the image is the same byte for byte.
-- The whole test suite passes (313 tests on 24 December 2026).
+- The whole test suite passes (335 tests on 26 December 2026).
 
 ### The first start is slower, once
 
@@ -238,6 +275,12 @@ The public release:
 
 The maintainer has published it on Telegram, with the zip on Google Drive (reported on 26 December 2026). The hash of that
 copy was not compared with the one above yet.
+
+That is BUILD 1. **BUILD 2 is ready in the source and not built as a pack.** The maintainer gives the word for the build after more
+reports. Its image was made and checked here. An update zip will come with it, so that nobody downloads 7 GB again: 2,092 of the 1.57 million blocks
+differ from BUILD 1, and the zip has about 8 MB. `pack/make_update.py` makes it on a computer that has both images. It was tried with
+the installer's own code over the real image of BUILD 1. One changed byte is refused, BUILD 1 becomes BUILD 2 with the pinned hash,
+and a second run is harmless. In Actions the installer also updates a small sample from both recoveries.
 
 [Run 51668930626](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/51668930626) on 24 December
 2026, commit 3bd4784, made it. The image came out with the pinned hash. The real zip was then installed over the stock
@@ -285,6 +328,24 @@ What this image compiled into `/data` is no trouble for Beta 1: its own `odrefre
 these files belong to another framework and deletes them at the first start (tried on a computer).
 
 ## For a tester (English)
+
+### The two repairs of BUILD 2, on BUILD 1
+
+[`try_repairs.sh`](../afterlife/try_repairs.sh) puts them into a running phone for a test. It needs root, writes to no partition, and a
+restart takes everything back. Copy it to the Download folder of the phone, then:
+
+```
+adb shell su -c 'sh /sdcard/Download/try_repairs.sh bluetooth'
+adb shell su -c 'sh /sdcard/Download/try_repairs.sh log'
+adb shell su -c 'sh /sdcard/Download/try_repairs.sh usb'
+```
+
+- `bluetooth`: connect the headphones, choose SBC, aptX or SSC in Developer options, and play music for a minute. AAC says nothing,
+  because the chip never encodes it. Is there sound? Then run `log` and send what it prints. It takes the Bluetooth addresses out.
+- `usb`: unlock the phone, run it, and plug in a stick or a mouse. Run it in a terminal app on the phone if the PC and the device need
+  the same port.
+
+### A new build
 
 0. **Only with root:** turn off SUSFS and all modules in the KernelSU Next app, and restart once. With SUSFS on, a phone
    [crashed at every restart to the recovery](A55X-RECOVERY-BUILDS.md#the-recovery-that-did-not-open).

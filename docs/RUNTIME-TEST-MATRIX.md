@@ -192,6 +192,8 @@ The checker row requires its own explicit result. Even if the inventory matches,
 
 **Both models, 26 December 2026.** The maintainer reported that everything works on both with the public release. Only Bluetooth headphones still need *Disable Bluetooth A2DP hardware offload* in the developer options. The report names no codec, headset or kernel. The release has [another system image](AFTERLIFE.md#how-the-image-is-made) than the frozen pair, so of the table below only the Bluetooth row changes, because that path is the same in both images.
 
+**Two more reports, 26 December 2026,** without a model, a build or a kernel. The logs of one show that USB devices are blocked, and the code [explains it](AFTERLIFE.md#usb-devices-otg) for both models. The other is a screenshot of a face registration that [stays black](#registering-a-face-stays-black).
+
 PASS or FAIL (reported) records a specific tester observation. NOT TESTED means a separate result for that row has not been documented. The general success report does not establish every individual check. The exact-pair hardware gate remains open for each model.
 
 In guided mode record each check separately as PASS, FAIL, WARNING or NOT TESTED. Indicate a regression only if there is a matched comparison. Each session records model, firmware, region, image hashes, UTC time, alias and phase. Retain mode, frame rate, failure stage and sanitized evidence references alongside each specific observation. Use a fresh session for a different image pair, frame rate or codec.
@@ -217,6 +219,8 @@ In guided mode record each check separately as PASS, FAIL, WARNING or NOT TESTED
 | Several apps open, background apps and keyboard stay alive ([known fault](GAME-DATA-AND-MEMORY.md)) | FAIL (reported, on another build with the same `lmkd`) | NOT TESTED |
 | Harmless NFC tag, outdoor GNSS fix, orientation, proximity and brightness | NOT TESTED | NOT TESTED |
 | Existing fingerprint, AOD, wake, lock and unlock cycles | NOT TESTED | NOT TESTED |
+| Registering a face | NOT TESTED | NOT TESTED |
+| USB stick, mouse or keyboard on the phone ([cause](AFTERLIFE.md#usb-devices-otg)) | NOT TESTED, the same code as on the A556B | FAIL (bug report of 23 December, second tester): the kernel refuses the state of the lock and blocks USB devices |
 | GPU rendering, app switching, thermal behavior, service and SystemUI stability | NOT TESTED | NOT TESTED |
 
 Use only features already supported and permitted locally. Skip anything unavailable. Use consenting contacts only. Never call emergency services for a test or attempt payments. Stop and escalate boot loops, data loss, unusable calling, abnormal heat or a security regression.
@@ -246,14 +250,36 @@ On 23 December 2026 the second tester sent a bug report of the SM-A556B and the 
 
 - **What it looks like.** The earbuds are connected and the app plays, but nothing is heard. In the longest stretch, 27 minutes, YouTube played into the chip's output for more than four minutes. The stream opened about one second after the change to AAC.
 - **Why it comes and goes.** The app chooses the path again at every connection and codec change. It takes software while 360 Audio is on and game mode is off, while Separate app sound is on, and with two headsets. Otherwise it takes the chip. A setting of the earbuds is therefore enough to bring the sound back or to lose it.
-- **What is not known.** Why the chip's path never opens the stream: no system log of those minutes is left. The vendor image does declare SSC for the chip. SBC and aptX use the same path and were not tried on this phone. An [older trace](../BYI4_FOLLOWUP.md#round-2-bluetooth-media-and-local-network-picker) of an SM-A556E shows this path with SBC, and the stream did not start there either. The fault may therefore cover both models and those codecs too. On 26 December 2026 the maintainer reported it for both models, without naming a codec.
+- **Why the stream never opens.** Found on 26 December 2026 in the code: the donor's audio policy library announces the headphones with new names, and the A55's audio driver looks for the old ones ([details](AFTERLIFE.md#bluetooth-headphones)). No system log of those minutes is left that would show it.
+- **What it covers.** SBC and aptX use the same path and were not tried on this phone. An [older trace](../BYI4_FOLLOWUP.md#round-2-bluetooth-media-and-local-network-picker) of an SM-A556E shows this path with SBC, and the stream did not start there either. By the code the fault covers both models and all three codecs. On 26 December 2026 the maintainer reported it for both models, without naming a codec.
 - **Another silence in the same report.** Once the earbuds had the stream open, in software, but the music app had paused its own track and opened no other for 33 seconds. The path did not cause that one.
 
 **Test, without root.** Use 360 Audio off, SSC, both earbuds in the ears and YouTube or Samsung Music. If it is silent, turn on Developer options → Bluetooth → *Disable Bluetooth A2DP hardware offload* while it plays. By its code the app applies the switch at once. Sound after that confirms the path as the cause. Then turn the switch off and try SBC, which stands for ordinary headphones.
 
 **Result.** The maintainer's report of 26 December 2026 is that this switch brings the sound back on both models. What SBC and aptX do over the chip was not reported by itself.
 
-**Fix.** The switch sets `persist.bluetooth.a2dp_offload.disabled` to `true`. [BUILD 2 of the public release](AFTERLIFE.md#bluetooth-without-the-audio-chip) has the same line in the system's `build.prop`, which makes it the default without touching the signed Bluetooth module. No phone has shown the new default yet. Beta 1 stays as it is.
+**Fix.** [BUILD 2 of the public release](AFTERLIFE.md#bluetooth-headphones) sends the driver the names that it knows, and so far keeps the switch on by default. No phone has shown either yet. With BUILD 1 and root, [a script](AFTERLIFE.md#the-two-repairs-of-build-2-on-build-1) tries the first one. Beta 1 stays as it is.
+
+## Registering a face stays black
+
+On 26 December 2026 a tester sent a screenshot of One UI's face registration: the ring that should show the face is black, and the progress stays at 0%. Model, build and kernel are not named, and there is no log. **The cause is not known.**
+
+What was read, in the system and in both vendor images, without finding a fault:
+
+- **The way of the picture.** Settings opens `BiometricSetting.apk`, which gives the face service in `services.jar` a window. The service passes the window to the face HAL of the A55 (AIDL, version 3). The HAL opens the front camera by itself and draws the picture into the window.
+- **The pieces.** The files of the face HAL are the same on both models. The interface that carries the window is there, and SELinux lets the service use it.
+- **The camera.** By its bug report of 23 December, the SM-A556B uses the front camera for Samsung's function that keeps the screen on while someone looks at it. So the camera itself works for a system service.
+- **A patch of another ROM does not fit.** A fork of UN1CA repairs a black face preview on phones whose face HAL (HIDL, version 3.0) sends its pictures through the system. The HAL of the A55 draws them itself.
+
+**What would show it.** A log of the failure, and with it: the model, the kernel, whether the percentage moves with a face in front of the camera, whether an error appears after 30 seconds, whether the camera app can take a selfie, and whether *Camera access* is on in the quick settings.
+
+```
+adb logcat -b all -c
+# open the face registration and look into the camera for 40 seconds
+adb logcat -b all -d > face.txt
+```
+
+The log stays private: it can have names, numbers and addresses in it.
 
 ## Boot and steady-state sampling
 

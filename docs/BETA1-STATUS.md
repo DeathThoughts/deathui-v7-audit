@@ -9,7 +9,7 @@
 | A · engineering | BLOCKED | Resolve the eight [VINTF findings](EB-COMPATIBILITY-MATRIX.md) per model with supported interfaces. Complete runtime SKU, APEX, kernel and allocation evidence. |
 | B · SM-A556E | Daily use and Night PASS (reported), Bluetooth audio FAIL [over the audio chip](#known-faults-of-the-frozen-system) (reported), gate open | Hima uses DeathUI 9 as their primary ROM, installed with the same steps as the [working SM-A556B](RUNTIME-TEST-MATRIX.md#a556b-working-installation). Confirm the installed image pair and remaining [device checks](RUNTIME-TEST-MATRIX.md#per-model-observations) before sign-off. |
 | B · SM-A556B | Boot, Wi-Fi, calls, mobile data, recorded video and Night PASS on the second tester's phone (reported), Bluetooth audio FAIL there with [SSC over the audio chip](#known-faults-of-the-frozen-system), boot FAIL on the first's, HOLD | The frozen pair was read back on both phones. The [working one](RUNTIME-TEST-MATRIX.md#a556b-working-installation) had the full BYI1 firmware restored first: its other four logical partitions equal stock BYI1, and SDK 37 is in effect. Next there: the [device checks](RUNTIME-TEST-MATRIX.md#per-model-observations). On the failed phone an Android 16 identity replaces SDK 37 at init, most probably from its product, which is not yet confirmed ([analysis](A556B-BOOT-ROOT-CAUSE.md)). The [exact-image replay](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/50590403748) keeps SDK 37 with the stock BYI1 product. Next there: the read-only check, then the [product-only test](A556B-PRODUCT-ONLY-TEST.md), prepared and awaiting maintainer approval. It stops on any chain but the failed boot's. |
-| C · publication | Beta 1 stays with the testers. The final [public release](AFTERLIFE.md#the-pack) is out: the maintainer posted it on Telegram, with the zip on Google Drive, and reports that it works on both models (26 December 2026). Its BUILD 2 corrects [Bluetooth audio](AFTERLIFE.md#bluetooth-without-the-audio-chip) | Confirmed redistribution rights, trusted recovery, immutable downloads and independently verified checksums. A5560 remains unsupported. |
+| C · publication | Beta 1 stays with the testers. The final [public release](AFTERLIFE.md#the-pack) is out: the maintainer posted it on Telegram, with the zip on Google Drive, and reports that it works on both models (26 December 2026). Its BUILD 2 is prepared and corrects [Bluetooth audio](AFTERLIFE.md#bluetooth-headphones) and [USB devices](AFTERLIFE.md#usb-devices-otg) | Confirmed redistribution rights, trusted recovery, immutable downloads and independently verified checksums. A5560 remains unsupported. |
 
 The review changes diagnostics, validation, tests, build safeguards and documentation. It leaves the frozen binaries, main, boot chain, firmware, security settings and live OTA untouched. No ROM has been rebuilt from this branch. The [pack](DEATHUI9-PACK.md) of 22 December has a copy of the frozen system with [four blocks changed](DEATHUI9-PACK.md#the-system-image).
 
@@ -28,7 +28,8 @@ A fourth fault came with a tester's logs the same day and is **not fixed in Beta
 
 - **Evidence.** On the SM-A556B the earbuds' own log shows no opened stream in 27 minutes of SSC over the chip, and 12 in 31 minutes of SSC in software. The [record](RUNTIME-TEST-MATRIX.md#ssc-over-the-audio-chip-is-silent) has the numbers, the limits and a test without root.
 - **Until then.** Choose AAC in the developer options. The switch *Disable Bluetooth A2DP hardware offload* there brings the sound back on both models, as the maintainer reported on 26 December 2026.
-- **Fix.** One line in the system's `build.prop` makes that switch the default. [BUILD 2 of the public release](AFTERLIFE.md#bluetooth-without-the-audio-chip) has it. For Beta 1 it would mean a new system image.
+- **Cause.** The donor's system announces the headphones to the audio driver with names that the driver of the A55 does not know.
+- **Fix.** [BUILD 2 of the public release](AFTERLIFE.md#bluetooth-headphones) sends the old names too, and has that switch on by default. For Beta 1 it would mean a new system image.
 
 A fifth fault is in the same bug report and is **not fixed** in Beta 1 or in Experimental 1: every start waits 75 seconds for a Knox Guard service that the A55 does not have. [Experimental 2](AFTERLIFE.md#no-knox-guard) does not start Knox Guard any more, and [an SM-A556E](AFTERLIFE.md#on-a-phone) has shown that the service is gone.
 
@@ -36,6 +37,12 @@ A fifth fault is in the same bug report and is **not fixed** in Beta 1 or in Exp
 - **Cause.** The donor's `services.jar` looks for `vendor.samsung.hardware.kg30.ISehKg30/default` (`KnoxGuard30VendorController`). The stock vendors of both models only have the older `vendor.samsung.hardware.tlc.kg.ISehKg/default`. The call that looks for it waits without an end. `KnoxGuardNative` gives up on it after 25 seconds, three times in a row. Then `knox.kg.state` is `Error`, and the start goes on.
 - **Effect.** The slow start. It has to be the same on the SM-A556E, which has this system and no such service either, but no log shows it yet. The threads that wait never end: after 22 hours Android was still asking for the service three times a second. The app of Knox Guard does not run either: SELinux finds no context for its user ID, so its process dies each time that Android starts it.
 - **Fix.** On 23 December 2026 the maintainer asked for Knox Guard to be taken out. Beta 1 stays as it is.
+
+A sixth fault was found on 26 December 2026 and is **not fixed** in any build up to the public BUILD 1: USB sticks, mice and keyboards get power and nothing else.
+
+- **Cause.** The system tells the USB driver with a word whether the phone is locked, and the driver of the A55 only takes a number. It stays in the state of the start and blocks every device ([details](AFTERLIFE.md#usb-devices-otg)).
+- **Evidence.** The bug report of the SM-A556B of 23 December has the refused writes, and two logs of 26 December have the block itself.
+- **Fix.** [BUILD 2 of the public release](AFTERLIFE.md#usb-devices-otg) writes the number. Beta 1 stays as it is.
 
 ## A556B boot report
 
