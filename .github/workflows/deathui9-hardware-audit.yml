@@ -81,3 +81,19 @@ jobs:
         run: |
           python3 afterlife/a55_features.py --stock mounted/system/system/etc/floating_feature.xml
           sudo umount mounted/system mounted/product
+  one-ui-9:
+    # The A55 has a One UI 9 of its own (EZJ1): the same Android and the same apps as ours, made by Samsung for this phone.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      STOCK_REPO: neguinmaisbrabo-design/deathui-a55-integration
+      TAG: stock-a556e-oneui9-full
+    steps:
+      - name: Find the package
+        env:
+          GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$STOCK_REPO/releases?per_page=100" --jq '.[] | select(.tag_name | startswith("stock-")) | [.tag_name, .draft, (.assets | length)] | @tsv'
+          gh api "repos/$STOCK_REPO/releases?per_page=100" --jq '.[] | select(.tag_name == env.TAG) | .assets[] | [.id, .name, .size, (.digest // "-")] | @tsv' | tee assets.tsv
+          test -s assets.tsv
