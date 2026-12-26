@@ -2,12 +2,12 @@ name: DeathUI 9 hardware audit
 # Reads the A55's own stock system (BYI1, the firmware of our vendor) and keeps a list of the names it uses to talk to the
 # phone: HALs, kernel files, properties, features. It is compared with the DeathUI 9 system to find what the donor's system
 # asks of the A55 and does not get. This builds nothing: the artifact holds names and hashes, no file of the firmware.
-# It also checks that the values we call the A55's own (afterlife/a55_features.py and a55_heat.py) are the ones of that system.
+# It also checks that the values we call the A55's own (afterlife/a55_features.py) are the ones of that system.
 on:
   workflow_dispatch:
   push:
     branches: [recovery/a55x-test]
-    paths: [.github/workflows/deathui9-hardware-audit.yml, tools/hardware_names.py, afterlife/a55_features.py, afterlife/a55_heat.py]
+    paths: [.github/workflows/deathui9-hardware-audit.yml, tools/hardware_names.py, afterlife/a55_features.py]
 permissions:
   contents: read
 concurrency:
@@ -79,7 +79,5 @@ jobs:
           compression-level: 0
       - name: Compare the A55's own values with ours
         run: |
-          python3 afterlife/a55_features.py --stock mounted/system/system/etc/floating_feature.xml || failed=1
-          python3 afterlife/a55_heat.py --stock mounted/system/system/priv-app/SamsungDeviceHealthManagerService/SamsungDeviceHealthManagerService.apk || failed=1
+          python3 afterlife/a55_features.py --stock mounted/system/system/etc/floating_feature.xml
           sudo umount mounted/system mounted/product
-          exit ${failed:-0}

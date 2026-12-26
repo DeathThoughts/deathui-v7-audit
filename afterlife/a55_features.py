@@ -65,11 +65,10 @@ VALUES = {
     # What Settings shows as the phone's rating and approval.
     "SETTINGS_CONFIG_ELECTRIC_RATED_VALUE": ("DC 10 V; 4.5 A / DC 15 V; 3 A", "DC 9 V; 2.77 A"),
     "SETTINGS_CONFIG_FCC_ID": ("A3LSMS741B", None),
-    # The heat policy, whose files a55_heat.py changes. The two have to agree: the name is also the key of the files. The A55
-    # has no low-heat mode, and its policy has no limits for one.
-    "SYSTEM_CONFIG_SIOP_POLICY_FILENAME": ("siop_r14s_s5e9955", "siop_a55x_s5e8845"),
-    "SYSTEM_SUPPORT_LOW_HEAT_MODE": ("TRUE", None),
 }
+# The name of the heat policy keeps the donor's value, and has to: the port's framework gives the heat service the A55's own
+# policy (AssetManager, see BYI4_COMPATIBILITY.md), and that file is encrypted with the donor's name as its key.
+HEAT = ("SYSTEM_CONFIG_SIOP_POLICY_FILENAME", "siop_r14s_s5e9955")
 
 
 def line(name, value):
