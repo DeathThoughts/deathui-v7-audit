@@ -94,6 +94,13 @@ WORDS = {
 HEAT = ("SYSTEM_CONFIG_SIOP_POLICY_FILENAME", "siop_r14s_s5e9955")
 END = "</SecFloatingFeatureSet>"
 
+# Flip covers. The A55 has a magnet sensor that sees them close and an NFC coil that reads which one it is, and its own
+# system says so with these six names, in One UI 7 and in One UI 9. The donor has no such covers. Without the names the cover
+# service never starts, so a closed cover does nothing. Everything else that a cover needs is in our system already.
+COVERS_PATH = "/system/etc/permissions/com.deathui.a55.covers.xml"
+COVERS_LIKE = "/system/etc/permissions/com.sec.feature.sensorhub_level29.xml"
+COVERS = ["cover", "cover.sview", "cover.clearcameraviewcover", "nfc_authentication", "nfc_authentication_cover", "usb_authentication"]
+
 
 def line(name, value):
     return f"    <{PREFIX}{name}>{value}</{PREFIX}{name}>\n"
@@ -131,6 +138,12 @@ def check(data):
         wrong += [f"{name}: {w} is there" for w in gone if w in words] + [f"{name}: no {w}" for w in new if w not in words]
     if wrong:
         raise ValueError(f"{PATH}: " + "; ".join(wrong))
+
+
+def covers():
+    """The file that tells the system about the covers. Android reads every XML file of that folder."""
+    names = "".join(f'    <feature name="com.sec.feature.{name}" />\n' for name in COVERS)
+    return f'<?xml version="1.0" encoding="utf-8"?>\n<permissions>\n{names}</permissions>\n'.encode("utf-8")
 
 
 def main():

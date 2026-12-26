@@ -1,6 +1,7 @@
 """The feature list that describes the A55 to the system, without an image."""
 import sys
 import unittest
+import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 
 AF = Path(__file__).resolve().parents[1] / 'afterlife'
@@ -70,6 +71,12 @@ class FeatureTests(unittest.TestCase):
         # The A55's own name would look right, but the policy inside framework.jar could not be opened with it.
         with self.assertRaisesRegex(ValueError, name):
             features.patch(good.replace(value.encode(), b'siop_a55x_s5e8845'))
+
+    def test_the_covers_are_declared_the_way_android_reads_it(self):
+        root = ElementTree.fromstring(features.covers())
+        self.assertEqual(root.tag, 'permissions')
+        self.assertEqual([(e.tag, e.attrib) for e in root], [('feature', {'name': f'com.sec.feature.{name}'}) for name in features.COVERS])
+        self.assertEqual(Path(features.COVERS_PATH).parent, Path(features.COVERS_LIKE).parent)
 
 
 if __name__ == '__main__':

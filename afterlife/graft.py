@@ -9,7 +9,8 @@ Everything in the image stays byte-for-byte the same except:
     check_art.py made again. With the old ones the phone would compile other methods than it should;
   * the audio policy library, which now tells the A55's driver about Bluetooth headphones with the
     names that this driver knows (bt_audio.py);
-  * the list of what the phone can do, which described the donor's hardware (a55_features.py);
+  * the list of what the phone can do, which described the donor's hardware (a55_features.py), with one new file next to
+    it for the covers of the A55;
   * the two build.props, whose build number becomes the one below and whose version is
     bumped, so that Android treats the swap as an update without a wipe (see VERSION_LINES),
     and a few more defaults in the system's (see DEFAULTS);
@@ -103,9 +104,13 @@ def new_props(path, text):
 def build(image_path, artifacts, keep_precompiled=False):
     g = erofs.Graft(image_path)
 
-    props = {path: new_props(path, g.image.read(path).decode("utf-8")).encode("utf-8") for path in VERSION_LINES}
-    for path, data in props.items():
+    written = {path: new_props(path, g.image.read(path).decode("utf-8")).encode("utf-8") for path in VERSION_LINES}
+    for path, data in written.items():
         g.replace(path, data)
+    for path, data, like in ((a55_features.COVERS_PATH, a55_features.covers(), a55_features.COVERS_LIKE),):
+        g.add(path, data, like)
+        written[path] = data
+        print(f"   add     {path}")
 
     for fname, path in REPLACE.items():
         src = os.path.join(artifacts, fname)
@@ -133,17 +138,17 @@ def build(image_path, artifacts, keep_precompiled=False):
     with ThreadPoolExecutor(4) as pool:
         g.commit(pool.map)
     print(f"   committed; free blocks left {sum(r[1] for r in g.free)}; size {os.path.getsize(image_path)}")
-    verify(image_path, artifacts, props, keep_precompiled)
+    verify(image_path, artifacts, written, keep_precompiled)
 
 
-def verify(image_path, artifacts, props, keep_precompiled):
+def verify(image_path, artifacts, written, keep_precompiled):
     im = erofs.Image(image_path)
     for fname, path in REPLACE.items():
         if im.read(path) != open(os.path.join(artifacts, fname), "rb").read():
             raise ValueError(f"verify: {path} did not read back as the artifact")
-    for path, data in props.items():
+    for path, data in written.items():
         if im.read(path) != data:
-            raise ValueError(f"verify: {path} did not read back with its new version")
+            raise ValueError(f"verify: {path} did not read back as it was written")
     if hashlib.sha256(im.read(bt_audio.PATH)).hexdigest() != bt_audio.AFTER:
         raise ValueError(f"verify: {bt_audio.PATH} did not read back as it was changed")
     a55_features.check(im.read(a55_features.PATH))
