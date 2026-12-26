@@ -9,8 +9,8 @@ Everything in the image stays byte-for-byte the same except:
     check_art.py made again. With the old ones the phone would compile other methods than it should;
   * the audio policy library, which now tells the A55's driver about Bluetooth headphones with the
     names that this driver knows (bt_audio.py);
-  * the list of what the phone can do, which described the donor's hardware (a55_features.py), with one new file next to
-    it for the covers of the A55;
+  * the list of what the phone can do, which described the donor's hardware (a55_features.py), with two new files next to
+    it: one for the covers of the A55, one that turns files over Bluetooth on again;
   * one new package with the A55's Wi-Fi settings, which the port had lost (a55_wifi.py);
   * the two build.props, whose build number becomes the one below and whose version is
     bumped, so that Android treats the swap as an update without a wipe (see VERSION_LINES),
@@ -73,10 +73,16 @@ VERSION_LINES = {
 # in the dark, so One UI stays at 120 Hz below a brightness or a light around the phone, and again in bright sun. The limits
 # are built into framework.jar, and ours has those of the donor's screen (89,91 and 260,2500). It asks these two properties
 # first. The values are from the A55's own One UI 9 (EZJ1). Only the system server can read them, and only it needs them.
+#
+# The Bluetooth module of One UI 9 takes some settings from the product partition, and the phone's is from One UI 7. There the
+# version that the phone tells other devices has another name, and the option to turn Bluetooth on again the next day did not
+# exist, so Settings hides it. Both values are from EZJ1's product partition.
 DEFAULTS = {
     "persist.bluetooth.a2dp_offload.disabled": "true",
     "persist.dm.passive.display_brightness": "84,84",
     "persist.dm.passive.ambient_brightness": "200,3500",
+    "bluetooth.device_id.version": "0x0201",
+    "bluetooth.server.automatic_turn_on": "true",
 }
 
 
@@ -110,6 +116,7 @@ def build(image_path, artifacts, keep_precompiled=False):
     for path, data in written.items():
         g.replace(path, data)
     for path, data, like in ((a55_features.COVERS_PATH, a55_features.covers(), a55_features.COVERS_LIKE),
+                             (a55_features.INIT_PATH, a55_features.init(), a55_features.INIT_LIKE),
                              (a55_wifi.PATH, a55_wifi.build(g.image.read(a55_wifi.MODEL)), a55_wifi.MODEL)):
         g.add(path, data, like)
         written[path] = data

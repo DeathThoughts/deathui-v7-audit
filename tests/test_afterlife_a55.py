@@ -78,6 +78,11 @@ class FeatureTests(unittest.TestCase):
         self.assertEqual([(e.tag, e.attrib) for e in root], [('feature', {'name': f'com.sec.feature.{name}'}) for name in features.COVERS])
         self.assertEqual(Path(features.COVERS_PATH).parent, Path(features.COVERS_LIKE).parent)
 
+    def test_files_over_bluetooth_come_back(self):
+        """init reads a section, then one command a line."""
+        self.assertEqual(features.init(), b'on early-init\n    setprop bluetooth.profile.opp.enabled true\n')
+        self.assertEqual(Path(features.INIT_PATH).parent, Path(features.INIT_LIKE).parent)
+
 
 if __name__ == '__main__':
     unittest.main()

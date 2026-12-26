@@ -101,6 +101,14 @@ COVERS_PATH = "/system/etc/permissions/com.deathui.a55.covers.xml"
 COVERS_LIKE = "/system/etc/permissions/com.sec.feature.sensorhub_level29.xml"
 COVERS = ["cover", "cover.sview", "cover.clearcameraviewcover", "nfc_authentication", "nfc_authentication_cover", "usb_authentication"]
 
+# Files over Bluetooth. The phone's product partition is from One UI 7, and its build.prop is read after ours. One line in it
+# changes one of ours: One UI 7 has the switch for this at false in both files, One UI 9 for the A55 at true in both. With
+# false the Bluetooth app never starts the part that sends and receives files, and "Bluetooth" is missing in the share menu.
+# A command of init comes after all files of that kind.
+INIT_PATH = "/system/etc/init/com.deathui.a55.rc"
+INIT_LIKE = "/system/etc/init/hdeath_vendor_overlay.rc"
+INIT = {"bluetooth.profile.opp.enabled": "true"}
+
 
 def line(name, value):
     return f"    <{PREFIX}{name}>{value}</{PREFIX}{name}>\n"
@@ -144,6 +152,11 @@ def covers():
     """The file that tells the system about the covers. Android reads every XML file of that folder."""
     names = "".join(f'    <feature name="com.sec.feature.{name}" />\n' for name in COVERS)
     return f'<?xml version="1.0" encoding="utf-8"?>\n<permissions>\n{names}</permissions>\n'.encode("utf-8")
+
+
+def init():
+    """The commands that give a property back what the phone's product partition took away."""
+    return ("on early-init\n" + "".join(f"    setprop {name} {value}\n" for name, value in INIT.items())).encode("utf-8")
 
 
 def main():

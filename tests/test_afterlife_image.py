@@ -114,7 +114,8 @@ ro.system_ext.build.version.incremental=S741BXXS3AZK1
             if path == '/system/build.prop':
                 self.assertEqual([new.pop() for _ in graft.DEFAULTS][::-1], [
                     'persist.bluetooth.a2dp_offload.disabled=true', 'persist.dm.passive.display_brightness=84,84',
-                    'persist.dm.passive.ambient_brightness=200,3500'])
+                    'persist.dm.passive.ambient_brightness=200,3500', 'bluetooth.device_id.version=0x0201',
+                    'bluetooth.server.automatic_turn_on=true'])
             for before, after in zip(text.splitlines(), new, strict=True):
                 name = before.split('=')[0]
                 if name in graft.VERSION_LINES[path]:
