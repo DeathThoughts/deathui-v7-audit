@@ -208,6 +208,9 @@ The public release:
 6,935,987,599 bytes, SHA-256 `ee3667416464ae45dc413f3952463f0970a3bd59575a0f7ed533f602d62559d4`. GitHub keeps it until
 24 March 2027. It is laid out and installed like the [Beta 1 pack](DEATHUI9-PACK.md).
 
+The maintainer has published it on Telegram, with the zip on Google Drive (reported on 26 December 2026). The hash of that
+copy was not compared with the one above yet.
+
 [Run 51668930626](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/51668930626) on 24 December
 2026, commit 3bd4784, made it. The image came out with the pinned hash. The real zip was then installed over the stock
 partitions of the SM-A556B in chroots of both recoveries, in 146 seconds with OrangeFox and 137 with TWRP, and `system`
