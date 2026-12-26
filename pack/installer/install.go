@@ -36,9 +36,12 @@ type partition interface {
 
 // run installs the pack and tells the user how it ended.
 func run(s *screen, path string, p phone) bool {
-	started, err := install(s, path, p)
+	update, started, err := install(s, path, p)
 	s.print("")
 	switch {
+	case err == nil && update:
+		s.print("DeathUI is updated. Your apps and files stay as they are.")
+		s.print("Restart to the system.")
 	case err == nil:
 		s.print("DeathUI is installed.")
 		s.print("If you came from stock or another ROM, do Format Data now.")
@@ -53,27 +56,32 @@ func run(s *screen, path string, p phone) bool {
 	return err == nil
 }
 
-// install reports whether it had started to write, next to the error.
-func install(s *screen, path string, p phone) (started bool, err error) {
+// install reports whether the zip is an update and whether it had started to write, next to the error.
+func install(s *screen, path string, p phone) (update, started bool, err error) {
 	file, err := os.Open(path)
 	if err != nil {
-		return false, err
+		return false, false, err
 	}
 	defer file.Close()
 	info, err := file.Stat()
 	if err != nil {
-		return false, err
+		return false, false, err
 	}
 	pack, err := zip.NewReader(file, info.Size())
 	if err != nil {
-		return false, fmt.Errorf("the zip is damaged or incomplete, copy it again (%w)", err)
+		return false, false, fmt.Errorf("the zip is damaged or incomplete, copy it again (%w)", err)
 	}
 	m, err := readManifest(pack)
 	if err != nil {
-		return false, err
+		return false, false, err
 	}
 	s.print("%s", m.Name)
 	s.print("")
+	started, err = m.install(s, pack, p)
+	return m.From != "", started, err
+}
+
+func (m *manifest) install(s *screen, pack *zip.Reader, p phone) (started bool, err error) {
 	name, slot, err := identify(m, p)
 	if err != nil {
 		return false, err
@@ -103,33 +111,37 @@ func install(s *screen, path string, p phone) (started bool, err error) {
 	}
 
 	for _, i := range images {
-		s.total += 3 * i.Size
+		s.total += 2*i.Size + i.fileSize()
 	}
 	for _, stock := range phoneModel.Stock {
 		s.total += stock.Size
 	}
-	s.print("This takes a few minutes. Keep the phone on.")
-	s.print("- Checking the stock partitions")
+	s.print("This can take a few minutes. Keep the phone on.")
+	if len(phoneModel.Stock) > 0 {
+		s.print("- Checking the stock partitions")
+	}
 	for _, part := range slices.Sorted(maps.Keys(phoneModel.Stock)) {
 		if err := checkStock(s, p, part+slot, phoneModel.Stock[part]); err != nil {
 			return false, fmt.Errorf("%s is not the one of %s, install that firmware with Odin first (%w)",
 				part, phoneModel.Firmware, err)
 		}
 	}
-	s.print("- Checking the images in the zip")
+	if m.From != "" {
+		s.print("- Checking the DeathUI on the phone")
+	} else {
+		s.print("- Checking the images in the zip")
+	}
 	for n, i := range images {
-		if err := unpack(files[n], i, s); err != nil {
+		if err := preview(files[n], i, targets[n], s); err != nil {
+			if m.From != "" {
+				return false, fmt.Errorf("this phone does not have %s, or the zip is damaged (%w)", m.From, err)
+			}
 			return false, fmt.Errorf("the %s image in the zip is damaged, copy the zip again (%w)", i.Partition, err)
 		}
 	}
 	for n, i := range images {
-		s.print("- Writing %s (%s)", i.Partition, size(i.Size))
-		// The zip hands out small odd pieces, and the storage takes large even ones faster.
-		to := bufio.NewWriterSize(io.NewOffsetWriter(targets[n], 0), 4<<20)
-		err := unpack(files[n], i, s, to)
-		if err == nil {
-			err = to.Flush()
-		}
+		s.print("- Writing %s (%s)", i.Partition, size(i.fileSize()))
+		err := write(files[n], i, targets[n], s)
 		if err == nil {
 			err = targets[n].settle()
 		}
@@ -187,14 +199,43 @@ func checkStock(s *screen, p phone, name string, stock pin) error {
 	return check(io.NewSectionReader(held, 0, stock.Size), stock, s)
 }
 
-// unpack streams an image out of the zip, into the writers.
-func unpack(file *zip.File, i image, to ...io.Writer) error {
+// preview checks what the partition will hold: the pieces from the zip, and between them what is there now. So an update
+// also fits a phone where it stopped halfway or is already installed, and no other system.
+func preview(file *zip.File, i image, held io.ReaderAt, s *screen) error {
 	from, err := file.Open()
 	if err != nil {
 		return err
 	}
 	defer from.Close()
-	return check(from, i.pin, to...)
+	var parts []io.Reader
+	at := int64(0)
+	for _, piece := range i.pieces() {
+		parts = append(parts, io.NewSectionReader(held, at, piece[0]-at), io.LimitReader(from, piece[1]))
+		at = piece[0] + piece[1]
+	}
+	// The zip compares its own checksum at the end of the file, so it has to be read up to there.
+	parts = append(parts, io.NewSectionReader(held, at, i.Size-at), from)
+	return check(io.MultiReader(parts...), i.pin, s)
+}
+
+// write puts each piece in its place.
+func write(file *zip.File, i image, held io.WriterAt, s *screen) error {
+	from, err := file.Open()
+	if err != nil {
+		return err
+	}
+	defer from.Close()
+	for _, piece := range i.pieces() {
+		// The zip hands out small odd parts, and the storage takes large even ones faster.
+		to := bufio.NewWriterSize(io.NewOffsetWriter(held, piece[0]), 4<<20)
+		if _, err := io.CopyN(io.MultiWriter(to, s), from, piece[1]); err != nil {
+			return err
+		}
+		if err := to.Flush(); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // check copies a stream into the writers and compares it with its pin.

@@ -12,7 +12,6 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -144,6 +143,11 @@ func writePack(t *testing.T, change func(m *manifest, files map[string][]byte)) 
 	if change != nil {
 		change(m, files)
 	}
+	return writeZip(t, m, files)
+}
+
+func writeZip(t *testing.T, m *manifest, files map[string][]byte) string {
+	t.Helper()
 	path := filepath.Join(t.TempDir(), "pack.zip")
 	out, err := os.Create(path)
 	if err != nil {
@@ -233,10 +237,19 @@ func TestInstallsTheImagesOfTheModelInTheSlotInUse(t *testing.T) {
 }
 
 func TestTheScreenProtocol(t *testing.T) {
-	var out bytes.Buffer
-	if !run(&screen{out: &out}, writePack(t, nil), phoneB()) {
-		t.Fatal(out.String())
+	update := phoneB()
+	copy(update.partitions["system_a"].data, system)
+	for path, p := range map[string]*fakePhone{writePack(t, nil): phoneB(), writeUpdate(t, nil): update} {
+		var out bytes.Buffer
+		if !run(&screen{out: &out}, path, p) {
+			t.Fatal(out.String())
+		}
+		checkScreen(t, out)
 	}
+}
+
+func checkScreen(t *testing.T, out bytes.Buffer) {
+	t.Helper()
 	last := 0.0
 	for line := range strings.Lines(out.String()) {
 		line = strings.TrimSuffix(line, "\n")
@@ -385,6 +398,118 @@ func TestSaysWhenItStoppedHalfway(t *testing.T) {
 	}
 }
 
+// The next system, which differs in three places: the first block, some in the middle and the last one.
+var (
+	pieces     = [][2]int64{{0, 4096}, {5 << 20, 12288}, {int64(len(system)) - 4096, 4096}}
+	nextSystem = func() []byte {
+		next := slices.Clone(system)
+		for n, piece := range pieces {
+			copy(next[piece[0]:], noise(uint64(50+n), int(piece[1])))
+		}
+		return next
+	}()
+)
+
+func writeUpdate(t *testing.T, change func(m *manifest, files map[string][]byte)) string {
+	t.Helper()
+	m := &manifest{
+		Name:   "DeathUI 9: Revived - Update to BUILD 2",
+		From:   "DeathUI 9: Revived, BUILD 1",
+		Models: map[string]model{"SM-A556B": {Firmware: "A556BXXSABYI1"}, "SM-A556E": {Firmware: "A556EXXSABYI4"}},
+		Images: []image{{pin: pinOf(nextSystem), Partition: "system", File: "system.pieces", Models: []string{"SM-A556B", "SM-A556E"}, Pieces: pieces}},
+	}
+	var held []byte
+	for _, piece := range pieces {
+		held = append(held, nextSystem[piece[0]:piece[0]+piece[1]]...)
+	}
+	files := map[string][]byte{"system.pieces": held}
+	if change != nil {
+		change(m, files)
+	}
+	return writeZip(t, m, files)
+}
+
+func TestAnUpdateWritesOnlyWhatChanged(t *testing.T) {
+	update := writeUpdate(t, nil)
+	for name, prepare := range map[string]func([]byte){
+		"from BUILD 1": func(data []byte) { copy(data, system) },
+		"stopped halfway before": func(data []byte) {
+			copy(data, system)
+			copy(data, nextSystem[:5<<20+4096])
+		},
+		"already updated": func(data []byte) { copy(data, nextSystem) },
+	} {
+		for _, p := range []*fakePhone{phoneB(), phoneE()} {
+			held := p.partitions["system_a"]
+			prepare(held.data)
+			tail := slices.Clone(held.data[len(system):])
+			before := p.contents()
+			var out bytes.Buffer
+			if !run(&screen{out: &out}, update, p) {
+				t.Fatalf("%s: not updated:\n%s", name, out.String())
+			}
+			if !bytes.Equal(held.data, append(slices.Clone(nextSystem), tail...)) {
+				t.Errorf("%s: the partition does not hold the next system", name)
+			}
+			if held.writes != len(pieces) || !held.settled {
+				t.Errorf("%s: %d writes, settled %v", name, held.writes, held.settled)
+			}
+			for other, sum := range p.contents() {
+				if other != "system_a" && sum != before[other] {
+					t.Errorf("%s: %s changed", name, other)
+				}
+			}
+			if text := out.String(); !strings.HasSuffix(text, "ui_print DeathUI is updated. Your apps and files stay as they are.\nui_print Restart to the system.\n") ||
+				strings.Contains(text, "Format Data") || strings.Contains(text, "stock") {
+				t.Errorf("%s: wrong message:\n%s", name, text)
+			}
+		}
+	}
+}
+
+func TestAnUpdateRefusesEverythingElse(t *testing.T) {
+	const reason = "this phone does not have DeathUI 9: Revived, BUILD 1, or the zip is damaged"
+	const incomplete = "the system image is missing in this zip or has the wrong size"
+	list := func(pieces ...[2]int64) string {
+		return writeUpdate(t, func(m *manifest, f map[string][]byte) { m.Images[0].Pieces = pieces })
+	}
+	last := int64(len(system))
+	for name, test := range map[string]struct {
+		update string
+		change func(*fakePhone)
+		reason string
+	}{
+		"another system":    {writeUpdate(t, nil), func(p *fakePhone) { p.partitions["system_a"].data[3<<20] ^= 1 }, reason},
+		"another firmware":  {writeUpdate(t, nil), func(p *fakePhone) { p.properties["ro.boot.bootloader"] = "A556BXXUBBZA1" }, "needs the firmware A556BXXSABYI1"},
+		"system too small":  {writeUpdate(t, nil), func(p *fakePhone) { p.partitions["system_a"].data = make([]byte, 4096) }, "system has 4 KB"},
+		"damaged pieces":    {writeUpdate(t, func(m *manifest, f map[string][]byte) { f["system.pieces"][9000] ^= 1 }), nil, reason},
+		"pieces cut off":    {writeUpdate(t, func(m *manifest, f map[string][]byte) { f["system.pieces"] = f["system.pieces"][:4096] }), nil, incomplete},
+		"pieces swapped":    {list(pieces[1], pieces[0], pieces[2]), nil, incomplete},
+		"pieces overlap":    {list(pieces[0], [2]int64{4095, 12288}, pieces[2]), nil, incomplete},
+		"behind the image":  {list(pieces[0], pieces[1], [2]int64{last, 4096}), nil, incomplete},
+		"before the image":  {list([2]int64{-4096, 4096}, pieces[1], pieces[2]), nil, incomplete},
+		"a negative length": {list(pieces[0], pieces[1], pieces[2], [2]int64{last, 4096}, [2]int64{last + 4096, -4096}), nil, incomplete},
+	} {
+		p := phoneB()
+		copy(p.partitions["system_a"].data, system)
+		if test.change != nil {
+			test.change(p)
+		}
+		before := p.contents()
+		var out bytes.Buffer
+		if run(&screen{out: &out}, test.update, p) {
+			t.Fatalf("%s: updated:\n%s", name, out.String())
+		}
+		if !strings.Contains(out.String(), "ui_print Not installed: ") || !strings.Contains(out.String(), test.reason) ||
+			!strings.HasSuffix(out.String(), "ui_print Nothing on the phone was changed.\n") {
+			t.Errorf("%s: wrong message:\n%s", name, out.String())
+		}
+		if !maps.Equal(before, p.contents()) || p.partitions["system_a"].writes != 0 {
+			t.Errorf("%s: something was written", name)
+		}
+	}
+}
+
 func TestEveryPartitionIsClosed(t *testing.T) {
 	p := phoneB()
 	if !run(&screen{out: &bytes.Buffer{}}, writePack(t, nil), p) {
@@ -398,12 +523,9 @@ func TestEveryPartitionIsClosed(t *testing.T) {
 }
 
 func TestSize(t *testing.T) {
-	for bytes, want := range map[int64]string{608006144: "608 MB", 6429159424: "6.4 GB", 1481334784: "1.5 GB"} {
+	for bytes, want := range map[int64]string{8192: "8 KB", 608006144: "608 MB", 6429159424: "6.4 GB", 1481334784: "1.5 GB"} {
 		if got := size(bytes); got != want {
 			t.Errorf("%d: %s", bytes, got)
 		}
-	}
-	if !regexp.MustCompile(`^\d+ MB$`).MatchString(size(4096)) {
-		t.Error(size(4096))
 	}
 }

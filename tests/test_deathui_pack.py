@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'pack'), str(ROOT / 'afterlife')]
 import build_pack
 import graft
+import make_update
 import patch_system
 import sample_pack
 
@@ -199,6 +200,55 @@ class AfterlifeTextTests(TextTests):
         self.assertEqual(named, {toggle['key'] for toggle in toggles if toggle['implemented']})
 
 
+class UpdateTests(PackTests):
+    """The small zip that turns the system of the pack into the next one."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.updates = cls.directory / 'updates'
+        cls.updates.mkdir()
+        cls.next = sample_pack.sample_update(cls.pack, cls.lock, cls.inputs, cls.installer, cls.updates)
+        cls.old = cls.inputs / cls.pack['corrected_system']['sha256']
+        cls.new = cls.inputs / 'next system'
+
+    def make(self, folder, old=None, new=None):
+        make_update.build(self.next, self.lock, old or self.old, new or self.new, self.installer, folder / 'again.zip')
+        return folder / 'again.zip'
+
+    def test_the_pieces_make_the_next_system_out_of_the_old_one(self):
+        with zipfile.ZipFile(self.updates / self.next['update']['file']) as update:
+            self.assertEqual(update.namelist(), [build_pack.INSTALLER, build_pack.MANIFEST, make_update.PIECES])
+            self.assertEqual(update.getinfo(build_pack.INSTALLER).external_attr >> 16, stat.S_IFREG | 0o755)
+            self.assertEqual(update.read(build_pack.INSTALLER), self.installer.read_bytes())
+            manifest = json.loads(update.read(build_pack.MANIFEST))
+            blocks = update.read(make_update.PIECES)
+        image, = manifest['images']
+        self.assertEqual((manifest['from'], image['partition'], image['file']), (REAL['name'], 'system', make_update.PIECES))
+        self.assertEqual(manifest['models'], {'SM-A556B': {'firmware': 'A556BXXSABYI1'}, 'SM-A556E': {'firmware': 'A556EXXSABYI4'}})
+        self.assertEqual(sorted(image['models']), sorted(manifest['models']))
+        size = image['size']
+        self.assertEqual(image['pieces'], [[0, 4096], [size // 2 // 4096 * 4096, 1 << 20], [size - 4096, 4096]])
+        system = bytearray(self.old.read_bytes())
+        for start, length in image['pieces']:
+            system[start:start + length], blocks = blocks[:length], blocks[length:]
+        self.assertEqual((blocks, len(system), hashlib.sha256(system).hexdigest()), (b'', size, image['sha256']))
+        self.assertEqual(bytes(system), self.new.read_bytes())
+
+    def test_the_same_images_give_the_same_zip(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(self.make(Path(folder)).read_bytes(), (self.updates / self.next['update']['file']).read_bytes())
+
+    def test_other_images_stop_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            short = Path(folder) / 'short'
+            short.write_bytes(self.new.read_bytes()[:-4096])
+            for images, reason in ({'old': self.new}, 'not the pinned'), ({'new': self.old}, 'not the pinned'), ({'new': short}, 'different sizes'):
+                with self.assertRaisesRegex(ValueError, reason):
+                    self.make(Path(folder), **images)
+                self.assertFalse((Path(folder) / 'again.zip').exists())
+
+
 class RealPackTests(unittest.TestCase):
     """The real list of files. The images themselves are only in Actions."""
 
@@ -209,6 +259,16 @@ class RealPackTests(unittest.TestCase):
         # Only the system image is another one, and it is made from the one of Beta 1.
         self.assertEqual(AFTERLIFE['base_system'], REAL['corrected_system'])
         self.assertNotEqual(AFTERLIFE['corrected_system'], REAL['corrected_system'])
+
+    def test_the_update_leads_to_the_system_of_the_pack(self):
+        update = AFTERLIFE['update']
+        self.assertEqual(update['from']['bytes'], AFTERLIFE['corrected_system']['bytes'])
+        self.assertNotEqual(update['from']['sha256'], AFTERLIFE['corrected_system']['sha256'])
+        # Its name says which builds, and the page About phone shows the number of the new one.
+        old, new = map(int, re.search(r'from BUILD (\d+) to BUILD (\d+)$', update['name']).groups())
+        self.assertEqual((update['from']['name'], new), (f'{AFTERLIFE["name"]}, BUILD {old}', old + 1))
+        self.assertTrue(graft.DISPLAY_ID.endswith(f'[STABLE - BUILD {new}]'))
+        build_pack.check_names([update['file']])
 
     def test_every_file_has_a_source(self):
         pins = [*REAL['files'].values(), *(sha for members in REAL['odin'].values() for sha in members.values())]

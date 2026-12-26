@@ -25,6 +25,7 @@ import a55x_vendor_boot as vendor_boot
 
 GUARD = 1 << 20
 PATTERN = b'\xa5' * GUARD
+MANIFEST = 'META-INF/com/deathui/install.json'
 GETPROP = '''#!/system/bin/sh
 case $1 in
 ro.boot.em.model) echo '{model}' ;;
@@ -205,7 +206,7 @@ class Trial:
         self.args = args
         with zipfile.ZipFile(args.pack) as pack:
             self.failed = []
-            self.manifest = json.loads(pack.read('META-INF/com/deathui/install.json'))
+            self.manifest = json.loads(pack.read(MANIFEST))
             self.roots = {}
             for info in pack.infolist():
                 if info.filename.endswith('.tar'):
@@ -260,6 +261,30 @@ class Trial:
             assert sha256(f'/dev/mapper/vendor{other}') == before, 'the other slot changed'
             assert partitions.guards_hold(), 'the installer wrote outside the partitions'
 
+    def updates(self, title, recovery_name, model, slot):
+        """The small zip of make_update.py: nothing happens to an old system, and then it follows the pack."""
+        with zipfile.ZipFile(self.args.update) as update:
+            system, = json.loads(update.read(MANIFEST))['images']
+        root = self.roots[recovery_name]
+        with (self.case(title, recovery_name, model, f'slot {slot}'),
+              self.phone(recovery_name, model, slot) as (partitions, mount, other)):
+            before = sha256(f'/dev/mapper/system{slot}')
+            mount(root / 'tmp/pack.zip', '--bind', self.args.update)
+            code, text = install(root)
+            assert code == 1 and 'this phone does not have' in text and 'Nothing on the phone was changed.' in text, 'wrong answer'
+            assert sha256(f'/dev/mapper/system{slot}') == before, 'the old system changed'
+            mount(root / 'tmp/pack.zip', '--bind', self.args.pack)
+            code, text = install(root)
+            assert code == 0 and 'DeathUI is installed.' in text, 'the install failed'
+            mount(root / 'tmp/pack.zip', '--bind', self.args.update)
+            code, text = install(root)
+            assert code == 0 and 'DeathUI is updated.' in text, 'the update failed'
+            os.sync()
+            Path('/proc/sys/vm/drop_caches').write_text('3')
+            for name, image in (self.images(model) | {'system': system}).items():
+                assert sha256(f'/dev/mapper/{name}{slot}', image['size']) == image['sha256'], f'{name} does not hold the image'
+            assert partitions.guards_hold(), 'the installer wrote outside the partitions'
+
     def refuses(self, title, reason, recovery_name, model, slot, around=None, **options):
         with (self.case(title, recovery_name, model, f'slot {slot}'),
               self.phone(recovery_name, model, slot, **options) as (partitions, mount, other)):
@@ -296,6 +321,7 @@ def main():
     parser.add_argument('--pack', type=Path, required=True)
     parser.add_argument('--stock', type=Path, required=True, help='directory with MODEL/PARTITION.img of the stock partitions')
     parser.add_argument('--work', type=Path, required=True, help='a new directory with room for system and vendor')
+    parser.add_argument('--update', type=Path, help='a zip of make_update.py for the system of the pack, to try after it')
     parser.add_argument('--only-install', action='store_true', help='one install per recovery and model, without the refusals')
     args = parser.parse_args()
     args.work.mkdir()
@@ -306,6 +332,9 @@ def main():
     for name, locks in zip(sorted(trial.roots), (('table', 'device'), ('device',))):
         for model in models:
             trial.installs('installs', name, model, '_a' if model == models[0] else '_b', locks=locks)
+    if args.update:
+        for name, model, slot in zip(sorted(trial.roots), models, ('_a', '_b')):
+            trial.updates('updates', name, model, slot)
     if not args.only_install:
         details(trial, args.stock)
     if trial.failed:

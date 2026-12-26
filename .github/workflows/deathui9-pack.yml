@@ -80,7 +80,7 @@ jobs:
           df -h .
           sudo apt-get update
           sudo apt-get install -y dmsetup lz4 zstd
-          sudo python3 pack/try_install.py --pack sample/*.zip --stock sample/stock --work "$PWD/work"
+          sudo python3 pack/try_install.py --pack sample/*.zip --update sample/update/*.zip --stock sample/stock --work "$PWD/work"
 
   pack:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[pack]')

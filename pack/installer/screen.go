@@ -33,6 +33,9 @@ func (s *screen) Write(data []byte) (int, error) {
 }
 
 func size(bytes int64) string {
+	if bytes < 1e6 {
+		return fmt.Sprintf("%d KB", (bytes+500)/1000)
+	}
 	if bytes < 1e9 {
 		return fmt.Sprintf("%d MB", (bytes+5e5)/1e6)
 	}

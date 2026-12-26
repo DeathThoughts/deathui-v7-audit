@@ -15,11 +15,43 @@ type pin struct {
 	SHA256 string `json:"sha256"`
 }
 
+// image is what a partition holds after the install.
 type image struct {
 	pin
 	Partition string   `json:"partition"`
 	File      string   `json:"file"`
 	Models    []string `json:"models"`
+	// An update brings only the parts that change, each as its place in the partition and its length. The file holds
+	// them one after the other. Without this list the file is the whole image.
+	Pieces [][2]int64 `json:"pieces"`
+}
+
+// pieces is the list for a whole image too: one piece.
+func (i image) pieces() [][2]int64 {
+	if i.Pieces == nil {
+		return [][2]int64{{0, i.Size}}
+	}
+	return i.Pieces
+}
+
+// ordered reports whether the pieces follow each other and lie inside of the image.
+func (i image) ordered() bool {
+	end := int64(0)
+	for _, piece := range i.pieces() {
+		if piece[0] < end || piece[1] < 0 || piece[1] > i.Size-piece[0] {
+			return false
+		}
+		end = piece[0] + piece[1]
+	}
+	return true
+}
+
+// fileSize is the length of the file, which is also what gets written to the partition.
+func (i image) fileSize() (sum int64) {
+	for _, piece := range i.pieces() {
+		sum += piece[1]
+	}
+	return sum
 }
 
 type model struct {
@@ -30,7 +62,9 @@ type model struct {
 
 // manifest is what the pack's builder writes for the installer.
 type manifest struct {
-	Name   string           `json:"name"`
+	Name string `json:"name"`
+	// The DeathUI that an update needs on the phone. A whole pack does not have this.
+	From   string           `json:"from"`
 	Models map[string]model `json:"models"`
 	Images []image          `json:"images"`
 }
@@ -57,7 +91,7 @@ func (m *manifest) imagesFor(name string, pack *zip.Reader) ([]image, []*zip.Fil
 			continue
 		}
 		at := slices.IndexFunc(pack.File, func(f *zip.File) bool { return f.Name == i.File })
-		if at < 0 || pack.File[at].UncompressedSize64 != uint64(i.Size) {
+		if at < 0 || !i.ordered() || pack.File[at].UncompressedSize64 != uint64(i.fileSize()) {
 			return nil, nil, fmt.Errorf("the %s image is missing in this zip or has the wrong size", i.Partition)
 		}
 		images, files = append(images, i), append(files, pack.File[at])
