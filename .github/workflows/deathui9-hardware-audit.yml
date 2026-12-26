@@ -3,13 +3,16 @@ name: DeathUI 9 hardware audit
 # phone: HALs, kernel files, properties, features. It is compared with the DeathUI 9 system to find what the donor's system
 # asks of the A55 and does not get. The A55's own One UI 9 (EZJ1, a reference only) is read in the same way, and its code is
 # compared with ours: where the same method has another number, that number describes the phone.
+# The settings that both systems change with overlay packages are listed too, because some of them fell between the donor's
+# system and the A55's older product partition.
 # This builds nothing: the artifacts hold names, numbers and hashes, no file of the firmware.
 # It also checks that the values we call the A55's own (afterlife/a55_features.py) are the ones of that system.
 on:
   workflow_dispatch:
   push:
     branches: [recovery/a55x-test]
-    paths: [.github/workflows/deathui9-hardware-audit.yml, tools/hardware_names.py, tools/build_differences.py, afterlife/a55_features.py]
+    paths: [.github/workflows/deathui9-hardware-audit.yml, tools/hardware_names.py, tools/build_differences.py, tools/overlays.sh,
+            afterlife/a55_features.py]
 permissions:
   contents: read
 concurrency:
@@ -72,7 +75,7 @@ jobs:
           set -euo pipefail
           mkdir -p mounted/{system,product} report
           for i in system product; do sudo mount -o loop,ro,nodev,nosuid,noexec "work/images/$i.img" "mounted/$i"; done
-          for apk in mounted/product/overlay/*.apk; do echo "== ${apk#mounted}" && ./aapt2 dump resources "$apk"; done | xz > report/overlays-b-byi1.txt.xz
+          sudo bash tools/overlays.sh "$PWD/aapt2" mounted system product | xz > report/overlays-b-byi1.txt.xz
           sudo python3 -I tools/hardware_names.py "$PWD/report/stock-b-byi1.json.xz" "=$PWD/mounted/system" "/product=$PWD/mounted/product"
           ls -l report
       - uses: actions/upload-artifact@v4
@@ -166,9 +169,7 @@ jobs:
           sudo mount -o loop,ro,nodev,nosuid,noexec ours.img mounted/ours
           for i in system product vendor odm; do sudo mount -o loop,ro,nodev,nosuid,noexec "work/images/$i.img" "mounted/$i"; done
           sudo grep -hE '^ro\.(build\.version\.(incremental|sdk|oneui)|vendor\.build\.version\.incremental)=' mounted/system/system/build.prop mounted/vendor/build.prop
-          for apk in $(sudo find mounted/{product,vendor,odm}/overlay -name '*.apk'); do
-            echo "== ${apk#mounted}" && sudo ./aapt2 dump resources "$apk"
-          done | xz > report/overlays-e-ezj1.txt.xz
+          sudo bash tools/overlays.sh "$PWD/aapt2" mounted system product vendor odm | xz > report/overlays-e-ezj1.txt.xz
           sudo AAPT2="$PWD/aapt2" python3 tools/build_differences.py "$PWD/report/differences-e-ezj1.txt.xz" "$PWD/mounted/ours" "$PWD/mounted/system"
           sudo python3 -I tools/hardware_names.py "$PWD/report/stock-e-ezj1.json.xz" "=$PWD/mounted/system" "/product=$PWD/mounted/product" "/vendor=$PWD/mounted/vendor" "/odm=$PWD/mounted/odm"
           ls -l report
