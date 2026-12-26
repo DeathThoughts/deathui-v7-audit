@@ -1,0 +1,79 @@
+name: DeathUI 9 hardware audit
+# Reads the A55's own stock system (BYI1, the firmware of our vendor) and keeps a list of the names it uses to talk to the
+# phone: HALs, kernel files, properties, features. It is compared with the DeathUI 9 system to find what the donor's system
+# asks of the A55 and does not get. This builds nothing: the artifact holds names and hashes, no file of the firmware.
+on:
+  workflow_dispatch:
+  push:
+    branches: [recovery/a55x-test]
+    paths: [.github/workflows/deathui9-hardware-audit.yml, tools/hardware_names.py]
+permissions:
+  contents: read
+concurrency:
+  group: hardware-audit
+  cancel-in-progress: true
+jobs:
+  names:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      STOCK_REPO: neguinmaisbrabo-design/deathui-a55-integration
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: neguinmaisbrabo-design/deathui-a55-integration
+          ref: f45dc90ce48e9a11a92b4503dbf9c6c91841eeb8
+          token: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+          persist-credentials: false
+          path: integration-source
+      - name: Free disk space and install the tools
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -q && sudo apt-get install -yq lz4 android-sdk-libsparse-utils
+      - name: Take the stock system and product out of the super image
+        env:
+          GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work/images
+          gh release download stock-a556b-byi1-super -R "$STOCK_REPO" -p 'particao.completa.a556b.*' -D work
+          (cd work && sha256sum -c <<'SUMS'
+          6cf42b64ac79141e31b1e0551db1effd58962ef460eaf1553fc52fe1737cddd2  particao.completa.a556b.001
+          dfb063b901b61d0ea989a93c8e21447ed4d32eaf229e40b2903f7cdcb78d4b39  particao.completa.a556b.002
+          0da971e9f8397fe459e84448f4625ad609333197715d67e64a8f87b84e2b8a96  particao.completa.a556b.003
+          SUMS
+          )
+          cat work/particao.completa.a556b.00{1,2,3} > work/super.zip && rm work/particao.*
+          name=$(unzip -Z1 work/super.zip | grep -E '(^|/)super\.img(\.lz4)?$')
+          case $name in
+            *.lz4) unzip -p work/super.zip "$name" | lz4 -dc > work/super.img;;
+            *) unzip -p work/super.zip "$name" > work/super.img;;
+          esac
+          rm work/super.zip
+          if [[ $(od -An -tx1 -N4 work/super.img | tr -d ' \n') == 3aff26ed ]]; then
+            simg2img work/super.img work/super.raw && rm work/super.img
+          else
+            mv work/super.img work/super.raw
+          fi
+          python3 integration-source/scripts/lpunpack.py work/super.raw work/images system product
+          rm work/super.raw
+          sha256sum -c <<'SUMS'
+          6ebb65180eebe02e6a1dd118ea8bd3ef233e2913686884ae65e4bc9e463088d9  work/images/system.img
+          014fac69093b864f02e142de67a6447ddff8939ce7ef8fd6702f9c830a282acc  work/images/product.img
+          SUMS
+      - name: List the names
+        run: |
+          set -euo pipefail
+          mkdir -p mounted/{system,product} report
+          for i in system product; do sudo mount -o loop,ro,nodev,nosuid,noexec "work/images/$i.img" "mounted/$i"; done
+          sudo python3 -I tools/hardware_names.py "$PWD/report/stock-b-byi1.json.xz" "=$PWD/mounted/system" "/product=$PWD/mounted/product"
+          sudo umount mounted/system mounted/product
+          ls -l report
+      - uses: actions/upload-artifact@v4
+        with:
+          name: a55-stock-names
+          path: report/stock-b-byi1.json.xz
+          retention-days: 3
+          compression-level: 0
