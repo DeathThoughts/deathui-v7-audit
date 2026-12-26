@@ -221,7 +221,8 @@ In guided mode record each check separately as PASS, FAIL, WARNING or NOT TESTED
 | Existing fingerprint, AOD, wake, lock and unlock cycles | NOT TESTED | NOT TESTED |
 | Registering a face | NOT TESTED | NOT TESTED |
 | USB stick, mouse or keyboard on the phone ([cause](AFTERLIFE.md#usb-devices-otg)) | NOT TESTED, the same code as on the A556B | FAIL (bug report of 23 December, second tester): the kernel refuses the state of the lock and blocks USB devices |
-| GPU rendering, app switching, thermal behavior, service and SystemUI stability | NOT TESTED | NOT TESTED |
+| Heat limits ([what the log shows](#the-heat-limits-are-the-a55s-own)) | NOT TESTED, the same files as on the A556B | PASS (bug report of 23 December, second tester): the A55's own limits, up to 43 °C |
+| GPU rendering, app switching, service and SystemUI stability | NOT TESTED | NOT TESTED |
 
 Use only features already supported and permitted locally. Skip anything unavailable. Use consenting contacts only. Never call emergency services for a test or attempt payments. Stop and escalate boot loops, data loss, unusable calling, abnormal heat or a security regression.
 
@@ -281,6 +282,19 @@ adb logcat -b all -d > face.txt
 ```
 
 The log stays private: it can have names, numbers and addresses in it.
+
+## The heat limits are the A55's own
+
+The device health app of the donor carries the limits of the Galaxy S26 FE, whose chip and case are others. It does not use them: `framework.jar` hands the app the A55's policy when it asks for its own ([how](../BYI4_COMPATIBILITY.md)). A bug report of an SM-A556B with Beta 1 shows that this works. The app logged 2792 samples between 20 and 23 December 2026, and its limits change at the temperatures of the A55's policy:
+
+| At the back of the phone | What the app limits |
+|---|---|
+| up to 37 °C | the short boost of the CPU above its normal speed, to 2400 MHz |
+| from 38 °C | that boost to 2208 MHz, the screen to brightness level 215 |
+| from 40 °C | no boost any more, the screen to level 172 |
+| 42 and 43 °C | the CPU down to 1632 MHz, the GPU to 1152 MHz |
+
+The donor's policy has 2688 and 2496 MHz at the first two steps, and no sample has them. **The name of the policy in `/system/etc/floating_feature.xml` has to stay the donor's** (`siop_r14s_s5e9955`): the A55's policy inside `framework.jar` is encrypted with that name, so with the A55's name the app could not open it.
 
 ## Boot and steady-state sampling
 
