@@ -12,7 +12,7 @@ Everything in the image stays byte-for-byte the same except:
   * the list of what the phone can do, which described the donor's hardware (a55_features.py);
   * the two build.props, whose build number becomes the one below and whose version is
     bumped, so that Android treats the swap as an update without a wipe (see VERSION_LINES),
-    and one more default in the system's (see DEFAULTS);
+    and a few more defaults in the system's (see DEFAULTS);
   * the pre-compiled code of the framework and of the two apps (oat/arm64/vdex), removed so the
     phone recompiles the changed code from its new dexes on first boot. The freed blocks take the
     bigger new files, so the image keeps its exact size (erofs.Graft, proven in grafttest);
@@ -65,7 +65,16 @@ VERSION_LINES = {
 # chip for SBC, aptX and SSC. This is the switch "Disable Bluetooth A2DP hardware offload" of the developer options, turned
 # on: the app and its native library read it and then encode everything themselves, as they always do for AAC. It is only a
 # default. Whoever used the switch keeps their own value, and it still works in both directions.
-DEFAULTS = {"persist.bluetooth.a2dp_offload.disabled": "true"}
+#
+# With the motion smoothness on Adaptive the screen changes between 60 and 120 Hz. On this kind of panel the eye can see that
+# in the dark, so One UI stays at 120 Hz below a brightness or a light around the phone, and again in bright sun. The limits
+# are built into framework.jar, and ours has those of the donor's screen (89,91 and 260,2500). It asks these two properties
+# first. The values are from the A55's own One UI 9 (EZJ1). Only the system server can read them, and only it needs them.
+DEFAULTS = {
+    "persist.bluetooth.a2dp_offload.disabled": "true",
+    "persist.dm.passive.display_brightness": "84,84",
+    "persist.dm.passive.ambient_brightness": "200,3500",
+}
 
 
 def new_props(path, text):

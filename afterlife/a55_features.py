@@ -57,6 +57,12 @@ VALUES = {
     "CAMERA_SUPPORT_AIFRC": ("TRUE", None),
     "CAMERA_CONFIG_AIFRC_SPEC": ("480,480,3840,2160,23,61,HDR", None),
     "CAMERA_CONFIG_AIFRC_EXTENSIONS": ("MP_PLAYBACK_SPEC:480,480,1920,1440,23,31,HDR", None),
+    # Portrait videos. The camera app offered them in 4K, with a zoom that slides, with stabilisation, and with 30 pictures
+    # a second for every effect. The A55 makes them in Full HD, at 1x or 2x, and with 24 pictures for the heavier effects.
+    "CAMERA_SUPPORT_4K_PORTRAITVIDEO": ("TRUE", None),
+    "CAMERA_SUPPORT_SEAMLESS_PORTRAITVIDEO": ("TRUE", None),
+    "CAMERA_SUPPORT_VDIS_PORTRAITVIDEO": ("TRUE", None),
+    "CAMERA_SUPPORT_30FPS_ALL_PORTRAITVIDEO": ("TRUE", None),
     # Five models that are compiled for the AI unit of the donor's chip.
     "MMFW_SUPPORT_MEDIA_CONTEXT_ANALYZER": ("TRUE", None),
     "MMFW_CONFIG_MEDIA_CONTEXT_ANALYZER_CORE": ("NPU", None),

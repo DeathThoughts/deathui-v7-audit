@@ -112,7 +112,9 @@ ro.system_ext.build.version.incremental=S741BXXS3AZK1
         for path, text in self.PROPS.items():
             new = graft.new_props(path, text).splitlines()
             if path == '/system/build.prop':
-                self.assertEqual(new.pop(), 'persist.bluetooth.a2dp_offload.disabled=true')
+                self.assertEqual([new.pop() for _ in graft.DEFAULTS][::-1], [
+                    'persist.bluetooth.a2dp_offload.disabled=true', 'persist.dm.passive.display_brightness=84,84',
+                    'persist.dm.passive.ambient_brightness=200,3500'])
             for before, after in zip(text.splitlines(), new, strict=True):
                 name = before.split('=')[0]
                 if name in graft.VERSION_LINES[path]:
@@ -126,7 +128,8 @@ ro.system_ext.build.version.incremental=S741BXXS3AZK1
     def test_another_build_prop_stops_it(self):
         path, text = '/system/build.prop', self.PROPS['/system/build.prop']
         for wrong in (text.replace('ro.build.version.incremental=', 'x='), text + 'ro.build.display.id=twice\n', text.replace('AZK1', 'AZK2'),
-                      text + 'persist.bluetooth.a2dp_offload.disabled=false\n', text.rstrip('\n'), graft.new_props(path, text)):
+                      text + 'persist.bluetooth.a2dp_offload.disabled=false\n', text + 'persist.dm.passive.ambient_brightness=1,2\n',
+                      text.rstrip('\n'), graft.new_props(path, text)):
             with self.assertRaises(ValueError):
                 graft.new_props(path, wrong)
 
