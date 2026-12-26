@@ -9,8 +9,9 @@
 #   open  CLASS or MEMBER                    other classes may use it
 #
 # Every hook reads the toggle first; with the toggle off it returns the real value, so a
-# build with all toggles off behaves exactly like Beta 1. The one exception is Knox Guard, which
-# has no toggle and never starts. No Samsung code is in this repo:
+# build with all toggles off behaves exactly like Beta 1. Two hooks have no toggle, because they
+# repair something: Knox Guard, which never starts, and the state of the USB lock, which the A55's
+# kernel did not understand. No Samsung code is in this repo:
 # these lines only name the methods of the image's own files to change.
 #
 # This file covers the toggles that live in framework.jar, services.jar and knoxsdk.jar. The ones
@@ -77,6 +78,9 @@ start Lcom/android/server/am/ActivityManagerService;->enterSafeMode()V          
 # --- No Knox Guard, and no toggle for it: its service held up every start by 75 seconds. This is the only question about
 #     a factory build in the method, and it decides about this service alone. graft.py takes its two apps out ---
 call  Lcom/android/server/SystemServer;->startOtherServices(Lcom/android/server/utils/TimingsTraceAndSlog;)V  Landroid/os/FactoryTest;->isFactoryBinary()Z  1  com.deathui.afterlife.hooks.KnoxGuardHook
+
+# --- USB devices (OTG), and no toggle for it: the only place that tells the kernel whether the phone is locked ---
+call  Lcom/android/server/usb/UsbHostRestrictor;->writeScrLckBlkSysNodetoFile(Ljava/lang/String;)V  Landroid/os/FileUtils;->stringToFile(Ljava/lang/String;Ljava/lang/String;)V  1  com.deathui.afterlife.hooks.UsbHook
 
 [knoxsdk.jar]
 

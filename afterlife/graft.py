@@ -46,8 +46,8 @@ REMOVE_APPS = [SYS + "/priv-app/KnoxGuard", SYS + "/priv-app/SIAAgent"]
 DISPLAY_ID = "DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 2]"
 DONOR = "S741BXXS3AZK1"
 # Goes up with every build that changes an app or the framework, or a phone with the build before keeps what it read from
-# that one. BUILD 2 only changes the system's build.prop, so it still has the number of BUILD 1.
-REVIVED = DONOR + ".rev3"
+# that one.
+REVIVED = DONOR + ".rev4"
 # The lines that make it an update. The package manager compares the fingerprints and reads the apps again, and the search
 # of Settings compares the incremental and indexes the new page. init makes ro.build.fingerprint out of the incremental.
 # ro.build.PDA has the same text and stays: Knox, DualDAR and the themes take that one apart like a Samsung version.
