@@ -1,0 +1,75 @@
+name: Build DeathUI 9 E/B offline candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: [integration/deathui9-a556b]
+    paths: [.github/workflows/build-deathui9-eb-offline.yml, tools/build-eb-offline-candidate.py]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check authorized read access to source repositories
+        env:
+          GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh api repos/DeathThoughts/deathui-v7-audit/actions/artifacts/15991655313 --jq '{id,name,expired}'
+          gh api repos/neguinmaisbrabo-design/deathui-a55-integration/actions/artifacts/16837450210 --jq '{id,name,expired}'
+      - uses: actions/checkout@v4
+        with:
+          repository: neguinmaisbrabo-design/deathui-a55-integration
+          ref: 60473f4fbf4b8a1aa46317ae5ddf45bc1b23bc25
+          token: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+          persist-credentials: false
+          path: integration-source
+      - name: Prepare filesystem tooling and runner space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk
+          sudo apt-get update
+          sudo apt-get install -y erofs-utils
+          df -h .
+      - uses: actions/download-artifact@v4
+        with:
+          repository: DeathThoughts/deathui-v7-audit
+          run-id: 47657134926
+          name: DeathUI9-A556E-BYI4-1.0.5-EXPERIMENTAL
+          github-token: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+          path: rom
+      - uses: actions/download-artifact@v4
+        with:
+          repository: neguinmaisbrabo-design/deathui-a55-integration
+          run-id: 49446854028
+          name: a55-eb-vendor-source-NOT-FLASHABLE
+          github-token: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+          path: inputs
+      - name: Verify actual BYI1 and BYI4 candidate size and provenance
+        run: |
+          python3 tools/prepare-a55-target.py --model SM-A556B --stock-reference references/byi1-system-reference.json --system rom/system.img --system-sha256 f35c48bde7b20bde8a80dff6a19476aeb87e2639458494fc6d6b3660adec0a64 --output B-target.json
+          python3 tools/prepare-a55-target.py --model SM-A556E --system rom/system.img --system-sha256 f35c48bde7b20bde8a80dff6a19476aeb87e2639458494fc6d6b3660adec0a64 --output E-target.json
+      - name: Rebuild exact corrected model-specific vendor filesystems
+        run: |
+          sudo python3 tools/build-eb-offline-candidate.py --system rom/system.img --bundle inputs/a55-eb-vendor-source.tar.gz --integration integration-source --work staging --out candidates
+          sudo cp B-target.json E-target.json candidates/
+          sudo chmod -R a+rX candidates
+      - name: Retain one unmodified shared system candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: DeathUI9-1.0.5-EB-SHARED-SYSTEM-OFFLINE
+          path: rom/system.img
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+      - name: Retain verified vendor candidates, not for flashing
+        uses: actions/upload-artifact@v4
+        with:
+          name: DeathUI9-1.0.5-EB-VENDORS-OFFLINE-NOT-FLASHABLE
+          path: candidates/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0

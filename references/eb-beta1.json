@@ -1,0 +1,414 @@
+{
+  "schema": 1,
+  "status": "EXPERIMENTAL_OFFLINE_NOT_FLASH_APPROVED",
+  "flash_approved": false,
+  "runtime_validated": false,
+  "source_version": "1.0.5",
+  "donor": "S741BXXS3AZK1",
+  "commit": "ec0d526ee1892f099b53f2ec78ca54207ed04642",
+  "run": 49648289587,
+  "job": 152913702435,
+  "package": {
+    "artifact": 16932513620,
+    "name": "DeathUI9-EB-CAMERA-CONSOLIDATED-EXPERIMENTAL",
+    "bytes": 7644913352,
+    "sha256": "a4ff99e2530e0dfabf6bd2ba665ea1efdda14068d155187b0abf1b452de4ccc5",
+    "expires": "2027-03-15T21:10:48Z",
+    "companion_sha256": {
+      "STATUS.txt": "75f89929254571393d2f7bf3750da0daa32beadd4570b5706bd447e7a95e5e79",
+      "validate-eb-runtime.sh": "47f5f2b4d3e03931f58f0d6824a1c02fe280b5cc65bf47842afd4b06e95575fe"
+    }
+  },
+  "evidence": {
+    "validation": {
+      "run": 49648289587,
+      "artifact": 16932821383,
+      "sha256": "7bdc88b3ca9c671b05fd37c33891fe5c38fb69e32cbbefc096fef8f35620a265",
+      "bytes": 4004
+    },
+    "base": {
+      "run": 49595924778,
+      "artifact": 16909356172,
+      "sha256": "64ef4d314a11e9a01111b603b71eff65f0b7af410806e254c3c4113f7a61cb51",
+      "bytes": 3893
+    },
+    "stock": {
+      "run": 49396464245,
+      "artifact": 16811511466,
+      "sha256": "010096bb893600f34a4468c7532d538d2cc06ebeddc82688bd6c57f4748697ea",
+      "bytes": 1360059
+    },
+    "vintf": {
+      "run": 49558078172,
+      "artifact": 16888067508,
+      "sha256": "0b04cb2eb00cec96acedfb48cab852b431f87ba7179887c37b72c49e3588da3d",
+      "bytes": 14034
+    },
+    "stock_E": {
+      "run": 49551594224,
+      "artifact": 16888115091,
+      "sha256": "51ad63007c0bdf244e85daa14ac6f3b99e77b1ab66f5d6c0a682f591838e03e2",
+      "bytes": 114941
+    },
+    "stock_B": {
+      "run": 49478712597,
+      "artifact": 16851498358,
+      "sha256": "19c261f16d66f42e3373a29f22f983063c9dc2c7363822c2359ec94e83569e6f",
+      "bytes": 136700
+    }
+  },
+  "system": {
+    "file": "system-OFFLINE.img",
+    "sha256": "a77ef04ce0f0b490098b1e951a7f2ef2b8226df5db8f6ca95298dba7a9006081",
+    "bytes": 6429159424,
+    "verified_entries": 7538
+  },
+  "base": {
+    "sha256": "f480bcec387c51a198f1be86b0bc29574bdf66fb7a1512c5a1c0ae4d03d2118e",
+    "bytes": 6412652544,
+    "verified_entries": 7506,
+    "source_sha256": "f35c48bde7b20bde8a80dff6a19476aeb87e2639458494fc6d6b3660adec0a64"
+  },
+  "matrix_sha256": "23072a8d74102cc340d1302165a4fc65d5b88cb83cf91814eb58465bcdf8e987",
+  "sgpu_sha256": "9e12a3f43826d1719f08f3002a7aaaf27bf46e8bb7947bae36a1f37b0106836d",
+  "manifest_sha256": "bd5aae58936a74cd326de1d37e8ac724a815bdb79192211a744dcbdf6b9181f9",
+  "profiles": {
+    "SM-A556E": {
+      "firmware": "A556EXXSABYI4",
+      "stock_archive_sha256": "338faf7713ed6b917f17d87eb820e5a080f71158d098694833c213a0a0e1db9d",
+      "stock": {
+        "vendor_boot": {
+          "sha256": "5c9fd2b5af72ecc5a23070dc4530e1f8f696ab90b65f5810ab044d22e287ef58",
+          "bytes": 67108864
+        },
+        "vendor": {
+          "sha256": "77808534a62c6a8cf743569bbc3b1bca697c0124c3264d8f7bee82246c16a96d",
+          "bytes": 1480421376
+        },
+        "vendor_dlkm": {
+          "sha256": "2d3a2ae1f890c5c66f88ddb334f9d7d72a6fae71e06f6d3b3fc439c3faf1e91b",
+          "bytes": 5361664
+        },
+        "system_dlkm": {
+          "sha256": "4656bf13dade663bff081ef2ad5dac0d1809f9a7e6cc86d08e216a91663d767b",
+          "bytes": 12455936
+        },
+        "odm": {
+          "sha256": "68798146903a0cd6454223b43b17777551831ebe4c1fe9dfad655a19d548738a",
+          "bytes": 1589248
+        },
+        "system": {
+          "sha256": "5b427f94769ee34e8e7b17cf4e8948dc95eb3ddabdddd837e0ffdc972fca2f10",
+          "bytes": 6937096192
+        },
+        "product": {
+          "sha256": "4480acd92a0916a87bc9b498ccb21e9e81051aab9fd8a5ac30993e6629f6c0f5",
+          "bytes": 1887694848
+        }
+      },
+      "vendor": {
+        "file": "SM-A556E-vendor-OFFLINE.erofs",
+        "sha256": "e6b45278817f8ed541c729a6860ec87299da75237217bab0b16b2fe4f1708376",
+        "bytes": 607727616
+      },
+      "hardware": "NOT TESTED"
+    },
+    "SM-A556B": {
+      "firmware": "A556BXXSABYI1",
+      "stock_archive_sha256": "7b2ed40786ecab5b37184999c20274624160c912c27d5c0c3c8a68cc929b2ae8",
+      "stock": {
+        "vendor_boot": {
+          "sha256": "ebabf015c20462cc0dcaa3b304a176ecabea7709e4c85421bc0fa20a8dd3fc9b",
+          "bytes": 67108864
+        },
+        "vendor": {
+          "sha256": "e3fa56d3dab9f8c907ffea104eed3d48105ca8acfa20e44085ee10fdc514053b",
+          "bytes": 1481334784
+        },
+        "vendor_dlkm": {
+          "sha256": "2e194c3807b69eefba66ac79108d7adaf7c65b812b8950455b320e82feeb19d1",
+          "bytes": 5361664
+        },
+        "system_dlkm": {
+          "sha256": "86daae6bf95ccac4b0068c7baa0d69d6a273f187f948353df752905f88add3ca",
+          "bytes": 12455936
+        },
+        "odm": {
+          "sha256": "b1cfe01b0dac3976c1185f8f62bfb34ebecb1351cbf8836a29e149a6621be07e",
+          "bytes": 1589248
+        },
+        "product": {
+          "bytes": 1885954048,
+          "sha256": "014fac69093b864f02e142de67a6447ddff8939ce7ef8fd6702f9c830a282acc"
+        },
+        "system": {
+          "bytes": 7211151360,
+          "sha256": "6ebb65180eebe02e6a1dd118ea8bd3ef233e2913686884ae65e4bc9e463088d9"
+        }
+      },
+      "vendor": {
+        "file": "SM-A556B-vendor-OFFLINE.erofs",
+        "sha256": "eb898202efde34e749914689ea614fa3f51d7c93277b353552c1385a220d618e",
+        "bytes": 608006144
+      },
+      "hardware": "NOT TESTED"
+    }
+  },
+  "vintf_unresolved": [
+    "vendor.samsung.hardware.audio@1.0::ISehDevicesFactory/default",
+    "vendor.samsung.hardware.gnss.ISehGnss/default (@3)",
+    "vendor.samsung.hardware.khdm.ISehKhdm/default (@1)",
+    "vendor.samsung.hardware.snap.ISehSnap/default (@2)",
+    "vendor.samsung.hardware.tlc.blockchain@1.0::ISehBlockchain/default",
+    "vendor.samsung.hardware.tlc.iccc@1.0::ISehIccc/default",
+    "vendor.samsung.hardware.tlc.kg.ISehKg/default (@2)",
+    "vendor.samsung.hardware.tlc.payment@1.0::ISehTlcPayment/default"
+  ],
+  "camera": {
+    "payload_sha256": "24d06c39acf1951ccdec7e6947ea55aa9d1b7cc9ea7261180d0c03f5912951ec",
+    "feature_sha256": "3b442ad4e04be0383b0132879124ef633a4e27f5102e3d4608dd81fc7e08d488",
+    "stock_feature_sha256": "2d08a0534bb9b7ee87d6e431e560eeba67bf0689bd20b9784b55cc1f99ca044a",
+    "property": "debug.stagefright.c2inputsurface=-1",
+    "build_prop": {
+      "path": "system/build.prop",
+      "old_sha256": "0eb605280122ed34f4aad5ba04d5b777a90879f8a0eb842e664876651feb017a",
+      "new_sha256": "a310d120c60f898f8561ed87f36661102b246ab30bf68f5ce1af1b6df18ab9f3"
+    },
+    "files": {
+      "system/etc/hdeath/vendor_overlay/etc/aip/config/BayerAIPhoto_PCC_Config-timestamp": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0,
+        "component": "AIP",
+        "source": "tester-unverified"
+      },
+      "system/etc/hdeath/vendor_overlay/etc/aip/config/PCC_Config_TTSR-timestamp": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0,
+        "component": "AIP",
+        "source": "tester-unverified"
+      },
+      "system/etc/hdeath/vendor_overlay/etc/aip/config/localtm_tuning_data-timestamp": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0,
+        "component": "AIP",
+        "source": "tester-unverified"
+      },
+      "system/etc/hdeath/vendor_overlay/etc/aip/config/pcc_config_bayerAIPhoto_front.json": {
+        "sha256": "0c4bf4c277f170abf71974dc6f672cf4d0e6fc44592de9db38f4269856168849",
+        "bytes": 47462,
+        "component": "AIP",
+        "source": "tester-unverified"
+      },
+      "system/etc/hdeath/vendor_overlay/etc/aip/config/pcc_config_bayerAIPhoto_wide.json": {
+        "sha256": "247d91e73e2bbb43f6ff1a4e54afc7e335262aa03d9b68a4cefb39ef0b73a6a4",
+        "bytes": 25743,
+        "component": "AIP",
+        "source": "tester-unverified"
+      },
+      "system/etc/hdeath/vendor_overlay/etc/aip/config/pcc_config_sr_m1_3k1_t.json": {
+        "sha256": "16475f73f5f7caf001bc36d71846abb7999e7400ee5c8f3a7c8dbe7fd951d010",
+        "bytes": 31776,
+        "component": "AIP",
+        "source": "tester-unverified"
+      },
+      "system/etc/hdeath/vendor_overlay/etc/aip/config/pcc_config_sr_z8_gn3_w.json": {
+        "sha256": "ff324f2540b175e618cd855dd6619e7c24eeb238e9b8bba8618a16eb85432935",
+        "bytes": 31781,
+        "component": "AIP",
+        "source": "tester-unverified"
+      },
+      "system/etc/hdeath/vendor_overlay/etc/aip/config/pcc_front_night_flashoff.json": {
+        "sha256": "427b03daecaad671633d35fe86e88bee3b1b6c51b81e861a2ac1507bf7f3a5bb",
+        "bytes": 125839,
+        "component": "AIP",
+        "source": "tester-unverified"
+      },
+      "system/etc/hdeath/vendor_overlay/etc/aip/config/pcc_front_night_flashon.json": {
+        "sha256": "427b03daecaad671633d35fe86e88bee3b1b6c51b81e861a2ac1507bf7f3a5bb",
+        "bytes": 125839,
+        "component": "AIP",
+        "source": "tester-unverified"
+      },
+      "system/etc/hdeath/vendor_overlay/etc/aip/config/pcc_tele1_night.json": {
+        "sha256": "8ca0e859d000c4b2788d2fc10922cedaca27af7e630101c48c88491c09920029",
+        "bytes": 23680,
+        "component": "AIP",
+        "source": "tester-unverified"
+      },
+      "system/etc/hdeath/vendor_overlay/etc/aip/config/pcc_tunefile_map.txt": {
+        "sha256": "48355a9a8f55376e9154beea838ddc90a3850d0aca3ff9f6000557adb450d347",
+        "bytes": 2416,
+        "component": "AIP",
+        "source": "tester-unverified"
+      },
+      "system/etc/hdeath/vendor_overlay/etc/aip/config/pcc_uw_night.json": {
+        "sha256": "39b49f218b005d46fbdccd9dc819e5e91e954941cde22513759ce3f332086fac",
+        "bytes": 23632,
+        "component": "AIP",
+        "source": "tester-unverified"
+      },
+      "system/etc/hdeath/vendor_overlay/etc/aip/config/pcc_wide_night.json": {
+        "sha256": "afd107cf0f30ed917681b40ca03e7d94a305d5d22e07fb3367726729c650fed3",
+        "bytes": 23632,
+        "component": "AIP",
+        "source": "tester-unverified"
+      },
+      "system/etc/hdeath/vendor_overlay/etc/petdetector/studio_pd/config_thresholds.json": {
+        "sha256": "9a3781b103ab42a3d69998703f9a5653cf004530e22a24c14cc95e629411ef68",
+        "bytes": 84,
+        "component": "Gallery",
+        "source": "tester-reported-S741BXXS3AZK1"
+      },
+      "system/etc/hdeath/vendor_overlay/etc/petdetector/studio_pd/studio_pd_cnn.info": {
+        "sha256": "462fd015d47e5b744c83a93e621a3b48714a4211318f7d3f6df71b442198636a",
+        "bytes": 207,
+        "component": "Gallery",
+        "source": "tester-reported-S741BXXS3AZK1"
+      },
+      "system/etc/hdeath/vendor_overlay/etc/petdetector/studio_pd/studio_pd_cnn.tflite": {
+        "sha256": "660055dc8c8012532325e763ae55e858602df751b2b8e790c86122e90554b279",
+        "bytes": 6300360,
+        "component": "Gallery",
+        "source": "tester-reported-S741BXXS3AZK1"
+      },
+      "system/etc/init/hdeath_vendor_overlay.rc": {
+        "sha256": "22ad5b386d8e5f34429862e75d44fa0f13ef4f170a1c539aca40990a7b369e6c",
+        "bytes": 499,
+        "component": "init",
+        "source": "tester-init"
+      },
+      "system/lib64/libAIQSolution_MPI.camera.samsung.so": {
+        "sha256": "f308961f2ea8c1ac7f4d0b8940364d3d6a53b593ceb57ab8f184e3c28bf1002b",
+        "bytes": 995048,
+        "component": "Night",
+        "source": "tester-donor-adapted",
+        "abi": "ELF64-LE-AArch64",
+        "android_ident": 29,
+        "needed": [
+          "liblog.so",
+          "libc.so",
+          "libm.so",
+          "libdl.so"
+        ]
+      },
+      "system/lib64/libLocalTM_pcc.camera.samsung.so": {
+        "sha256": "293569dc0ae0885d855b3ee69b17b5eae606c29d0a9abe8b838e4e32b4b62c54",
+        "bytes": 282536,
+        "component": "Night",
+        "source": "tester-reported-A55",
+        "abi": "ELF64-LE-AArch64",
+        "android_ident": 26,
+        "needed": [
+          "libc++.so",
+          "liblog.so",
+          "libdl.so",
+          "libc.so"
+        ]
+      },
+      "system/lib64/libMultiFrameProcessing30.camera.samsung.so": {
+        "sha256": "096ec0dcb076b75f89a2037281733707cad5cd5967181b6b0e2fab871577e61c",
+        "bytes": 10054120,
+        "component": "Night",
+        "source": "tester-reported-A55",
+        "abi": "ELF64-LE-AArch64",
+        "android_ident": 33,
+        "needed": [
+          "libcutils.so",
+          "libc++.so",
+          "libion.so",
+          "liblog.so",
+          "libMultiFrameProcessing30.snapwrapper.camera.samsung.so",
+          "libMultiFrameProcessing30Tuning.camera.samsung.so",
+          "libutils.so",
+          "libutilscallstack.so",
+          "libjpeg.so",
+          "libc.so",
+          "libm.so",
+          "libdl.so"
+        ]
+      },
+      "system/lib64/libMultiFrameProcessing30.snapwrapper.camera.samsung.so": {
+        "sha256": "014285be31724fc25b73cc54ce1486e9d24ff512a5396317e3f8f1a931815e7e",
+        "bytes": 27280,
+        "component": "Night",
+        "source": "tester-reported-A55",
+        "abi": "ELF64-LE-AArch64",
+        "android_ident": 33,
+        "needed": [
+          "libsnap_aidl.snap.samsung.so",
+          "libcutils.so",
+          "libc++.so",
+          "libion.so",
+          "liblog.so",
+          "libc.so",
+          "libm.so",
+          "libdl.so"
+        ]
+      },
+      "system/lib64/libMultiFrameProcessing30Tuning.camera.samsung.so": {
+        "sha256": "addfd2874f2427af13f38ee87337cdc6c850b32de386135199a14a2c0ce7e5dc",
+        "bytes": 4105120,
+        "component": "Night",
+        "source": "tester-reported-A55",
+        "abi": "ELF64-LE-AArch64",
+        "android_ident": 33,
+        "needed": [
+          "libc++.so",
+          "libc.so",
+          "libm.so",
+          "libdl.so"
+        ]
+      },
+      "system/lib64/libSwIsp_core.camera.samsung.so": {
+        "sha256": "528756f5b10f7f71faeab5ba863aa379fcaa338d8cc540b8a1dc6130477fafc0",
+        "bytes": 854080,
+        "component": "Night",
+        "source": "tester-reported-A55",
+        "abi": "ELF64-LE-AArch64",
+        "android_ident": 26,
+        "needed": [
+          "libsnap_aidl.snap.samsung.so",
+          "liblog.so",
+          "libc.so",
+          "libm.so",
+          "libdl.so"
+        ]
+      },
+      "system/lib64/libSwIsp_wrapper_v1.camera.samsung.so": {
+        "sha256": "2ff70f48a74ddd9ec085ac5276c17c0bf5f6853583e5ebedd1f55a64da4a7638",
+        "bytes": 34640,
+        "component": "Night",
+        "source": "tester-reported-A55",
+        "abi": "ELF64-LE-AArch64",
+        "android_ident": 26,
+        "needed": [
+          "libSwIsp_core.camera.samsung.so",
+          "libc++.so",
+          "liblog.so",
+          "libc.so",
+          "libdl.so"
+        ]
+      },
+      "system/lib64/libhigh_dynamic_range.arcsoft.so": {
+        "sha256": "1633f03383dcc7c66961eb1da563258fb41a0a2fd819dc8a7fb08c84469786c0",
+        "bytes": 4043296,
+        "component": "HDR",
+        "source": "tester-reported-A55",
+        "abi": "ELF64-LE-AArch64",
+        "android_ident": 24,
+        "needed": [
+          "libmpbase.so",
+          "liblog.so",
+          "libc.so",
+          "libm.so",
+          "libdl.so"
+        ]
+      }
+    }
+  },
+  "erofs_tools": {
+    "version": "1.8.6-1",
+    "mkfs.erofs": "544e2e502db2302710d7ffdb115eeb26bec374fb4a1ecf12c7aec1156dacc94c",
+    "fsck.erofs": "09bdee6a2dc7ccdc05547470d2b1f66dc5e1007890b8c3d8f1352e5767eb6b29"
+  }
+}

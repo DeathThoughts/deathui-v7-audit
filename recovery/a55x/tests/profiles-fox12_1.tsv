@@ -1,0 +1,5 @@
+# Uname release/base version<TAB>uname version or *<TAB>module-set directory.
+# * ignores -/+ localversion suffixes and the build date; module CRC checks remain enabled.
+# The stock bank retains the original E/B SGPU replacement and its ABI audit.
+6.1.93	*	6.1.93-android14-11
+6.1.177	*	6.1.177-g8037df8b3a8c

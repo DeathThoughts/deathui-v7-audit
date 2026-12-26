@@ -1,0 +1,57 @@
+name: DeathUI 9 SELinux diagnostics
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [deathui-9]
+    paths: [.github/workflows/deathui-9-selinux-diagnostics.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46834097006
+          name: DeathUI9-A556E-BYI4-stock-layout-test
+          path: images
+      - name: Extract policy inputs
+        shell: bash
+        run: |
+          (cd images && sha256sum -c SHA256SUMS)
+          curl -fLsS --retry 3 https://deb.debian.org/debian/pool/main/e/erofs-utils/erofs-utils_1.8.6-1_amd64.deb -o "$RUNNER_TEMP/erofs.deb"
+          dpkg-deb -x "$RUNNER_TEMP/erofs.deb" "$RUNNER_TEMP/erofs"
+          dump="$RUNNER_TEMP/erofs/usr/bin/dump.erofs"
+          extract_policy() {
+            local image="$1" source="$2" dest="$3" name
+            shift 3
+            mkdir -p "policy/$dest/mapping"
+            for name in "$@"; do
+              if ! "$dump" --cat --path="$source/$name" "$image" > "policy/$dest/$name" 2>/dev/null; then
+                rm -- "policy/$dest/$name"
+              fi
+            done
+          }
+          extract_policy images/system.img /system/etc/selinux system \
+            plat_sepolicy.cil plat_sepolicy_genfs_202404.cil mapping/34.0.cil mapping/34.0.compat.cil
+          extract_policy images/system.img /system/system_ext/etc/selinux system_ext \
+            system_ext_sepolicy.cil mapping/34.0.cil mapping/34.0.compat.cil
+          for root in /etc/selinux /product/etc/selinux; do
+            extract_policy images/product.img "$root" product product_sepolicy.cil mapping/34.0.cil mapping/34.0.compat.cil
+            [[ -s policy/product/product_sepolicy.cil ]] && break
+          done
+          test -s policy/system/plat_sepolicy.cil
+          test -s policy/system_ext/mapping/34.0.cil
+          nl -ba policy/system_ext/mapping/34.0.cil | sed -n '431,441p'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DeathUI9-donor-selinux-inputs
+          path: policy/
+          if-no-files-found: error
+          retention-days: 2

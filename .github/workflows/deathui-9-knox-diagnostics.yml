@@ -1,0 +1,38 @@
+name: DeathUI 9 BYI4 Knox compatibility diagnostics
+on:
+  push:
+    branches: [deathui-9]
+    paths: [.github/workflows/deathui-9-knox-diagnostics.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47035294060
+          name: DeathUI9-A556E-BYI4-stability-camera
+          path: images
+      - name: Inspect framework JNI and genuine BYI4 vendor service
+        shell: bash
+        run: |
+          (cd images && sha256sum -c SHA256SUMS)
+          curl -fLsS --retry 3 "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/v7/A556E-BYI4-vendor.img" -o images/vendor.img
+          (cd images && printf '%s  vendor.img\n' 77808534a62c6a8cf743569bbc3b1bca697c0124c3264d8f7bee82246c16a96d | sha256sum -c -)
+          curl -fLsS --retry 3 https://deb.debian.org/debian/pool/main/e/erofs-utils/erofs-utils_1.8.6-1_amd64.deb -o "$RUNNER_TEMP/erofs.deb"
+          dpkg-deb -x "$RUNNER_TEMP/erofs.deb" "$RUNNER_TEMP/erofs"
+          dump="$RUNNER_TEMP/erofs/usr/bin/dump.erofs"
+          "$dump" --cat --path=/system/lib64/libandroid_servers.so images/system.img > "$RUNNER_TEMP/libandroid_servers.so"
+          strings -a "$RUNNER_TEMP/libandroid_servers.so" > "$RUNNER_TEMP/android-servers-strings.txt"
+          echo 'Framework JNI class and HAL interfaces'
+          grep -E 'knoxguard/service/KnoxGuardNative|knoxguard30/service/KnoxGuardNative|ISehKg(30)?[/.:]|tz_getTAState' "$RUNNER_TEMP/android-servers-strings.txt" | head -35 || true
+          echo 'BYI4 vendor declaration'
+          "$dump" --cat --path=/etc/vintf/manifest/vendor.samsung.hardware.tlc.kg-manifest.xml images/vendor.img
+          echo 'BYI4 service executables and init files'
+          for dir in /bin/hw /etc/init /lib64; do
+            "$dump" --ls --path="$dir" images/vendor.img | grep -E -i 'knoxguard|tlc.kg|kg30|kg-service' || true
+          done

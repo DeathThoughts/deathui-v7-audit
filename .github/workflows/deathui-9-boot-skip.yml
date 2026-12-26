@@ -1,0 +1,43 @@
+name: DeathUI 9 Boot Skip test images
+
+on:
+  push:
+    branches: [deathui-9]
+    paths: [.github/workflows/deathui-9-boot-skip.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  boot-skip:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46767158182
+          name: DeathUI9-A556E-BYI4-test-images
+          path: images
+      - name: Patch and verify boot dexopt profile
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y liblz4-1 liblzma5 libdeflate0 libselinux1 libuuid1 libzstd1
+          curl -fLsS --retry 3 https://deb.debian.org/debian/pool/main/e/erofs-utils/erofs-utils_1.8.6-1_amd64.deb -o "$RUNNER_TEMP/erofs.deb"
+          dpkg-deb -x "$RUNNER_TEMP/erofs.deb" "$RUNNER_TEMP/erofs"
+          tools="$RUNNER_TEMP/erofs/usr/bin"
+          (cd images && sha256sum -c SHA256SUMS)
+          python3 tools/skip-boot-dexopt.py images --dump-erofs "$tools/dump.erofs"
+          for image in images/*.img; do "$tools/fsck.erofs" "$image"; done
+          (cd images && sha256sum *.img > SHA256SUMS)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DeathUI9-A556E-BYI4-boot-skip-test
+          path: images/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2

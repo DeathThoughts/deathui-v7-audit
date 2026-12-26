@@ -1,0 +1,182 @@
+name: DeathUI 9 Afterlife
+# The public release: Beta 1 with Afterlife, a page of switches in Settings. Every push that touches it runs the offline
+# tests. A commit message with [afterlife], or a manual run, makes the zip of pack/afterlife.json from the frozen Beta 1
+# images and installs it on a stand-in for the phone. The run keeps the zip as an artifact and publishes nothing else.
+on:
+  push:
+    branches: [recovery/a55x-test]
+    paths:
+      - .github/workflows/deathui9-afterlife.yml
+      - afterlife/**
+      - tests/test_afterlife_*.py
+      - pack/afterlife.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: The offline tests of Afterlife
+        run: |
+          set -euo pipefail
+          # By their names, so that a new test file runs without a change here.
+          python3 -m unittest discover -s tests -p 'test_afterlife_*.py'
+          # The texts of its pack name the switches and the build number.
+          python3 -m unittest tests.test_deathui_pack
+          python3 -c "import json; json.load(open('afterlife/toggles.json')); json.load(open('afterlife/pins.json'))"
+      - name: The assets are the ones the script makes
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet 'Pillow==13.0.0'   # same version the committed icon was drawn with
+          python3 afterlife/make_assets.py --out check
+          # icon.png and start.wav must be exactly what make_assets.py produces; the banner is the owner's picture.
+          cmp afterlife/assets/icon.png check/icon.png
+          cmp afterlife/assets/start.wav check/start.wav
+
+  # On x86, because check_art.py was only tried there. It runs the tools of the image through qemu.
+  pack:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[afterlife]')
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install the tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y erofs-utils openjdk-21-jdk-headless qemu-user-static
+          # The runner's own Java 17 stays the default, and another compiler could give other bytes than the pinned ones.
+          echo /usr/lib/jvm/java-21-openjdk-amd64/bin >> "$GITHUB_PATH"
+      - name: Fetch the pinned inputs
+        run: |
+          set -euo pipefail
+          # The frozen package next to its images, with a margin.
+          free=$(df --output=avail -B1 . | tail -n 1)
+          if (( free < 20 * 1000 ** 3 )); then
+            echo "::error::Only $free bytes are free, and the pack needs 20 GB."
+            exit 1
+          fi
+          pack/fetch.sh inputs images recoveries downloads
+          # The system image of Beta 1 is changed in place, because a copy would need another 6.4 GB.
+          base=$(jq -er .base_system.sha256 pack/afterlife.json)
+          mv "inputs/$base" system.img
+      - name: Build the changed files
+        run: |
+          set -euo pipefail
+          javac -version
+          python3 afterlife/fetch_tools.py jars
+          python3 afterlife/extract.py system.img originals core
+          python3 afterlife/build.py --originals originals --tools jars --core core --out out --hooks --page --assemble asm
+      # This also makes the two compile profiles that graft.py puts into the image. It needs root for the chroot.
+      - name: Check them with the compiler of the image
+        run: sudo python3 afterlife/check_art.py --image system.img --changed asm --root "$PWD/artroot"
+      - name: Put them into the image
+        run: python3 afterlife/graft.py --image system.img --artifacts asm
+      - name: Compare the image with its pin
+        run: |
+          set -euo pipefail
+          found=$(sha256sum system.img | cut -c 1-64)
+          pinned=$(jq -er .corrected_system.sha256 pack/afterlife.json)
+          if [[ $found != "$pinned" ]]; then
+            echo "::error::The image is $found, and pack/afterlife.json has $pinned."
+            sha256sum asm/*   # to find out which part differs
+            exit 1
+          fi
+          mv system.img "inputs/$found"
+      - name: Build the pack
+        run: |
+          set -euo pipefail
+          # The image has them now. The pack needs the room, and none of these files may get into an artifact.
+          sudo rm -rf artroot asm core originals out jars
+          pack/build_installer.sh "$PWD/update-binary"
+          mkdir output
+          python3 pack/build_pack.py --pack pack/afterlife.json --inputs inputs --installer update-binary --output output
+          rm -rf inputs
+          cd output
+          {
+            echo '```'
+            sha256sum -- *.zip
+            unzip -l -- *.zip
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        id: upload
+        with:
+          path: output/*.zip
+          archive: false
+          retention-days: 90
+
+  # The real zip with the real stock partitions of the SM-A556B, which stay out of every artifact. This job is a copy of
+  # the one in deathui9-pack.yml.
+  install-pack:
+    needs: pack
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+      STOCK_REPO: neguinmaisbrabo-design/deathui-a55-integration
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: neguinmaisbrabo-design/deathui-a55-integration
+          ref: f45dc90ce48e9a11a92b4503dbf9c6c91841eeb8
+          token: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+          persist-credentials: false
+          path: integration-source
+      - name: Extract the stock partitions
+        run: |
+          set -euo pipefail
+          df -h .
+          sudo apt-get update
+          sudo apt-get install -y android-sdk-libsparse-utils dmsetup lz4 zstd
+          mkdir -p super stock/SM-A556B
+          gh release download stock-a556b-byi1-super -R "$STOCK_REPO" -p 'particao.completa.a556b.*' -D super
+          (cd super && sha256sum -c) <<'SUMS'
+          6cf42b64ac79141e31b1e0551db1effd58962ef460eaf1553fc52fe1737cddd2  particao.completa.a556b.001
+          dfb063b901b61d0ea989a93c8e21447ed4d32eaf229e40b2903f7cdcb78d4b39  particao.completa.a556b.002
+          0da971e9f8397fe459e84448f4625ad609333197715d67e64a8f87b84e2b8a96  particao.completa.a556b.003
+          SUMS
+          cat super/particao.completa.a556b.00{1,2,3} > super/super.zip
+          rm super/particao.completa.a556b.00{1,2,3}
+          unzip -q -j super/super.zip '*super.img' -d super
+          rm super/super.zip
+          simg2img super/super.img super/super.raw
+          rm super/super.img
+          python3 integration-source/scripts/lpunpack.py super/super.raw super product
+          mv super/product.img stock/SM-A556B/
+          rm super/super.raw
+          gh release download stock-a556b-byi1 -R "$STOCK_REPO" -p particoes.a556b.zip -D super
+          for part in odm vendor_dlkm system_dlkm; do
+            unzip -q -p super/particoes.a556b.zip "*${part}_a.img" > "stock/SM-A556B/$part.img"
+          done
+          rm -r super
+          ls -l stock/SM-A556B
+      - name: Fetch the pack as a user gets it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: ${{ needs.pack.outputs.artifact }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT/zip" > pack.zip
+          sha256sum pack.zip
+      - name: Install it in both recoveries
+        run: sudo python3 pack/try_install.py --pack pack.zip --stock stock --work "$PWD/work" --only-install

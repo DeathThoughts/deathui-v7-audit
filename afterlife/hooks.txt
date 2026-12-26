@@ -1,0 +1,88 @@
+# Afterlife hook rules
+#
+# Format (one rule a line; TARGET and N only where shown):
+#   take  METHOD                CLASS        the hook takes the call; the original stays as real$name
+#   call  METHOD  CALLED  N     CLASS        the N calls of CALLED inside METHOD go to the hook
+#   read  METHOD  FIELD   N     CLASS        the N reads of FIELD inside METHOD ask the hook
+#   const METHOD  NUMBER  N     CLASS.name   the N times METHOD loads NUMBER ask the hook, which takes nothing
+#   start METHOD                CLASS.name   METHOD calls the hook first (all its parameters)
+#   open  CLASS or MEMBER                    other classes may use it
+#
+# Every hook reads the toggle first; with the toggle off it returns the real value, so a
+# build with all toggles off behaves exactly like Beta 1. Two hooks have no toggle, because they
+# repair something: Knox Guard, which never starts, and the state of the USB lock, which the A55's
+# kernel did not understand. No Samsung code is in this repo:
+# these lines only name the methods of the image's own files to change.
+#
+# This file covers the toggles that live in framework.jar, services.jar and knoxsdk.jar. The ones
+# inside an app (SecSettings.apk, MultiSoundSetting.apk) are in apphooks.txt. Three toggles need no
+# rule, because they are an Android setting and nothing else (hz120, outdoor, netspeed).
+
+[framework.jar]
+
+# --- Call recording button and unknown-caller ID (SemCscFeature) ---
+take  Lcom/samsung/android/feature/SemCscFeature;->get(Ljava/lang/String;)Ljava/lang/String;                       com.deathui.afterlife.hooks.CscHook
+
+# --- Live blur off / lighter launcher animation (SemFloatingFeature) ---
+take  Lcom/samsung/android/feature/SemFloatingFeature;->getBoolean(Ljava/lang/String;)Z                            com.deathui.afterlife.hooks.FloatingHook
+take  Lcom/samsung/android/feature/SemFloatingFeature;->getString(Ljava/lang/String;)Ljava/lang/String;            com.deathui.afterlife.hooks.FloatingHook
+
+# --- High FPS in games (the game's own process, before its first class is loaded) ---
+start Landroid/app/Instrumentation;->newApplication(Ljava/lang/ClassLoader;Ljava/lang/String;Landroid/content/Context;)Landroid/app/Application;   com.deathui.afterlife.hooks.GamesHook.onNewApplication
+
+# --- Dual Messenger for every app: Samsung's fixed list, for the hook in services.jar ---
+open  Lcom/samsung/android/app/SemDualAppManager;->DUAL_APP_WHITELIST_PACKAGES:[Ljava/lang/String;
+
+# --- Several users (MultiUserSupportsHelper reads ro.build.characteristics once, at class load) ---
+call  Lcom/samsung/android/core/pm/multiuser/MultiUserSupportsHelper;-><clinit>()V  Landroid/os/SystemProperties;->get(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;  1  com.deathui.afterlife.hooks.MultiUserHook
+
+[services.jar]
+
+# --- Install an older version over an app, keeping its data (not APEX modules) ---
+take  Lcom/android/server/pm/PackageManagerServiceUtils;->isDowngradePermitted(IZ)Z                                com.deathui.afterlife.hooks.DowngradeHook
+
+# --- Dual Messenger for every app (its screen and its clean-up at every start both ask for this list) ---
+take  Lcom/android/server/DualAppManagerService;->getAllWhitelistedPackages()[Ljava/lang/String;                   com.deathui.afterlife.hooks.DualHook
+
+# --- Install an app built for an older Android ---
+open  Lcom/android/server/pm/PackageManagerService;->MIN_INSTALLABLE_TARGET_SDK:I
+read  Lcom/android/server/pm/InstallPackageHelper;->preparePackage(Lcom/android/server/pm/InstallRequest;)V  Lcom/android/server/pm/PackageManagerService;->MIN_INSTALLABLE_TARGET_SDK:I  1  com.deathui.afterlife.hooks.OldAppsHook
+
+# --- Turn off Samsung's ASKS unknown-source list (it reads ro.build.official.release) ---
+call  Lcom/android/server/asks/ASKSManagerService;->getPolicyFilePath(IZ)Ljava/lang/String;  Landroid/os/SystemProperties;->get(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;  1  com.deathui.afterlife.hooks.AsksHook
+call  Lcom/android/server/asks/ASKSManagerService;->refreshInstalledUnknownList_NEWInner()V  Landroid/os/SystemProperties;->get(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;  2  com.deathui.afterlife.hooks.AsksHook
+call  Lcom/android/server/asks/ASKSManagerService;->verifyASKStokenForPackage(Ljava/lang/String;Ljava/lang/String;J[Landroid/content/pm/Signature;Ljava/lang/String;Ljava/lang/String;Z)I  Landroid/os/SystemProperties;->get(Ljava/lang/String;)Ljava/lang/String;  2  com.deathui.afterlife.hooks.AsksHook
+
+# --- Screenshot in a protected window (the observer runs at boot and on change; on a user build it
+#     bails out unless ro.debuggable, so the first hook opens that gate once the toggle was used and
+#     the second supplies the value) ---
+call  Lcom/android/server/wm/WindowManagerService$SettingsObserver;->updateDisableSecureWindows()V  Landroid/os/SystemProperties;->getBoolean(Ljava/lang/String;Z)Z  1  com.deathui.afterlife.hooks.SecureWindowHook
+call  Lcom/android/server/wm/WindowManagerService$SettingsObserver;->updateDisableSecureWindows()V  Landroid/provider/Settings$Secure;->getIntForUser(Landroid/content/ContentResolver;Ljava/lang/String;I)I  1  com.deathui.afterlife.hooks.SecureWindowHook
+
+# --- Don't let an app learn that a screenshot or screen recording happened ---
+take  Lcom/android/server/wm/WindowManagerService;->notifyScreenshotListeners(I)Ljava/util/List;                   com.deathui.afterlife.hooks.ScreenshotHook
+take  Lcom/android/server/wm/WindowManagerService;->registerScreenRecordingCallback(Landroid/window/IScreenRecordingCallback;)Z   com.deathui.afterlife.hooks.ScreenshotHook
+take  Lcom/android/server/wm/ScreenRecordingCallbackController;->dispatchCallbacks(Landroid/util/ArraySet;Z)V       com.deathui.afterlife.hooks.ScreenshotHook
+
+# --- Knox: pass the device-integrity checks (opt-in) ---
+take  Lcom/android/server/StorageManagerService;->isRootedDevice()Z                                                com.deathui.afterlife.hooks.KnoxHook
+take  Lcom/android/server/knox/dar/DarManagerService;->checkDeviceIntegrity([Ljava/security/cert/Certificate;)Z    com.deathui.afterlife.hooks.KnoxHook
+take  Lcom/android/server/knox/dar/DarManagerService;->isDeviceRootKeyInstalled()Z                                 com.deathui.afterlife.hooks.KnoxHook
+take  Lcom/android/server/knox/dar/DarManagerService;->isKnoxKeyInstallable()Z                                     com.deathui.afterlife.hooks.KnoxHook
+
+# --- Guard: count the starts; the third in a row that did not stay up, or safe mode, turns every toggle off.
+#     It also plays the boot sound, because it knows when the phone is up ---
+start Lcom/android/server/SystemServer;->main([Ljava/lang/String;)V                                                com.deathui.afterlife.hooks.GuardHook.onBoot
+start Lcom/android/server/am/ActivityManagerService;->enterSafeMode()V                                             com.deathui.afterlife.hooks.GuardHook.onSafeMode
+
+# --- No Knox Guard, and no toggle for it: its service held up every start by 75 seconds. This is the only question about
+#     a factory build in the method, and it decides about this service alone. graft.py takes its two apps out ---
+call  Lcom/android/server/SystemServer;->startOtherServices(Lcom/android/server/utils/TimingsTraceAndSlog;)V  Landroid/os/FactoryTest;->isFactoryBinary()Z  1  com.deathui.afterlife.hooks.KnoxGuardHook
+
+# --- USB devices (OTG), and no toggle for it: the only place that tells the kernel whether the phone is locked ---
+call  Lcom/android/server/usb/UsbHostRestrictor;->writeScrLckBlkSysNodetoFile(Ljava/lang/String;)V  Landroid/os/FileUtils;->stringToFile(Ljava/lang/String;Ljava/lang/String;)V  1  com.deathui.afterlife.hooks.UsbHook
+
+[knoxsdk.jar]
+
+# --- Knox: tell non-system apps that the Knox SDK is absent (opt-in) ---
+take  Lcom/samsung/android/knox/EnterpriseDeviceManager;->getAPILevel()I                                           com.deathui.afterlife.hooks.EdmHook

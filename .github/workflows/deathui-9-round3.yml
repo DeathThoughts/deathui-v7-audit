@@ -1,0 +1,42 @@
+name: DeathUI 9 BYI4 camera round 3
+on:
+  workflow_dispatch:
+  push:
+    branches: [deathui-9]
+    paths: [.github/workflows/deathui-9-round3.yml]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47035294060
+          name: DeathUI9-A556E-BYI4-stability-camera
+          path: source
+      - name: Verify stability build and install EROFS tools
+        shell: bash
+        run: |
+          (cd source && sha256sum -c SHA256SUMS)
+          curl -fLsS --retry 4 https://deb.debian.org/debian/pool/main/e/erofs-utils/erofs-utils_1.8.6-1_amd64.deb -o "$RUNNER_TEMP/erofs.deb"
+          dpkg-deb -x "$RUNNER_TEMP/erofs.deb" "$RUNNER_TEMP/erofs"
+      - name: Build and verify the system image
+        shell: bash
+        run: |
+          mkdir -p output
+          python3 tools/repack-byi4-camera.py source/system.img output/system.img --tools "$RUNNER_TEMP/erofs/usr/bin" --source-camera-sha256 abd79e952fbedc836a6565deb84de06a257eb22e7b1a584423f58754d2e17b0b
+          (cd output && sha256sum system.img > SHA256SUMS && cat SHA256SUMS && stat -c '%s' system.img)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DeathUI9-A556E-BYI4-camera-round3
+          path: output/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 5

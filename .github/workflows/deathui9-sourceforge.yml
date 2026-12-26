@@ -1,0 +1,82 @@
+name: DeathUI 9 to SourceForge
+# Sends the zip of the public release from this repository's artifacts to a SourceForge project, so that nobody has to
+# download and upload 7 GB. Only a manual run sends anything. A push tries the script on an SSH server of its own.
+# The secret SOURCEFORGE_KEY is the private half of an SSH key made only for this. The public half is in the SourceForge account.
+on:
+  push:
+    branches: [recovery/a55x-test]
+    paths:
+      - .github/workflows/deathui9-sourceforge.yml
+      - pack/to_sourceforge.sh
+      - tests/test_to_sourceforge.py
+  workflow_dispatch:
+    inputs:
+      user:
+        description: SourceForge user name
+        required: true
+      project:
+        description: 'Name of the project in its address, sourceforge.net/projects/NAME'
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  # DeathUI 9: Revived, from run 51668930626. docs/AFTERLIFE.md has the same hash.
+  ZIP: DeathUI-9-Revived.zip
+  ARTIFACT: '17802358553'
+  SHA256: ee3667416464ae45dc413f3952463f0970a3bd59575a0f7ed533f602d62559d4
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: The script on a server of its own
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y openssh-server rsync
+          NO_SKIP=1 python3 -m unittest -v tests.test_to_sourceforge
+      - name: SourceForge still has the pinned host key, and GitHub still has the zip
+        run: |
+          set -euo pipefail
+          pin=$(grep -oE 'SHA256:[A-Za-z0-9+/]{43}' pack/to_sourceforge.sh)
+          ssh-keyscan -T 30 -t ed25519 frs.sourceforge.net > host
+          ssh-keygen -lf host | tee /dev/stderr | grep -qF "$pin"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT" --jq '.name + " " + .digest' | tee artifact
+          grep -qx "$ZIP sha256:$SHA256" artifact
+
+  upload:
+    needs: check
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    concurrency: sourceforge
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch the zip and write the text of its page
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y rsync
+          mkdir send
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT/zip" > "send/$ZIP"
+          (cd send && echo "$SHA256  $ZIP" | sha256sum -c)
+          # SourceForge shows a README below the list of files.
+          { echo "SHA-256 of $ZIP:"; echo "$SHA256"; echo; cat pack/texts/afterlife/ReadME.txt; } > send/README.txt
+      - name: Send them
+        env:
+          SOURCEFORGE_KEY: ${{ secrets.SOURCEFORGE_KEY }}
+          SF_USER: ${{ inputs.user }}
+          SF_PROJECT: ${{ inputs.project }}
+        run: |
+          set -euo pipefail
+          pack/to_sourceforge.sh "$SF_USER" "$SF_PROJECT" "${ZIP%.zip}" "send/$ZIP" send/README.txt | tee -a "$GITHUB_STEP_SUMMARY"

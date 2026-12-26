@@ -1,0 +1,54 @@
+name: DeathUI 9 BYI4 VINTF diagnostics
+on:
+  workflow_dispatch:
+  push:
+    branches: [deathui-9]
+    paths: [.github/workflows/deathui-9-byi4-vintf-diagnostics.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47035294060
+          name: DeathUI9-A556E-BYI4-stability-camera
+          path: images
+      - name: Verify source images and extract VINTF XML
+        shell: bash
+        run: |
+          (cd images && sha256sum -c SHA256SUMS)
+          curl -fLsS --retry 4 "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/v7/A556E-BYI4-vendor.img" -o images/vendor.img
+          (cd images && printf '%s  vendor.img\n' 77808534a62c6a8cf743569bbc3b1bca697c0124c3264d8f7bee82246c16a96d | sha256sum -c -)
+          curl -fLsS --retry 4 https://deb.debian.org/debian/pool/main/e/erofs-utils/erofs-utils_1.8.6-1_amd64.deb -o "$RUNNER_TEMP/erofs.deb"
+          dpkg-deb -x "$RUNNER_TEMP/erofs.deb" "$RUNNER_TEMP/erofs"
+          dump="$RUNNER_TEMP/erofs/usr/bin/dump.erofs"
+          copy_vintf() {
+            local img="$1" dir="$2" dest="$3" list nid type name
+            list=$("$dump" --ls --path="$dir" "$img")
+            mkdir -p "$dest"
+            while read -r nid type name; do
+              [[ "$nid" =~ ^[0-9]+$ && "$name" != . && "$name" != .. ]] || continue
+              if [[ "$type" == 2 ]]; then
+                copy_vintf "$img" "$dir/$name" "$dest/$name"
+              elif [[ "$type" == 1 && "$name" == *.xml ]]; then
+                "$dump" --cat --nid="$nid" "$img" > "$dest/$name"
+                test -s "$dest/$name"
+              fi
+            done <<< "$list"
+          }
+          copy_vintf images/system.img /system/etc/vintf metadata/system/etc/vintf
+          copy_vintf images/system.img /system/system_ext/etc/vintf metadata/system_ext/etc/vintf
+          copy_vintf images/vendor.img /etc/vintf metadata/vendor/etc/vintf
+          test -s metadata/vendor/etc/vintf/manifest.xml
+          find metadata -type f -printf '%P\n' | sort
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DeathUI9-BYI4-VINTF-inputs
+          path: metadata/
+          if-no-files-found: error
+          retention-days: 3

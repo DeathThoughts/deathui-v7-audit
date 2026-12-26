@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Assemble the system image with Afterlife from the frozen Beta 1 image and the patched artifacts.
+
+Everything in the image stays byte-for-byte the same except:
+  * framework.jar, services.jar, knoxsdk.jar, SecSettings.apk and MultiSoundSetting.apk, replaced
+    by the patched ones (apk.py made them: hook rules applied, the page and hook dexes added, the
+    APK signing block kept);
+  * the two compile profiles that name methods of those jars by number, replaced by the ones that
+    check_art.py made again. With the old ones the phone would compile other methods than it should;
+  * the audio policy library, which now tells the A55's driver about Bluetooth headphones with the
+    names that this driver knows (bt_audio.py);
+  * the two build.props, whose build number becomes the one below and whose version is
+    bumped, so that Android treats the swap as an update without a wipe (see VERSION_LINES),
+    and one more default in the system's (see DEFAULTS);
+  * the pre-compiled code of the framework and of the two apps (oat/arm64/vdex), removed so the
+    phone recompiles the changed code from its new dexes on first boot. The freed blocks take the
+    bigger new files, so the image keeps its exact size (erofs.Graft, proven in grafttest);
+  * the two apps of Knox Guard, removed. One dies at every start on the A55, the other only watches
+    over it, and hooks.txt keeps their service from starting.
+
+This touches the boot path, so it refuses if any expected file or string is missing rather than
+guess. It does not flash anything; it writes a new image file for the pack to install.
+"""
+import argparse
+import hashlib
+import os
+import re
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bt_audio  # noqa: E402
+import erofs  # noqa: E402
+
+SYS = "/system"
+REPLACE = {
+    "framework.jar": SYS + "/framework/framework.jar",
+    "services.jar": SYS + "/framework/services.jar",
+    "knoxsdk.jar": SYS + "/framework/knoxsdk.jar",
+    "SecSettings.apk": SYS + "/priv-app/SecSettings/SecSettings.apk",
+    "MultiSoundSetting.apk": SYS + "/priv-app/MultiSoundSetting/MultiSoundSetting.apk",
+    "boot-image.prof": SYS + "/etc/boot-image.prof",
+    "services.jar.prof": SYS + "/framework/services.jar.prof",
+}
+# Pre-compiled code to drop so the new dexes are recompiled on first boot.
+REMOVE_DIRS = [SYS + "/framework/arm64", SYS + "/framework/oat", SYS + "/priv-app/SecSettings/oat",
+               SYS + "/priv-app/MultiSoundSetting/oat"]
+REMOVE_APPS = [SYS + "/priv-app/KnoxGuard", SYS + "/priv-app/SIAAgent"]
+
+DISPLAY_ID = "DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 2]"
+DONOR = "S741BXXS3AZK1"
+# Goes up with every build that changes an app or the framework, or a phone with the build before keeps what it read from
+# that one.
+REVIVED = DONOR + ".rev4"
+# The lines that make it an update. The package manager compares the fingerprints and reads the apps again, and the search
+# of Settings compares the incremental and indexes the new page. init makes ro.build.fingerprint out of the incremental.
+# ro.build.PDA has the same text and stays: Knox, DualDAR and the themes take that one apart like a Samsung version.
+VERSION_LINES = {
+    SYS + "/build.prop": ["ro.system.build.fingerprint", "ro.system.build.version.incremental", "ro.build.version.incremental"],
+    SYS + "/system_ext/etc/build.prop": ["ro.system_ext.build.fingerprint", "ro.system_ext.build.version.incremental"],
+}
+# Bluetooth headphones stay silent on both models when the audio chip encodes for them, and the Bluetooth app chooses the
+# chip for SBC, aptX and SSC. This is the switch "Disable Bluetooth A2DP hardware offload" of the developer options, turned
+# on: the app and its native library read it and then encode everything themselves, as they always do for AAC. It is only a
+# default. Whoever used the switch keeps their own value, and it still works in both directions.
+DEFAULTS = {"persist.bluetooth.a2dp_offload.disabled": "true"}
+
+
+def new_props(path, text):
+    """A build.prop with the bumped version. The system's also gets the new build number and the defaults."""
+    def change(name, new):
+        nonlocal text
+        text, hits = re.subn(rf"(?m)^{re.escape(name)}=(.*)$", lambda line: f"{name}={new(line[1])}", text)
+        if hits != 1:
+            raise ValueError(f"{path}: expected {name} once, found it {hits} times")
+
+    def bump(value):
+        if value.count(DONOR) != 1 or REVIVED in value:
+            raise ValueError(f"{path}: this is not the version of Beta 1: {value}")
+        return value.replace(DONOR, REVIVED)
+    for name in VERSION_LINES[path]:
+        change(name, bump)
+    if path == SYS + "/build.prop":
+        change("ro.build.display.id", lambda old: DISPLAY_ID)
+        for name, value in DEFAULTS.items():
+            if re.search(rf"(?m)^{re.escape(name)}=", text) or not text.endswith("\n"):
+                raise ValueError(f"{path}: no place for {name} at its end")
+            text += f"{name}={value}\n"
+    return text
+
+
+def build(image_path, artifacts, keep_precompiled=False):
+    g = erofs.Graft(image_path)
+
+    props = {path: new_props(path, g.image.read(path).decode("utf-8")).encode("utf-8") for path in VERSION_LINES}
+    for path, data in props.items():
+        g.replace(path, data)
+
+    for fname, path in REPLACE.items():
+        src = os.path.join(artifacts, fname)
+        if not os.path.exists(src):
+            raise FileNotFoundError(f"missing artifact {src}")
+        g.replace(path, open(src, "rb").read())
+        print(f"   replace {path}  <- {fname} ({os.path.getsize(src)} bytes)")
+    g.replace(bt_audio.PATH, bt_audio.patch(g.image.read(bt_audio.PATH)))
+    print(f"   change  {bt_audio.PATH}")
+
+    for p in REMOVE_APPS:
+        g.remove(p)
+        print(f"   remove  {p}")
+
+    if not keep_precompiled:
+        for p in REMOVE_DIRS:  # stale compiled code next to a changed file is the one thing that must not stay
+            g.remove(p)
+            print(f"   remove  {p}")
+        names = g.folder(SYS + "/framework")[1]
+        for n in [n for n in names if n.endswith(".vdex") or n.endswith(".vdex.fsv_meta")]:
+            g.remove(SYS + "/framework/" + n)
+            print(f"   remove  {SYS}/framework/{n}")
+
+    with ThreadPoolExecutor(4) as pool:
+        g.commit(pool.map)
+    print(f"   committed; free blocks left {sum(r[1] for r in g.free)}; size {os.path.getsize(image_path)}")
+    verify(image_path, artifacts, props, keep_precompiled)
+
+
+def verify(image_path, artifacts, props, keep_precompiled):
+    im = erofs.Image(image_path)
+    for fname, path in REPLACE.items():
+        if im.read(path) != open(os.path.join(artifacts, fname), "rb").read():
+            raise ValueError(f"verify: {path} did not read back as the artifact")
+    for path, data in props.items():
+        if im.read(path) != data:
+            raise ValueError(f"verify: {path} did not read back with its new version")
+    if hashlib.sha256(im.read(bt_audio.PATH)).hexdigest() != bt_audio.AFTER:
+        raise ValueError(f"verify: {bt_audio.PATH} did not read back as it was changed")
+    for p in REMOVE_APPS + ([] if keep_precompiled else REMOVE_DIRS):
+        try:
+            im.lookup(p)
+        except FileNotFoundError:
+            continue  # absent is what we want
+        raise ValueError(f"verify: {p} still present")
+    print("   verify OK")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--image", required=True, help="writable COPY of the Beta 1 system image; edited in place")
+    ap.add_argument("--artifacts", required=True, help="dir with the files of build.py --assemble and the profiles of check_art.py")
+    ap.add_argument("--keep-precompiled", action="store_true", help="debug: do not drop oat/vdex")
+    a = ap.parse_args()
+    build(a.image, a.artifacts, a.keep_precompiled)
+    print("== graft.py done")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

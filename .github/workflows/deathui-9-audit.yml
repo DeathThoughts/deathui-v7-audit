@@ -1,0 +1,41 @@
+name: DeathUI 9 feature audit
+
+on:
+  push:
+    branches: [deathui-9]
+    paths: [.github/workflows/deathui-9-audit.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46767158182
+          name: DeathUI9-A556E-BYI4-test-images
+          path: images
+      - name: Verify the shipped Privacy Display flag
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y liblz4-1 liblzma5 libdeflate0 libselinux1 libuuid1 libzstd1
+          curl -fLsS --retry 3 https://deb.debian.org/debian/pool/main/e/erofs-utils/erofs-utils_1.8.6-1_amd64.deb -o "$RUNNER_TEMP/erofs.deb"
+          dpkg-deb -x "$RUNNER_TEMP/erofs.deb" "$RUNNER_TEMP/erofs"
+          (cd images && sha256sum -c SHA256SUMS)
+          "$RUNNER_TEMP/erofs/usr/bin/dump.erofs" --cat --path=/system/etc/floating_feature.xml images/system.img > floating_feature.xml
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse('floating_feature.xml').getroot()
+          for name in ('LCD_CONFIG_PRIVACY_DISPLAY', 'LCD_CONFIG_AOD_FULLSCREEN',
+                       'LCD_CONFIG_AOD_BRIGHTNESS_ANIMATION', 'BIOAUTH_CONFIG_FINGERPRINT_FEATURES'):
+              key = 'SEC_FLOATING_FEATURE_' + name
+              values = [(node.text or '').strip() for node in root.iter(key)]
+              print(f'{key} = {values if values else "absent"}')
+          PY

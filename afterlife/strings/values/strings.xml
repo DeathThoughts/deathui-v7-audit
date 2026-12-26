@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Afterlife Settings page: English string base (authoritative).
+  Every string key the page looks up has its English text here, taken verbatim
+  from the Java fallbacks of the page.
+  The page uses these when a resource is missing, so English works with no resources.
+  Translations live in sibling values-<locale>/strings.xml files; do not translate here.
+  tests/test_afterlife_strings.py gates the build on this file being complete.
+-->
+<resources>
+
+    <!-- Page chrome: header, actions and the Restart menu (AfterlifeFragment.java, ApplyRow.java) -->
+    <string name="afterlife_subtitle">What Samsung buried</string>
+    <string name="afterlife_off_all">Turn everything off</string>
+    <string name="afterlife_apply">Apply</string>
+    <string name="afterlife_apply_none">Nothing to apply</string>
+    <string name="afterlife_apply_app">Close the apps that changed</string>
+    <string name="afterlife_apply_home">Restart the home screen</string>
+    <string name="afterlife_apply_sysui">Restart System UI. The screen may blink</string>
+    <string name="afterlife_apply_sysui_home">Restart System UI and the home screen. The screen may blink</string>
+    <string name="afterlife_apply_phone">Restart the phone</string>
+    <string name="afterlife_ask">The phone restarts now. Save what you have open first.</string>
+    <string name="afterlife_ask_yes">Restart</string>
+    <string name="afterlife_missing">Not in this build</string>
+    <string name="afterlife_restart">Restart…</string>
+    <string name="afterlife_r_sysui">System UI</string>
+    <string name="afterlife_r_home">Home screen</string>
+    <string name="afterlife_r_phone">Phone</string>
+    <string name="afterlife_r_recovery">Recovery</string>
+    <string name="afterlife_r_download">Download mode</string>
+    <string name="afterlife_r_fastboot">Fastboot</string>
+
+    <!-- Category rows (Strings.cat) -->
+    <string name="afterlife_cat_apps">Apps</string>
+    <string name="afterlife_cat_privacy">Privacy</string>
+    <string name="afterlife_cat_calls">Calls &amp; sound</string>
+    <string name="afterlife_cat_display">Display &amp; look</string>
+    <string name="afterlife_cat_games">Games, battery &amp; network</string>
+    <string name="afterlife_cat_integrity">Integrity &amp; Knox</string>
+
+    <!-- Cards inside each category (Strings.card) -->
+    <string name="afterlife_card_install">Installing</string>
+    <string name="afterlife_card_accounts">Accounts</string>
+    <string name="afterlife_card_prints">Screenshots</string>
+    <string name="afterlife_card_hide">Hide</string>
+    <string name="afterlife_card_calls">Calls</string>
+    <string name="afterlife_card_sound">Sound</string>
+    <string name="afterlife_card_screen">Screen</string>
+    <string name="afterlife_card_look">Look</string>
+    <string name="afterlife_card_games">Games</string>
+    <string name="afterlife_card_battery">Battery</string>
+    <string name="afterlife_card_net">Network</string>
+    <string name="afterlife_card_pi">Play Integrity</string>
+    <string name="afterlife_card_knox">Knox &amp; banks</string>
+
+    <!-- Toggle titles and summaries (Toggles.ALL), grouped by category -->
+    <!-- apps -->
+    <string name="afterlife_downgrade_title">Install older versions</string>
+    <string name="afterlife_downgrade_summary">Put an older version over an app, keeping its data</string>
+    <string name="afterlife_oldapps_title">Install old apps</string>
+    <string name="afterlife_oldapps_summary">Allow apps built for an older Android</string>
+    <string name="afterlife_asks_title">Turn off ASKS</string>
+    <string name="afterlife_asks_summary">Stop Samsung's unknown-source list</string>
+    <string name="afterlife_dual_title">Dual Messenger for every app</string>
+    <string name="afterlife_dual_summary">Clone any app that you installed. The clones stay when you turn this off</string>
+    <string name="afterlife_users_title">Several users</string>
+    <string name="afterlife_users_summary">Allow more than one user on this phone</string>
+    <!-- privacy -->
+    <string name="afterlife_screenshots_title">Screenshot protected windows</string>
+    <string name="afterlife_screenshots_summary">Capture screens that block it</string>
+    <string name="afterlife_quietshots_title">Silent screenshots</string>
+    <string name="afterlife_quietshots_summary">Don't tell apps a screenshot or recording happened</string>
+    <string name="afterlife_hideapps_title">Hide apps</string>
+    <string name="afterlife_hideapps_summary">Hide chosen apps from other apps</string>
+    <string name="afterlife_hideids_title">Hide IMEI and serial</string>
+    <string name="afterlife_hideids_summary">Show them as asterisks in Settings</string>
+    <!-- calls -->
+    <string name="afterlife_callrec_title">Call recording</string>
+    <string name="afterlife_callrec_summary">Show the record button in calls. Check what the law says where you live</string>
+    <string name="afterlife_callerid_title">Unknown-number ID</string>
+    <string name="afterlife_callerid_summary">Name unknown callers</string>
+    <string name="afterlife_appsound_title">More separate app sounds</string>
+    <string name="afterlife_appsound_summary">Pick up to 20 apps for another speaker, not only 5</string>
+    <string name="afterlife_bootsound_title">Boot sound</string>
+    <string name="afterlife_bootsound_summary">Play a sound when the phone starts, unless it is on silent</string>
+    <!-- display -->
+    <string name="afterlife_hz120_title">Hold 120 Hz</string>
+    <string name="afterlife_hz120_summary">Keep the high refresh rate on</string>
+    <string name="afterlife_outdoor_title">Outdoor mode</string>
+    <string name="afterlife_outdoor_summary">Extra brightness in the sun. It turns itself off after a while</string>
+    <string name="afterlife_glass_title">Translucent Settings</string>
+    <string name="afterlife_glass_summary">See your wallpaper behind the Settings screens</string>
+    <string name="afterlife_noblur_title">Turn off live blur</string>
+    <string name="afterlife_noblur_summary">Less blur behind panels</string>
+    <string name="afterlife_launcher_title">Lighter home animation</string>
+    <string name="afterlife_launcher_summary">A simpler app-open animation. The home screen icons get a little smaller</string>
+    <string name="afterlife_fonts_title">Third-party fonts</string>
+    <string name="afterlife_fonts_summary">Use fonts from outside the Galaxy Store</string>
+    <!-- games -->
+    <string name="afterlife_games_title">High FPS in games</string>
+    <string name="afterlife_games_summary">Some games see a phone model that they allow more FPS. Online games may not like that</string>
+    <string name="afterlife_battery_title">Battery health</string>
+    <string name="afterlife_battery_summary">Show battery health and cycles</string>
+    <string name="afterlife_netspeed_title">Network speed</string>
+    <string name="afterlife_netspeed_summary">Show the live speed in the status bar</string>
+    <!-- integrity -->
+    <string name="afterlife_keybox_title">Use my keybox</string>
+    <string name="afterlife_keybox_summary">Use a keybox you import (none is shipped)</string>
+    <string name="afterlife_pifauto_title">Step aside for a root module</string>
+    <string name="afterlife_pifauto_summary">Turn the fix off when a root module handles it</string>
+    <string name="afterlife_knox_title">Knox pass</string>
+    <string name="afterlife_knox_summary">Pass the Knox device-integrity checks</string>
+    <string name="afterlife_hidedev_title">Hide developer options</string>
+    <string name="afterlife_hidedev_summary">Hide them from chosen apps</string>
+</resources>

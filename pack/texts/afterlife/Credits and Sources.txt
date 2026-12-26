@@ -1,0 +1,55 @@
+Files in this pack that come from other projects, with their licence and where to find their source.
+
+OrangeFox R12.0_9 and TWRP 3.7.1_12, unofficial builds for the A55 (GPL-3.0)
+Device tree by EgaschNSK: https://gitlab.com/OrangeFox/device/a55x
+Our changes and the exact sources: https://github.com/neguinmaisbrabo-design/deathui-v7-audits/blob/recovery/a55x-test/docs/A55X-RECOVERY-BUILDS.md
+https://gitlab.com/OrangeFox/bootable/Recovery
+https://github.com/TeamWin/android_bootable_recovery
+
+Thanatos kernel 1.2.1 by Hima (GPL-2.0)
+https://github.com/simplehima/thanatos-kernel/releases/tag/v1.2.1
+
+copy-partitions by erfanoabdi and filipepferraz, LineageOS (includes the Flashize Runtime by Lanchon, LGPL-3.0)
+https://wiki.lineageos.org/devices/a55x/install
+
+KernelSU Next v3.4.2 (GPL-3.0)
+https://github.com/KernelSU-Next/KernelSU-Next/releases/tag/v3.4.2
+
+Vector v2.2, a fork of LSPosed, by JingMatrix (GPL-3.0)
+https://github.com/JingMatrix/Vector/releases/tag/v2.2
+
+Play Integrity Fork v19 by osm0sis and chiteroman (GPL-3.0)
+https://github.com/osm0sis/PlayIntegrityFork/releases/tag/v19
+
+ReZygisk v1.0.0 by The PerformanC Organization (AGPL-3.0)
+https://github.com/PerformanC/ReZygisk
+
+TrickyStore v1.4.1 by 5ec1cff, aviraxp and Cyberenchanter
+https://github.com/5ec1cff/TrickyStore/releases/tag/1.4.1
+
+VBMeta Fixer v1.2.0 by Reveny (MIT)
+https://github.com/reveny/Android-VBMeta-Fixer/releases/tag/v1.2.0
+
+Afterlife, the page with the switches, is our own work
+https://github.com/neguinmaisbrabo-design/deathui-v7-audits/tree/recovery/a55x-test/afterlife
+
+
+Projects whose switches we studied for Afterlife. No file of theirs is in this pack, but two of our switches build on their work.
+
+UN1CA by salvogiangri and contributors (GPL-3.0)
+https://github.com/salvogiangri/UN1CA
+
+Games FPS unlocker by someone5678, a part of UN1CA (GPL-3.0). High FPS in games uses its list of games and phone models.
+https://github.com/salvogiangri/UN1CA/tree/sixteen/unica/mods/gamesprops
+
+UN1CA-seventeen, a fork of UN1CA for Android 17 by Dai-doz and contributors (GPL-3.0). Translucent Settings changes the same parts of the screen as theirs.
+https://github.com/Dai-doz/UN1CA-seventeen
+
+Unofficial UN1CA 9810, a fork of UN1CA for Android 17 by Eend15 (GPL-3.0)
+https://github.com/Eend15/Unofficial-Un1ca-9810
+
+UN1CA_SM7125, a fork of UN1CA for Android 17 by matei9 and contributors (GPL-3.0)
+https://github.com/matei9/UN1CA_SM7125
+
+KnoxPatch by salvogiangri (GPL-3.0)
+https://github.com/salvogiangri/KnoxPatch

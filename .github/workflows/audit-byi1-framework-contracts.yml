@@ -1,0 +1,152 @@
+name: Compare actual BYI1 stock framework contracts with DeathUI 9
+on:
+  workflow_dispatch:
+  push:
+    branches: [integration/deathui9-a556b]
+    paths: [.github/workflows/audit-byi1-framework-contracts.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Free runner space and install extraction tooling
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk
+          sudo apt-get update
+          sudo apt-get install -y lz4 erofs-utils android-sdk-libsparse-utils
+      - uses: actions/checkout@v4
+        with:
+          repository: neguinmaisbrabo-design/deathui-a55-integration
+          ref: f45dc90ce48e9a11a92b4503dbf9c6c91841eeb8
+          token: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+          persist-credentials: false
+          path: integration-source
+      - name: Download and verify all three uploaded super volumes
+        env:
+          GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work report
+          gh release download stock-a556b-byi1-super -R neguinmaisbrabo-design/deathui-a55-integration -p 'particao.completa.a556b.*' -D work
+          (
+            cd work
+            sha256sum -c <<'EOF'
+          6cf42b64ac79141e31b1e0551db1effd58962ef460eaf1553fc52fe1737cddd2  particao.completa.a556b.001
+          dfb063b901b61d0ea989a93c8e21447ed4d32eaf229e40b2903f7cdcb78d4b39  particao.completa.a556b.002
+          0da971e9f8397fe459e84448f4625ad609333197715d67e64a8f87b84e2b8a96  particao.completa.a556b.003
+          EOF
+          )
+          cat work/particao.completa.a556b.001 work/particao.completa.a556b.002 work/particao.completa.a556b.003 > work/super.zip
+          rm work/particao.completa.a556b.00{1,2,3}
+          python3 - <<'PY'
+          import pathlib, shutil, zipfile
+          with zipfile.ZipFile('work/super.zip') as z:
+              entries=[i for i in z.infolist() if not i.is_dir() and pathlib.PurePosixPath(i.filename).name in ('super.img','super.img.lz4')]
+              if len(entries)!=1: raise ValueError('Expected exactly one super image')
+              entry=entries[0]
+              if not 0<entry.file_size<=16*1024**3: raise ValueError('Unexpected super size')
+              name=pathlib.PurePosixPath(entry.filename).name
+              with z.open(entry) as src,open('work/'+name,'xb') as dst:
+                  shutil.copyfileobj(src,dst,8*1024*1024)
+          PY
+          rm work/super.zip
+          if [[ -f work/super.img.lz4 ]]; then
+            echo 'b2f44d733f65db659348978a9f78a97419770f4da68f587a37af1a2041b88beb  work/super.img.lz4' | sha256sum -c -
+            lz4 -d work/super.img.lz4 work/super.img
+            rm work/super.img.lz4
+          fi
+          sha256sum work/super.img > report/uploaded-super-sha256.txt
+          df -h .
+      - name: Extract verified BYI1 stock system and product
+        run: |
+          set -euo pipefail
+          if [[ "$(od -An -tx1 -N4 work/super.img | tr -d ' \n')" == 3aff26ed ]]; then
+            simg2img work/super.img work/super.raw
+            rm work/super.img
+          else
+            mv work/super.img work/super.raw
+          fi
+          python3 integration-source/scripts/lpunpack.py work/super.raw work/images system product
+          echo '014fac69093b864f02e142de67a6447ddff8939ce7ef8fd6702f9c830a282acc  work/images/product.img' | sha256sum -c -
+          mkdir -p images
+          echo '6ebb65180eebe02e6a1dd118ea8bd3ef233e2913686884ae65e4bc9e463088d9  work/images/system.img' | sha256sum -c -
+          mv work/images/product.img images/product-B.img
+          mv work/images/system.img images/system-B-stock.img
+          rm work/super.raw
+          df -h .
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49454859750
+          name: DeathUI9-1.0.5-EB-system-inspection
+          path: donor
+      - name: Compare stock and donor declarations without modifying either
+        run: |
+          set -euo pipefail
+          mkdir -p mounted/{stock,product} report
+          trap 'for d in mounted/product mounted/stock; do if mountpoint -q "$d"; then sudo umount "$d"; fi; done' EXIT
+          for pair in 'images/system-B-stock.img mounted/stock' 'images/product-B.img mounted/product'; do
+            read -r img dst <<< "$pair"
+            fs=$(blkid -p -s TYPE -o value "$img")
+            case "$fs" in
+              erofs) sudo mount -t erofs -o loop,ro,nodev,nosuid,noexec "$img" "$dst";;
+              ext4) sudo mount -t ext4 -o loop,ro,nodev,nosuid,noexec,noload "$img" "$dst";;
+              *) exit 1;;
+            esac
+          done
+          sudo python3 - <<'PY'
+          import pathlib,hashlib,json,shutil,xml.etree.ElementTree as ET
+          names=[
+              'vendor.samsung.hardware.audio',
+              'vendor.samsung.hardware.bluetooth.audio',
+              'vendor.samsung.hardware.gnss',
+              'vendor.samsung.hardware.khdm',
+              'vendor.samsung.hardware.snap',
+              'vendor.samsung.hardware.sysinput',
+              'vendor.samsung.hardware.tlc.blockchain',
+              'vendor.samsung.hardware.tlc.iccc',
+              'vendor.samsung.hardware.tlc.kg',
+              'vendor.samsung.hardware.tlc.payment']
+          stock=pathlib.Path('mounted/stock').resolve()
+          product=pathlib.Path('mounted/product').resolve()
+          out=pathlib.Path('report')
+          roots={'system':stock/'system','system_ext':stock/'system/system_ext','product':product}
+          actual={}
+          for label,root in roots.items():
+              d=root/'etc/vintf'
+              if not d.is_dir():continue
+              for p in d.rglob('*.xml'):
+                  if p.is_symlink() or not p.is_file() or not p.resolve().is_relative_to(root.resolve()):continue
+                  key=label+'/'+str(p.relative_to(root))
+                  dst=out/'stock-vintf'/key
+                  dst.parent.mkdir(parents=True,exist_ok=True)
+                  shutil.copyfile(p,dst)
+                  actual[key]=hashlib.sha256(dst.read_bytes()).hexdigest()
+          assert actual,'Stock VINTF metadata missing'
+          def rows(root):
+              hits={n:[] for n in names}
+              for p in root.rglob('*.xml'):
+                  doc=ET.parse(p).getroot()
+                  if doc.tag!='compatibility-matrix' or doc.get('type')!='framework':continue
+                  for hal in doc.findall('hal'):
+                      n=hal.findtext('name')
+                      if n not in hits:continue
+                      hits[n].append({'file':str(p.relative_to(root)),'level':doc.get('level'),'format':hal.get('format'),'optional':hal.get('optional'),'versions':[v.text for v in hal.findall('version')],'interfaces':[ET.tostring(i,encoding='unicode') for i in hal.findall('interface')]})
+              return hits
+          s=rows(out/'stock-vintf')
+          d=rows(pathlib.Path('donor/vintf'))
+          assert any(d.values()),'Donor framework declarations not found'
+          result={'status':'REFERENCE_COMPARISON_ONLY','stock_build':'A556BXXSABYI1','stock_system_sha256':'6ebb65180eebe02e6a1dd118ea8bd3ef233e2913686884ae65e4bc9e463088d9','stock_product_sha256':'014fac69093b864f02e142de67a6447ddff8939ce7ef8fd6702f9c830a282acc','source_checkvintf_run':49461119561,'stock_files':actual,'findings':{n:{'stock':s[n],'donor':d[n]} for n in names},'limitations':['Matrix entries describe contracts, not verified client implementations.','No HAL replacements, security changes, matrix patches or compatibility approval.','A556E product still unverified.']}
+          (out/'stock-vs-donor-contracts.json').write_text(json.dumps(result,indent=2)+'\n')
+          print(json.dumps(result,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BYI1-stock-framework-contract-reference
+          path: report/
+          retention-days: 90
+          if-no-files-found: error

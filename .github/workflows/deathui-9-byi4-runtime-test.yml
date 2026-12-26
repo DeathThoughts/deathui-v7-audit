@@ -1,0 +1,61 @@
+name: DeathUI 9 A556E BYI4 runtime fixes
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [deathui-9]
+    paths: [.github/workflows/deathui-9-byi4-runtime-test.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46908658891
+          name: DeathUI9-A556E-BYI4-selinux-system-only
+          path: images
+      - name: Repack and verify runtime fixes
+        shell: bash
+        run: |
+          (cd images && sha256sum -c SHA256SUMS)
+          sudo apt-get update
+          sudo apt-get install -y apksigner liblz4-1 liblzma5 libdeflate0 libselinux1 libuuid1 libzstd1
+          curl -fLsS --retry 3 https://deb.debian.org/debian/pool/main/e/erofs-utils/erofs-utils_1.8.6-1_amd64.deb -o "$RUNNER_TEMP/erofs.deb"
+          dpkg-deb -x "$RUNNER_TEMP/erofs.deb" "$RUNNER_TEMP/erofs"
+          tools="$RUNNER_TEMP/erofs/usr/bin"
+          apk="$RUNNER_TEMP/SamsungDeviceHealthManagerService-BYI4.apk"
+          curl -fLsS --retry 3 -H 'Accept: application/vnd.github.raw+json' \
+            https://api.github.com/repos/DeathThoughts/deathui-v7-audit/git/blobs/095536163572a18ebd451dc055c1c9280b17b875 -o "$apk"
+          printf '%s  %s\n' ad661229fa06bb8827e05538e17ce0379fb66253b2e3e8eec28056e9e85e58dd "$apk" | sha256sum -c -
+          apksigner verify --print-certs "$apk" > "$RUNNER_TEMP/apk-cert.txt"
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42' "$RUNNER_TEMP/apk-cert.txt"
+          mkdir dist
+          python3 tools/repack-byi4-runtime.py images/system.img "$apk" dist/system.img --tools "$tools" > "$RUNNER_TEMP/repack.log" 2>&1 || {
+            tail -100 "$RUNNER_TEMP/repack.log"
+            exit 1
+          }
+          tail -12 "$RUNNER_TEMP/repack.log"
+          "$tools/dump.erofs" --cat --path=/system/system_ext/etc/selinux/mapping/34.0.cil dist/system.img |
+            sha256sum -c <(printf '%s  -\n' 740b542ce5070c2ceffde298f8c47099cb7db1c2f836cb83549d639cd03f75e5)
+          "$tools/dump.erofs" --cat --path=/system/system_ext/apex/com.android.vndk.v34.apex dist/system.img |
+            sha256sum -c <(printf '%s  -\n' a918c3bac8584b71062712ea0c6cfc55a744ca579a8f46baf48cb73b4fab8b37)
+          "$tools/dump.erofs" --cat --path=/system_ext dist/system.img | grep -Fx /system/system_ext
+          system_bytes=$(stat -c %s dist/system.img)
+          printf 'System image: %s bytes (BYI4 system_a: 6937096192 bytes)\n' "$system_bytes"
+          test "$system_bytes" -le 6937096192
+          (cd dist && sha256sum system.img > SHA256SUMS)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DeathUI9-A556E-BYI4-runtime-test
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2

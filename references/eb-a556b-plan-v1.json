@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "model": "SM-A556B",
+  "firmware": "A556BXXSABYI1",
+  "release_lock_sha256": "d8593c6c1689bd68e88074c65da1290f5ae7fd644af5430afd180db70a5245a3",
+  "status": "EXPERIMENTAL_OFFLINE_NOT_FLASH_APPROVED",
+  "flash_approved": false,
+  "hardware": "NOT TESTED",
+  "partitions": {
+    "system": "candidate",
+    "vendor": "candidate",
+    "product": "stock",
+    "odm": "stock",
+    "vendor_dlkm": "stock",
+    "system_dlkm": "stock"
+  },
+  "product_acceptance": [
+    "whole_digest",
+    "prefix_digest_within_filesystem"
+  ],
+  "identity": {
+    "ro.build.version.sdk": "37",
+    "ro.build.version.release": "17",
+    "ro.build.id": "CP2A.260605.016",
+    "ro.build.version.incremental": "S741BXXS3AZK1"
+  },
+  "never_written": [
+    "boot",
+    "init_boot",
+    "vendor_boot",
+    "dtbo",
+    "vbmeta",
+    "recovery",
+    "metadata",
+    "userdata",
+    "efs"
+  ]
+}

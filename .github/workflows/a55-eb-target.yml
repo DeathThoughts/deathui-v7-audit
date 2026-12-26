@@ -1,0 +1,58 @@
+name: Test A55 E/B target selection
+on:
+  workflow_dispatch:
+  push:
+    branches: [integration/deathui9-a556b]
+    paths: [.github/workflows/a55-eb-target.yml, tools/prepare-a55-target.py, tools/compare-a55-stock-inputs.py, references/byi1-system-reference.json]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tools/prepare-a55-target.py --self-test
+      - name: Test component comparison and hash validation
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,pathlib,runpy,tempfile
+          m=runpy.run_path('tools/compare-a55-stock-inputs.py')
+          with tempfile.TemporaryDirectory() as t:
+              root=pathlib.Path(t)
+              (root/'stock-components').mkdir()
+              name='camera-feature.xml'
+              p=root/'stock-components'/name
+              p.write_text('<camera><mode value="B"/></camera>')
+              report={'model':'SM-A556B','build':'A556BXXSABYI1','status':'STOCK_REFERENCE_ONLY','components':{name:{'sha256':m['sha'](p)}}}
+              (root/'byi1-system-reference.json').write_text(json.dumps(report))
+              checked,paths=m['load_reference'](root,'SM-A556B','A556BXXSABYI1')
+              result=m['classify'](checked,paths,None)
+              assert result['findings'][name]['status']=='REVIEW_REQUIRED'
+              assert result['findings']['com.android.vndk.v34.apex']['status']=='MISSING'
+              e=root/'reference.xml'
+              e.write_text('<camera><mode value="E"/></camera>')
+              assert not m['compare_xml'](e,p)['same_ordered_content']
+              p.write_text('<camera/>')
+              try:
+                  m['load_reference'](root,'SM-A556B','A556BXXSABYI1')
+              except ValueError:
+                  pass
+              else:
+                  raise AssertionError('Unverified component accepted')
+          print('Stock component comparison fixtures passed')
+          PY
+      - name: Validate actual BYI1 reference against E/B target rules
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, runpy
+          m=runpy.run_path('tools/prepare-a55-target.py')
+          reference=json.loads(pathlib.Path('references/byi1-system-reference.json').read_text())
+          b=m['target']('SM-A556B',reference)
+          e=m['target']('SM-A556E')
+          assert b['status']==e['status']=='OFFLINE_CANDIDATE_ONLY',b
+          assert not b['blockers']
+          assert b['system_capacity']==7211151360
+          print(json.dumps({'B':b,'E':e,'shared_stock_size_ceiling':min(b['system_capacity'],e['system_capacity'])},indent=2))
+          PY

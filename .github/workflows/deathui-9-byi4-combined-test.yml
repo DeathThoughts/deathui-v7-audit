@@ -1,0 +1,144 @@
+name: DeathUI 9 BYI4 combined test
+on:
+  workflow_dispatch:
+    inputs:
+      v7_uhd60:
+        description: Test V7-style 4K60 camera profiles
+        type: boolean
+        default: true
+  push:
+    branches: [deathui-9, deathui-9-a55-compat, deathui-9-a55-followup]
+    paths: [.github/workflows/deathui-9-byi4-combined-test.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  build:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.ref_name != 'deathui-9-a55-followup' || contains(github.event.head_commit.message, '[build tester]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47035294060
+          name: DeathUI9-A556E-BYI4-stability-camera
+          path: source
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47144627987
+          name: DeathUI9-bytecode-tools
+          path: tools-cache
+      - name: Verify source and EROFS tools
+        shell: bash
+        run: |
+          (cd source && sha256sum -c SHA256SUMS)
+          echo '8bbf0e11e9f4b9925ecea38f5d54e7da276e3b4f0dd4ed5d40c4ae4f4483a444  source/system.img' | sha256sum -c
+          echo '31d8d8add65e5c7fcc130c9acc006a45466a1345155d722fb6577e0975136ecf  tools-cache/jadx-1.5.7-all.jar' | sha256sum -c
+          curl -fLsS --retry 4 https://deb.debian.org/debian/pool/main/e/erofs-utils/erofs-utils_1.8.6-1_amd64.deb -o "$RUNNER_TEMP/erofs.deb"
+          dpkg-deb -x "$RUNNER_TEMP/erofs.deb" "$RUNNER_TEMP/erofs"
+      - name: Apply and validate camera, VINTF, SIOP and A55 branding fixes
+        shell: bash
+        env:
+          JAVA_TOOL_OPTIONS: -Xmx1200m
+          V7_UHD60: ${{ (github.event_name == 'push' && github.ref_name == 'deathui-9-a55-followup') || inputs.v7_uhd60 }}
+        run: |
+          base64 -d <<'BYI4_PROFILE' | gzip -dc > "$RUNNER_TEMP/siop-byi4.xml"
+          H4sIAAAAAAAAA+1YbVPiSBD+7q+YnfviuoJJIMimQCsEdLkFzRmsXevqipqFWUwZkmwSXK3ix1/P
+          5IW8QQ7v/LB1gpikZ7r76We6Zxo6509LCz1Szzcdu4vFuoARtWfO3LQXXXw7uai18fnZwUHnXf9a
+          m9zpAwQT3encma2W1A7QnzAyGA3Gg6tJbuQwoEuXeiRYedQ/RhZ9pBZcZ87SdWyYAPf+jNrEMx3/
+          /P1Zyk5aMTTzoTCOBmN9csek6mQyGhqh9AAlr+DZpehQ1dc9dbK+NXpr7dPlWlfXX4YXw/fot5vB
+          H7fDm0E/pTGn38nKCpDWVycqwiJOjS1Nu1xOnkrlfkDd0gHTNhMPcnrg3rHmpRoLklgScJqGkFF0
+          yK9ZhrioSBEXp8HEHsvo4CznhtM+NguJDpP7LIxEDCDNpRlQLxyP8STjKbc2WdIKVBO2tDuQJWmF
+          DuPbo02yTRees3KP3pdp5HDWaujZWaEZsdHKp+gbtZyfkCbRHOTYG0UOu1aLtPA7jBRY6wBiO0ZY
+          YU8umT2QBYXHY/5orTxisZBCrZiT2OK/pyQ1xQWDnhk8lydSlpkNaR/KOSqk1f6QYwa3z0gXUC1T
+          D8A/SQWSGpk59hzQU9t3vOnsns4e1t/hzqM/VtQP+D3jyvGI9wxbwHCsj4bbUh43ToUtVShlBh6J
+          tdqZjXGsxWoMB/45a786J3+xcyRzSICAze84cADdUxIA2sBzrLPEVodtERZ9OktZB2l/8JVdAf1y
+          ZZEuNj4Pr3AacRc3ASs6yemNJr2MnqofMdUjXcWxniwIddCtNz+W6Wv9Kv1mG3RlbqOof9kfV+q3
+          QLchMxul+iyEav9yuX/DQFX+W6JclwFDq/kyffkj+G7L9ZYkY+TRBW8rftcztjonmWXtnBTWP5Qv
+          HUhsnwYBNCN+St14gOOYHfBdPLrRJZw2Haa6X1z4qTG4Mq5vIj1dHY1zmDKanZOc81C6OfQiSVbK
+          K5jRgpNdOU7OHKB4VwgVriH+EZPgiMVGW1CaAnygsMJy6mIJBPBSJElosytsASyAXXY1/fYCSn1M
+          njCCFQtMP4AjCNo8jDJqyavgXeF5yOsCI5NrzmECPKygk4FnQILLbVkOmU9hjwDkCn9vmQe91fTe
+          XNzDvCgySRBb7Cq2ecyK2GpI2/2APqiWqyhik7NWydTlqzPV3B2A2AhXVxRlKX0FqzH+BPpJknC7
+          srA/NPSReldIxZ2Z2PNgJQKb+j7eHqbCNxeE4sysiYokyop4Kimi1FJEQeSj+0PWioWzE63mjpyf
+          YyjUpG6agtJoAUARPo1N7TCE8BaLW1rW4JWnaX3PcTfbqZgtQjBUacRQ+6ZPvlkJKm6kuZ+RUUBj
+          KJGRRpRi24y8nONkn/5qXO5JeAnRr8DPfxDaZ0P9RUJLSZJzJ/lKkw4/8+UDfA91IyBeUOQgbv+h
+          PioOovSBwVrHLs50iElU8R6QKq9wA64i6PLFDqINEef2lZiEHcSorvtGTBkxPTJf0DdWcqxoxLLe
+          8qWMmS/kgd66b7TkaLkij+aCBHDM7KJGrKAm3XllTvwMUAC56bH2BfoJPOTdbMAe9dRJDnC6L6hY
+          2MLp2RTqjVMeQJ23j+w7tZBlnB2F/KeLLmadOzSYletbPGDlyE8r8tPe38/rksc6j/87eRr894gW
+          fr3fVSVSFVXc0IXrxz/3RH0/9Pw8AKnQJEtN9ifKu0FvBKzFgqfMz1R/Ay4uZIkmGQAA
+          BYI4_PROFILE
+          mkdir -p output
+          recording_args=()
+          camera_sha=2d08a0534bb9b7ee87d6e431e560eeba67bf0689bd20b9784b55cc1f99ca044a
+          if [[ "$V7_UHD60" == true ]]; then
+            recording_args+=(--v7-uhd60)
+            camera_sha=351f6529a18ab2373378acf784678bdc6731e24da9644254767c9d9ee8c5c92d
+          fi
+          python3 tools/repack-byi4-camera.py source/system.img output/system.img \
+            --tools "$RUNNER_TEMP/erofs/usr/bin" \
+            --source-camera-sha256 abd79e952fbedc836a6565deb84de06a257eb22e7b1a584423f58754d2e17b0b \
+            --declare-byi4-vndk \
+            --stock-byi4-sdhms "$RUNNER_TEMP/siop-byi4.xml" \
+            --stock-recording \
+            --a55-camera-config inputs/byi4-camera-feature.xml \
+            --experimental-stock-srib inputs/experimental-srib \
+            --a55-branding \
+            --smali-jar "$PWD/tools-cache/jadx-1.5.7-all.jar" "${recording_args[@]}"
+          dump="$RUNNER_TEMP/erofs/usr/bin/dump.erofs"
+          "$dump" --cat --path=/system/cameradata/camera-feature.xml output/system.img > "$RUNNER_TEMP/camera-feature.xml"
+          echo "$camera_sha  $RUNNER_TEMP/camera-feature.xml" | sha256sum -c
+          "$dump" --cat --path=/system/etc/floating_feature.xml output/system.img > "$RUNNER_TEMP/floating-feature.xml"
+          python3 -c 'import sys, xml.etree.ElementTree as E; r=E.parse(sys.argv[1]).getroot(); assert r.findtext("SEC_FLOATING_FEATURE_SETTINGS_CONFIG_BRAND_NAME") == "Galaxy A55 5G"; assert r.findtext("SEC_FLOATING_FEATURE_SYSTEM_CONFIG_SIOP_POLICY_FILENAME") == "siop_r14s_s5e9955"' "$RUNNER_TEMP/floating-feature.xml"
+          for file in /system/cameradata/camera-feature.xml /system/framework/framework.jar /system/etc/floating_feature.xml /system/etc/vintf/manifest.xml; do
+            digest=$("$dump" --cat --path="$file" output/system.img | sha256sum)
+            printf '%s  %s\n' "${digest%% *}" "$file"
+          done > output/SYSTEM-FILES.sha256
+          (cd output && sha256sum system.img > SHA256SUMS && cat SHA256SUMS && stat -c '%s' system.img)
+          cat > output/BUILD-MANIFEST.txt <<'MANIFEST'
+          Target: SM-A556E / a55x with A556EXXSABYI4 firmware
+          Baseline system: Actions run 47035294060
+          Baseline system SHA-256: 8bbf0e11e9f4b9925ecea38f5d54e7da276e3b4f0dd4ed5d40c4ae4f4483a444
+          Expected stock vendor SHA-256: 77808534a62c6a8cf743569bbc3b1bca697c0124c3264d8f7bee82246c16a96d
+          Fixes: verified BYI4 SIOP adaptation, VNDK 34, A55 public branding and stock A55 macro/camera IDs.
+          Payload: system.img only. Use the stock BYI4 vendor, ODM and existing boot chain.
+          Validation: offline EROFS readback, file metadata and partition size checks.
+          Experimental native camera: BYI4 CNN, HumanAware and OpenCV. Verify Portrait, AI Eraser and regular camera use.
+          Separate component: SoftapOverlay-wificond-test.apk targets the product overlay slot and is signed with a CI test certificate.
+          The optional overlay selects the legacy wificond backend and carries the stock channel settings.
+          Excluded: Knox Guard identity changes, NFC and Cast picker APEX changes. The image retains its original signed modules.
+          Open: hardware validation of hotspot and camera candidates, saved hotspot bands, cellular drops, silent A2DP, fullscreen AOD and emergency alert reception.
+          MANIFEST
+          printf 'Experimental V7 UHD60 profiles: %s\nCamera XML SHA-256: %s\n' "${V7_UHD60:-false}" "$camera_sha" >> output/BUILD-MANIFEST.txt
+          printf 'Source commit: %s\n' "$GITHUB_SHA" >> output/BUILD-MANIFEST.txt
+          cp tools/validate-byi4-on-device.sh output/
+      - name: Package the experimental product Wi-Fi overlay
+        shell: bash
+        run: |
+          sdk="${ANDROID_HOME:?Android SDK unavailable}"
+          build_tools=$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          platform=$(find "$sdk/platforms" -maxdepth 2 -name android.jar | sort -V | tail -1)
+          test -x "$build_tools/aapt2" && test -f "$platform"
+          src=inputs/wificond-test
+          work=$(mktemp -d "$RUNNER_TEMP/wificond-test.XXXXXX")
+          "$build_tools/aapt2" compile --dir "$src/res" -o "$work/compiled.zip"
+          "$build_tools/aapt2" link -I "$platform" --manifest "$src/AndroidManifest.xml" \
+            --min-sdk-version 35 --target-sdk-version 35 -o "$work/unsigned.apk" "$work/compiled.zip"
+          "$build_tools/zipalign" -p 4 "$work/unsigned.apk" "$work/aligned.apk"
+          keytool -genkeypair -storetype PKCS12 -keystore "$work/overlay.p12" -storepass changeit \
+            -alias tester -keyalg RSA -keysize 2048 -validity 14 -dname "CN=DeathUI Wi-Fi Component Test"
+          "$build_tools/apksigner" sign --ks "$work/overlay.p12" --ks-pass pass:changeit \
+            --out output/SoftapOverlay-wificond-test.apk "$work/aligned.apk"
+          "$build_tools/apksigner" verify --print-certs output/SoftapOverlay-wificond-test.apk
+          "$build_tools/aapt2" dump resources output/SoftapOverlay-wificond-test.apk |
+            grep -A 1 'bool/config_wificondMigrationEnabled'
+          (cd output && sha256sum SoftapOverlay-wificond-test.apk > COMPONENTS.sha256)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DeathUI9-A556E-BYI4-macro-camera-test
+          path: output/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 5

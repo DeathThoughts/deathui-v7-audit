@@ -1,0 +1,184 @@
+name: DeathUI 9 pack
+# One zip with the DeathUI 9 images, the recoveries of our CI and the optional files, for both models. The list is
+# pack/pack.json. The vendor images are the frozen ones, and pack/patch_system.py makes four small changes to the frozen
+# system. Every push that touches the pack tests it with made-up images. A commit message with [pack], or a manual
+# run, builds the real one and installs it on a stand-in for the phone. The run keeps it as an artifact and
+# publishes nothing else.
+on:
+  push:
+    branches: [recovery/a55x-test]
+    paths:
+      - .github/workflows/deathui9-pack.yml
+      - pack/**
+      - tests/fake_fastboot/**
+      - tests/test_deathui_pack.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  sample:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test the installer, the builder and the Linux script
+        run: |
+          set -euo pipefail
+          shellcheck -S warning pack/*.sh
+          test -z "$(gofmt -l pack tests)"
+          (cd pack/installer && go vet ./... && go test ./...)
+          python3 -m unittest tests.test_deathui_pack
+      - name: Build a pack with the real recoveries and made-up images
+        run: |
+          set -euo pipefail
+          pack/build_installer.sh "$PWD/update-binary"
+          pack/fetch.sh inputs recoveries
+          # The hole puts the system image behind the 4 GiB mark, like the real one.
+          python3 pack/sample_pack.py --inputs inputs --installer update-binary --output sample --hole 4200
+          ls -lR sample
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: deathui9-pack-sample
+          path: sample
+          compression-level: 0
+          retention-days: 1
+
+  # The .bat needs a real cmd. This takes about a minute.
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test the Windows script
+        run: python -m unittest tests.test_deathui_pack
+
+  install:
+    needs: sample
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: deathui9-pack-sample
+          path: sample
+      - name: Install it in both recoveries
+        run: |
+          set -euo pipefail
+          df -h .
+          sudo apt-get update
+          sudo apt-get install -y dmsetup lz4 zstd
+          sudo python3 pack/try_install.py --pack sample/*.zip --update sample/update/*.zip --stock sample/stock --work "$PWD/work"
+
+  pack:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[pack]')
+    needs: [sample, windows, install]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch the pinned inputs
+        run: |
+          set -euo pipefail
+          # The frozen package next to its images, with a margin.
+          free=$(df --output=avail -B1 . | tail -n 1)
+          if (( free < 20 * 1000 ** 3 )); then
+            echo "::error::Only $free bytes are free, and the pack needs 20 GB."
+            exit 1
+          fi
+          pack/fetch.sh inputs images recoveries downloads
+      - name: Build the pack
+        run: |
+          set -euo pipefail
+          pack/build_installer.sh "$PWD/update-binary"
+          mkdir output
+          python3 pack/build_pack.py --inputs inputs --installer update-binary --output output
+          rm -rf inputs
+          cd output
+          {
+            echo '```'
+            sha256sum -- *.zip
+            unzip -l -- *.zip
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        id: upload
+        with:
+          path: output/*.zip
+          archive: false
+          retention-days: 90
+
+  # The real pack with the real stock partitions of the SM-A556B, which stay out of every artifact. The product of
+  # the SM-A556E is in no release, so its images are only checked against their pins.
+  install-pack:
+    needs: pack
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+      STOCK_REPO: neguinmaisbrabo-design/deathui-a55-integration
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: neguinmaisbrabo-design/deathui-a55-integration
+          ref: f45dc90ce48e9a11a92b4503dbf9c6c91841eeb8
+          token: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+          persist-credentials: false
+          path: integration-source
+      - name: Extract the stock partitions
+        run: |
+          set -euo pipefail
+          df -h .
+          sudo apt-get update
+          sudo apt-get install -y android-sdk-libsparse-utils dmsetup lz4 zstd
+          mkdir -p super stock/SM-A556B
+          gh release download stock-a556b-byi1-super -R "$STOCK_REPO" -p 'particao.completa.a556b.*' -D super
+          (cd super && sha256sum -c) <<'SUMS'
+          6cf42b64ac79141e31b1e0551db1effd58962ef460eaf1553fc52fe1737cddd2  particao.completa.a556b.001
+          dfb063b901b61d0ea989a93c8e21447ed4d32eaf229e40b2903f7cdcb78d4b39  particao.completa.a556b.002
+          0da971e9f8397fe459e84448f4625ad609333197715d67e64a8f87b84e2b8a96  particao.completa.a556b.003
+          SUMS
+          cat super/particao.completa.a556b.00{1,2,3} > super/super.zip
+          rm super/particao.completa.a556b.00{1,2,3}
+          unzip -q -j super/super.zip '*super.img' -d super
+          rm super/super.zip
+          simg2img super/super.img super/super.raw
+          rm super/super.img
+          python3 integration-source/scripts/lpunpack.py super/super.raw super product
+          mv super/product.img stock/SM-A556B/
+          rm super/super.raw
+          gh release download stock-a556b-byi1 -R "$STOCK_REPO" -p particoes.a556b.zip -D super
+          for part in odm vendor_dlkm system_dlkm; do
+            unzip -q -p super/particoes.a556b.zip "*${part}_a.img" > "stock/SM-A556B/$part.img"
+          done
+          rm -r super
+          ls -l stock/SM-A556B
+      - name: Fetch the pack as a user gets it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: ${{ needs.pack.outputs.artifact }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT/zip" > pack.zip
+          sha256sum pack.zip
+      - name: Install it in both recoveries
+        run: sudo python3 pack/try_install.py --pack pack.zip --stock stock --work "$PWD/work" --only-install

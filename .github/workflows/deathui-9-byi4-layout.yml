@@ -1,0 +1,62 @@
+name: DeathUI 9 A556E BYI4 stock layout
+
+on:
+  push:
+    branches: [deathui-9]
+    paths: [.github/workflows/deathui-9-byi4-layout.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46772805829
+          name: DeathUI9-A556E-BYI4-boot-skip-test
+          path: images
+      - name: Repack and verify stock partition layout
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y liblz4-1 liblzma5 libdeflate0 libselinux1 libuuid1 libzstd1
+          curl -fLsS --retry 3 https://deb.debian.org/debian/pool/main/e/erofs-utils/erofs-utils_1.8.6-1_amd64.deb -o "$RUNNER_TEMP/erofs.deb"
+          dpkg-deb -x "$RUNNER_TEMP/erofs.deb" "$RUNNER_TEMP/erofs"
+          tools="$RUNNER_TEMP/erofs/usr/bin"
+          (cd images && sha256sum -c SHA256SUMS)
+          mkdir dist
+          python3 tools/merge-system-ext.py images/system.img images/system_ext.img dist/system.img --tools "$tools" > "$RUNNER_TEMP/repack.log" 2>&1 || {
+            tail -100 "$RUNNER_TEMP/repack.log"
+            exit 1
+          }
+          tail -12 "$RUNNER_TEMP/repack.log"
+          mv images/product.img dist/
+          "$tools/dump.erofs" --cat --path=/system_ext dist/system.img | grep -Fx '/system/system_ext'
+          "$tools/dump.erofs" --cat --path=/system/system_ext/apex/com.android.vndk.v34.apex dist/system.img |
+            sha256sum -c <(printf '%s  -\n' a918c3bac8584b71062712ea0c6cfc55a744ca579a8f46baf48cb73b4fab8b37)
+          "$tools/dump.erofs" --cat --path=/system/build.prop dist/system.img | grep -E 'DeathUI|pm.dexopt.first-boot=skip'
+          system=$(stat -c %s dist/system.img)
+          product=$(stat -c %s dist/product.img)
+          budget=9907630080
+          headroom=$((budget - system - product))
+          printf 'system=%s product=%s headroom=%s bytes\n' "$system" "$product" "$headroom"
+          if ((headroom < 16777216)); then
+            echo 'Insufficient alignment headroom in the supplied A556E BYI4 slot A layout.'
+            exit 1
+          fi
+          for image in dist/*.img; do "$tools/fsck.erofs" "$image"; done
+          (cd dist && sha256sum *.img > SHA256SUMS)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DeathUI9-A556E-BYI4-stock-layout-test
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2

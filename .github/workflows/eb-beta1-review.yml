@@ -1,0 +1,117 @@
+name: E/B Beta 1 offline review
+on:
+  push:
+    branches: [integration/deathui9-beta1-hardening]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostics:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            tests
+            references
+            inputs/byi4-camera-feature.xml
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12.10'
+      - name: Check reference and synthetic diagnostics
+        run: |
+          set -euo pipefail
+          {
+            echo "Offline checks only. Device observations are recorded separately. No flash approval."
+            bash -n tools/validate-eb-runtime.sh
+            python tools/eb_release.py
+            python tools/compare_eb_reference.py
+            python -m unittest discover -s tests -v
+          } 2>&1 | tee review.txt
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: beta1-checks-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: review.txt
+          if-no-files-found: error
+          retention-days: 7
+  compatibility:
+    name: Reproduce E/B incompatibilities (release blocked)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            references
+      - name: Verify archived controls and exact candidate report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/{B,E} report
+          echo 'Release BLOCKED. No hardware approval. Checker has not run.' > report/status.txt
+          for key in validation base stock_E stock_B vintf; do
+            id=$(jq -er --arg key "$key" '.evidence[$key].artifact' references/eb-beta1.json)
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$key.zip"
+          done
+          python3 tools/eb_release.py --validation validation.zip --base base.zip --stock-E stock_E.zip --stock-B stock_B.zip --vintf vintf.zip
+          unzip -q stock_E.zip -d evidence/E
+          unzip -q stock_B.zip -d evidence/B
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: otatools.zip
+          key: aosp-17174557-94a1d7e36851598f730ddba6521d1631928ba3190fa1a089336113ddfbb82ecd
+      - name: Replay pinned AOSP checkvintf on the two saved XML sets
+        run: |
+          set -euo pipefail
+          if [[ ! -f otatools.zip ]]; then
+            curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 --max-time 400 'https://ci.android.com/builds/submitted/17174557/aosp_cf_arm64_only_phone-userdebug/latest/raw/otatools.zip' -o otatools.zip
+          fi
+          echo '94a1d7e36851598f730ddba6521d1631928ba3190fa1a089336113ddfbb82ecd  otatools.zip' | sha256sum -c -
+          unzip -q otatools.zip -d hosttools
+          echo 'd20cce8bb1e640bc365be8054ac13019f4305dbf73a76803738434ad0d2953ce  hosttools/bin/checkvintf' | sha256sum -c -
+          LD_LIBRARY_PATH="$PWD/hosttools/lib64:$PWD/hosttools/lib" python3 tools/replay_eb_controls.py > report/stock-comparison.json
+          LD_LIBRARY_PATH="$PWD/hosttools/lib64:$PWD/hosttools/lib" python3 tools/test-eb-hal-contract-candidate.py
+          python3 - <<'PY'
+          import json, pathlib, sys
+          sys.path.insert(0, "tools")
+          from eb_release import load, require
+          m = load()
+          report = json.loads(pathlib.Path("report/experiment.json").read_text())
+          require(report["experimental_matrix_sha256"] == m["matrix_sha256"], "Unrecognized matrix")
+          for variant in ("E", "B"):
+              result = report["results"][variant]
+              require(result["experimental_rc"] == 65 and result["remaining"] == m["vintf_unresolved"], "Reclassify " + variant)
+          PY
+          echo 'Release BLOCKED. E/B candidate and stock checks each exited 65.' > report/status.txt
+          jq -r '.models | to_entries[] |
+            "\(.key) (\(.value.firmware)) has \(.value.common | length) findings shared with stock, \(.value.candidate_only | length) unique to the candidate and \(.value.stock_only | length) unique to stock."' \
+            report/stock-comparison.json >> report/status.txt
+          echo "::warning::$(head -n 1 report/status.txt)"
+      - if: always()
+        run: cat report/status.txt >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: beta1-compatibility-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            report/status.txt
+            report/experiment.json
+            report/stock-comparison.json
+          if-no-files-found: error
+          retention-days: 7
