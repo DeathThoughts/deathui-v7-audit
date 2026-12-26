@@ -213,6 +213,11 @@ What it found and was worth a repair is in this file. The rest:
   battery's health in Settings, an option in Accessibility against flashing lights, a mix of the phone's and a Bluetooth microphone in
   Pro video, the raw data of the touch panel, the early start of the camera, and packing the memory of apps in the background.
 - **Off in both systems:** the compensation for burnt-in pictures, so its files for the donor's screen are never asked for.
+- **Only in One UI 9's own product partition.** The settings packages of the vendor partition are the same in EZJ1, except USB tethering
+  over NCM, and so are the values that our own packages for NFC and the phone service end up with. The product partition of One UI 9 has
+  about 30 more settings for Google's parts, and the phone's, from One UI 7, does not. Among them are which account new contacts may go
+  to by default, and Google's check of who made an app before it is installed. They are nothing that the A55's hardware needs, so they
+  are left alone too.
 
 ## Wi-Fi settings
 
