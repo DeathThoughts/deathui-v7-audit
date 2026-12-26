@@ -309,8 +309,46 @@ on BUILD 1 and once on BUILD 2:
    right after the photo. A `dsMode` that begins with `MFHDR` means that the A55 asked for the HDR step, and `V2/ArcMfHdrNode` that the app has it.
 6. Hold a finger on a person in a Gallery photo to cut them out, and scan a document with the camera.
 7. The rear portrait mode, which was left alone.
+8. A portrait video of a few seconds, at 1x and at 2x. BUILD 1 offers a resolution for it, BUILD 2 should not.
+9. Settings > Display > Motion smoothness on *Adaptive*, in a room with normal light. `adb shell dumpsys display | grep ReportedRefreshRateMode`
+   says `PASSIVE` while the screen stays at 120 Hz, and `SEAMLESS` when it may go down to 60 Hz. It should not flicker when it does.
 
 None of this was seen on a phone. A change for the worse in any of them is worth more than a pass, because each value can go back by itself.
+
+## Wi-Fi with the A55's settings
+
+[BUILD 2 brings the A55's Wi-Fi settings back](AFTERLIFE.md#wi-fi-settings). The part that changes most, the way over the helper `wificond`, can be
+tried on BUILD 1 without a new image:
+
+1. `adb shell cmd overlay enable --user 0 com.deathui.a55.wifi.wificond.fallback.resources`, then restart the phone.
+2. Use Wi-Fi for a while, turn it off and on, connect to another network, and share the hotspot on 2.4 and on 5 GHz.
+3. `adb logcat -d | grep -c "No valid wificond client interface handler"` should print `0`. Without the package it goes up once a second.
+4. To go back: the same command with `disable`, then restart.
+
+On BUILD 2, on both models:
+
+1. The phone finds a known network by itself, also after half an hour with the screen off and out of its reach.
+2. The network's settings say *Randomized MAC*, and with *Phone MAC* a router that only lets known devices in accepts the phone.
+3. A network with WPA3, a speed test close to the router, and the hotspot on both bands.
+4. Quick Share, Smart View and a call over Wi-Fi.
+
+If Wi-Fi does not come on, please send `adb bugreport` before anything else. Flashing the system image of BUILD 1 brings the old settings back.
+
+## Flip covers
+
+[BUILD 2 declares the covers of the A55](AFTERLIFE.md#flip-covers). Only a phone with such a cover can show it:
+
+1. Close and open the cover. The screen should go off and on.
+2. With the Smart View Wallet, the clock shows in the window while the cover is closed, and a call can be taken there.
+3. Without any cover, and with a plain one with a magnet: nothing should be different from BUILD 1, also in a pocket and near a speaker.
+
+## Files over Bluetooth
+
+[BUILD 2 turns this on again](AFTERLIFE.md#files-over-bluetooth). On BUILD 1 the share menu should have no Bluetooth entry, which is worth a look first.
+
+1. `adb shell getprop bluetooth.profile.opp.enabled` should say `true`. BUILD 1 says `false`.
+2. Share a photo, choose Bluetooth, and send it to another phone or a computer. Then send one back.
+3. Settings, Connections, Bluetooth: there should be an option to turn Bluetooth on again by itself the next day.
 
 ## Boot and steady-state sampling
 

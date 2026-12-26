@@ -3,7 +3,7 @@ One UI 9 and Android 17 for the Galaxy A55 5G, SM-A556B and SM-A556E.
 
 This is the public release. It has Afterlife, a page in Settings with switches for things that Samsung hides or does not allow. All switches are off at first.
 
-What was tried on phones: BUILD 1 runs on both models. This is BUILD 2. It repairs Bluetooth headphones and USB devices, and nothing else is different. If the installer or anything else gives you trouble, tell us what it says.
+What was tried on phones: BUILD 1 runs on both models. This is BUILD 2. It repairs Bluetooth headphones and USB devices, and it gives One UI and the Wi-Fi the settings of the A55 instead of those of the Galaxy S26 FE. No phone has run it yet. If the installer or anything else gives you trouble, tell us what it says.
 
 If the phone has DeathUI 9 now, go to UPDATE. The next two parts are for a phone with the stock firmware or another ROM.
 

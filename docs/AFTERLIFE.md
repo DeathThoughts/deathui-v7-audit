@@ -9,10 +9,11 @@ for the whole phone and not for one user.
 
 The public release runs on [both models](#on-a-phone), as the maintainer reported on 26 December 2026. That is
 BUILD 1. **BUILD 2 has not been built as a pack yet**, because the maintainer waits for more reports first. So far
-it repairs [Bluetooth headphones](#bluetooth-headphones) and [USB devices](#usb-devices-otg), and it
-[describes the A55 to the system](#what-the-system-knows-about-the-phone). No phone has shown any of this. Of the switches only *Network speed* has been seen working: the rest of
-this file was read from the image or built and checked on a computer. Until a tester reports what a
-switch did, treat it as *compiled and checked offline, not tested on a phone*.
+it repairs [Bluetooth headphones](#bluetooth-headphones) and [USB devices](#usb-devices-otg), it
+[describes the A55 to the system](#what-the-system-knows-about-the-phone), and it brings the A55's
+[Wi-Fi settings](#wi-fi-settings), [flip covers](#flip-covers) and [files over Bluetooth](#files-over-bluetooth) back. No phone has shown any of this. Of the switches
+only *Network speed* has been seen working: the rest of this file was read from the image or built and checked on a
+computer. Until a tester reports what a switch did, treat it as *compiled and checked offline, not tested on a phone*.
 
 ## On a phone
 
@@ -162,7 +163,7 @@ Sticks, mice and keyboards get power and nothing else, in every build from Beta 
 ## What the system knows about the phone
 
 `/system/etc/floating_feature.xml` tells One UI and its apps what the phone can do. Up to BUILD 1 it was the donor's list, so they
-took the A55 for a Galaxy S26 FE. `afterlife/a55_features.py` gives 27 names in it the value of the A55, or takes them out,
+took the A55 for a Galaxy S26 FE. `afterlife/a55_features.py` gives 31 names in it the value of the A55, or takes them out,
 and changes two words in a list of the camera. Every other line stays.
 
 | What | With the donor's value | With the A55's value |
@@ -172,6 +173,7 @@ and changes two words in a list of the camera. Every other line stays.
 | Ultra-wide photos | straightened with the numbers of another lens | the numbers of the A55's lens |
 | Faces near the edge of a selfie, also in portraits | straightened with the numbers of another lens | the A55's engine, not used in portraits |
 | Photos against the light (HDR) | the A55 asks for several pictures, and the app has no step that merges them | the A55's step, with the A55's library that the port already carries |
+| Portrait videos | offered in 4K, with a zoom that slides, stabilisation, and 30 pictures a second for every effect | Full HD, 1x or 2x, 24 pictures a second for the heavier effects |
 | Cutting a person or a thing out of a picture, document scan | models from the donor's vendor partition, which the A55 does not have | the A55's engines |
 | Instant slow motion, sharing power with another phone, the filters of the document scanner, a fast mode of the touch panel | asked for, and cannot work | left out |
 | Ring around the camera while the phone looks for a face | drawn for the donor's camera hole | drawn for the A55's |
@@ -179,13 +181,97 @@ and changes two words in a list of the camera. Every other line stays.
 | Rating plate and approval ID in Settings | the donor's | the A55's rating, and no ID, because this image is for two models |
 
 - **Where the values come from.** Out of One UI 7 for the A55 (BYI1), which is the firmware of the vendor partition in use. Actions
-  compares the table with it (`deathui9-hardware-audit.yml`). Samsung's One UI 9 for the A55 (EZJ1) was the second source. 23 of the
-  27 values are the same there. The other four, and the two words of the camera, are explained in the file: mostly its newer vendor
+  compares the table with it (`deathui9-hardware-audit.yml`). Samsung's One UI 9 for the A55 (EZJ1) was the second source. 27 of the
+  31 values are the same there. The other four, and the two words of the camera, are explained in the file: mostly its newer vendor
   does that work itself.
+- **The change between 60 and 120 Hz.** With the motion smoothness on *Adaptive*, One UI stays at 120 Hz where the eye would see the
+  change: in the dark, and in bright sun. These limits are not in the list but in the code, and ours are those of the donor's screen, so
+  the A55 stays at 120 Hz more often than it has to and uses more power. The code asks two properties first, so the A55's limits are
+  two lines in `build.prop` (`persist.dm.passive.…`, see `afterlife/graft.py`).
 - **What stays the donor's.** Whatever is software of One UI 9, and names where the A55's drivers understand the donor's value as
   well. The name of the heat policy stays too, for [another reason](RUNTIME-TEST-MATRIX.md#the-heat-limits-are-the-a55s-own).
 - **Read, not seen.** Each line of the table above was found by reading the code that asks for the value, and the files and drivers of the
   A55. No phone has shown the difference yet. [What to look at](RUNTIME-TEST-MATRIX.md#the-a55s-own-values).
+
+### What was compared
+
+The question was: what does the system of the S26 FE ask for that the A55 does not know? Actions compared our system with the A55's
+own ones and with its drivers (`deathui9-hardware-audit.yml`, its report has names and values only):
+
+- every name of a driver file, library, service or property that our system asks for, with everything that the vendor partition and the
+  kernel of the A55 offer;
+- the feature list, the libraries, the settings and the constants in the code, with One UI 7 (BYI1) and One UI 9 (EZJ1) for the A55;
+- the lines of every `build.prop`, also those of the phone's own partitions, which are read after ours.
+
+What it found and was worth a repair is in this file. The rest:
+
+- **The same already.** All 4,456 settings of `framework-res.apk` are the same in EZJ1. What belongs to a phone comes from packages in
+  the product and vendor partitions, and the port has the A55's own. Only the Wi-Fi ones [got lost](#wi-fi-settings).
+- **Handled by the port.** The [heat limits](RUNTIME-TEST-MATRIX.md#the-heat-limits-are-the-a55s-own), the steps of the processor's
+  speed, two functions of the donor's screen (extra brightness in one spot, privacy display) and most of the camera.
+- **Seen and left alone,** because nothing shows that it does harm, and Samsung just does not offer it on the A55: the page about the
+  battery's health in Settings, an option in Accessibility against flashing lights, a mix of the phone's and a Bluetooth microphone in
+  Pro video, the raw data of the touch panel, the early start of the camera, and packing the memory of apps in the background.
+- **Off in both systems:** the compensation for burnt-in pictures, so its files for the donor's screen are never asked for.
+
+## Wi-Fi settings
+
+**Why.** Android's Wi-Fi module has settings of its own, and every phone changes some of them with packages that hold nothing but
+values. Samsung has five for the A55. One UI 7 keeps them in the system partition and One UI 9 in the product partition. DeathUI 9 has
+the system of One UI 9 and the product partition of One UI 7, so all five were gone and Wi-Fi ran with Android's defaults. The port
+had noticed one of the values, the 5 GHz band, and has a package for it.
+
+| | With the defaults | With the A55's values |
+|---|---|---|
+| Screen off | nobody looks for a known network | the Wi-Fi chip does it alone |
+| Address of the phone | the real one, in every network | another random one for each network |
+| WPA3 | the older exchange of the password only | the newer one as well (H2E) |
+| Changing between access points of one network | slower | with fast transition |
+| Buffers for fast connections | up to 2 MB down and 1 MB up | up to 4 MB each way |
+| Samsung's own Wi-Fi service | asks the helper `wificond` for the signal once a second and gets an error, 780 times in one bug report of the SM-A556B | gets its answer, because the Wi-Fi module works through the same helper, as on the A55 |
+
+**The repair** is one new package of our own, `/system/system_ext/overlay/DeathUIWifiA55.apk`, with 60 values.
+`afterlife/a55_wifi.py` writes it and explains them. There is no file of Samsung's in it. Its frame is the port's package for the 5 GHz
+band, whose signing block stays.
+
+**What the owner notices.** A router can take the phone for a new device, because it sees a new address. If it only lets devices in that
+it knows, or gives the phone a fixed address, choose *Phone MAC* in the settings of that network.
+
+**Checked on a computer.** Google's `aapt2` reads the package. `idmap2` of our image, the tool that connects such packages at every
+start, took all 60 values in an emulator and found a place for each in the settings of our Wi-Fi module. The values are the ones of
+One UI 7 for the A55, and its One UI 9 has the same. The few exceptions are marked in the file.
+
+**Not tried on a phone.** The biggest change is the way over `wificond`. BUILD 1 has a package for that alone, switched off, so a tester
+can [try it first](RUNTIME-TEST-MATRIX.md#wi-fi-with-the-a55s-settings).
+
+## Flip covers
+
+**Why.** The A55 has covers with a window, the S26 FE has not. The system starts its service for covers only when the phone declares
+`com.sec.feature.cover`, and nothing in the port did. So a closed cover did nothing.
+
+**The repair** is one new file, `/system/etc/permissions/com.deathui.a55.covers.xml`, with the six names that One UI 7 and One UI 9 for
+the A55 declare. The window comes from the feature list above. The service, the window and the page in Settings were in our system all
+the time, and the A55's kernel has what they ask for: the magnet sensor (`hall_ic`), the sensor hub and the NFC coil.
+
+**Read, not seen.** Nobody has tried a cover yet. [What to look at](RUNTIME-TEST-MATRIX.md#flip-covers)
+
+## Files over Bluetooth
+
+**Why.** Android reads the `build.prop` of the phone's product partition after ours, and the A55 keeps the one of One UI 7. One line in
+it changes a line of ours: `bluetooth.profile.opp.enabled` is `true` in our system and `false` there. OPP is the part of the Bluetooth
+app that sends and receives files. The bug report of an SM-A556B shows `false`. With that the app of One UI 9 does not start this part,
+and it leaves its entry in the share menu off. One UI 7 for the A55 has `false` in both partitions, One UI 9 for the A55 has `true` in both.
+
+**The repair** is one new file, `/system/etc/init/com.deathui.a55.rc`. It sets the line back to `true` at the start of the phone, after
+all these files were read and before Android starts.
+
+The Bluetooth module of One UI 9 also takes two values from the product partition that One UI 7 does not have there. They are lines in our
+`build.prop` now: the version that the phone tells other devices (`bluetooth.device_id.version`, same number as before, under its new
+name), and the option in Settings to turn Bluetooth on again the next day (`bluetooth.server.automatic_turn_on`). EZJ1 has more lines of
+this kind. They are left alone, because nothing is missing without them: answering a video call with the headset's button turns the
+camera on, and two numbers for Bluetooth LE belong to the chip's own software, which is still the one of One UI 7.
+
+**Read, not seen.** [What to look at](RUNTIME-TEST-MATRIX.md#files-over-bluetooth)
 
 ## Restarts
 
@@ -223,14 +309,15 @@ screen, phone, Recovery, Download and Fastboot.
 3. `afterlife/check_art.py` compiles both with the image's own tools, compares them, and makes the two
    compile profiles again.
 4. `afterlife/graft.py` puts everything into the image and takes the two apps of Knox Guard out →
-   **`078d9561…`** (`corrected_system`, what the pack ships). The images before it were `4b72cb7a…` (BUILD 1),
+   **`b523b994…`** (`corrected_system`, what the pack ships). The images before it were `4b72cb7a…` (BUILD 1),
    `af94077a…` (Experimental 2) and `09220064…` (Experimental 1).
 
-Ten files change: `framework.jar`, `services.jar`, `knoxsdk.jar`, `SecSettings.apk`,
+Eleven files change: `framework.jar`, `services.jar`, `knoxsdk.jar`, `SecSettings.apk`,
 `MultiSoundSetting.apk`, the profiles `boot-image.prof` and `services.jar.prof`, the audio policy library
-([Bluetooth](#bluetooth-headphones)), and the two `build.prop`. The compiled code that belonged to the old files is taken out (552 files), and so are
-the [two apps of Knox Guard](#no-knox-guard) (6 files). Every other file stays the same, and so does
-the size, **6,429,159,424 bytes**, so it still flashes for anyone who wrote Beta 1 from a PC.
+([Bluetooth](#bluetooth-headphones)), the [feature list](#what-the-system-knows-about-the-phone), and the two `build.prop`. Three are new,
+for [Wi-Fi](#wi-fi-settings), [covers](#flip-covers) and [files over Bluetooth](#files-over-bluetooth). The compiled code that belonged to the old files is taken out (552 files), and
+so are the [two apps of Knox Guard](#no-knox-guard) (6 files). Every other file stays the same, and so does the size,
+**6,429,159,424 bytes**, so it still flashes for anyone who wrote Beta 1 from a PC.
 
 Build number: `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 2]`. The fingerprints and
 the *incremental* get a `.rev4` as well (`.rev3` in BUILD 1). That is what makes the phone treat the image as an update:
@@ -257,7 +344,7 @@ number has to go up with every build that changes an app or the framework. `ro.b
 - `fsck.erofs` is clean. The kernel mounts the image, and a comparison of every file with the Beta 1
   image shows only the changes above.
 - Made twice from empty folders, the image is the same byte for byte.
-- The whole test suite passes (335 tests on 26 December 2026).
+- The whole test suite passes (346 tests on 26 December 2026).
 
 ### The first start is slower, once
 
