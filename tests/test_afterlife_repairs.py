@@ -1,5 +1,6 @@
 """The two repairs that have no switch, without an image: Bluetooth over the audio chip, and USB devices."""
 import hashlib
+import re
 import shutil
 import struct
 import subprocess
@@ -63,6 +64,37 @@ class ChipAudioTests(unittest.TestCase):
                 bt_audio.patch(old)
             with mock.patch.object(bt_audio, 'AFTER', hashlib.sha256(new).hexdigest()):
                 self.assertEqual(bt_audio.patch(old), bytes(new))
+
+
+class TryTests(unittest.TestCase):
+    """The script that puts the same bytes into a copy of the library on a tester's phone."""
+    SCRIPT = AF / 'try_repairs.sh'
+
+    def test_it_makes_the_library_of_the_image(self):
+        text = self.SCRIPT.read_text()
+        for name, value in (('LIB', bt_audio.PATH), ('BEFORE', bt_audio.BEFORE), ('AFTER', bt_audio.AFTER)):
+            self.assertEqual(re.findall(rf'(?m)^{name}=(.*)$', text), [value])
+        ours, theirs = bytearray(0x70000), bytearray(0x70000)
+        for place in (152, 160):  # the size that the pinned library has there
+            ours[place:place + 8] = theirs[place:place + 8] = (0x3C594).to_bytes(8, 'little')
+        for place, own in bt_audio.PLACES.items():
+            ours[place:place + len(own)] = own
+        for place, own in re.findall(r"(?m)^ +put (\d+) '(.*)'$", text):
+            own = re.sub(rb'\\([0-7]{3})', lambda octal: bytes([int(octal[1], 8)]), own.encode())
+            theirs[int(place):int(place) + len(own)] = own
+        self.assertEqual(ours, theirs)
+
+    def test_it_changes_nothing_for_good(self):
+        text = self.SCRIPT.read_text()
+        self.assertNotRegex(text, r'remount|/dev/block|by-name|/data/adb/modules')
+        self.assertIn('-n $OFF false', text)
+
+    @unittest.skipUnless(shutil.which('sh'), 'needs a shell')
+    def test_it_is_valid(self):
+        checks = [['sh', '-n']] + [['shellcheck', '-s', 'sh', '-S', 'warning', '-e', 'SC2059']] * bool(shutil.which('shellcheck'))
+        for check in checks:
+            result = subprocess.run([*check, self.SCRIPT], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            self.assertEqual((result.returncode, result.stdout), (0, ''))
 
 
 FILE_UTILS = '''package android.os;
