@@ -10,15 +10,18 @@ import a55_features as features  # noqa: E402
 
 def feature_list(values):
     """A list like Samsung's, with a byte order mark and other features around ours."""
-    lines = [features.line('COMMON_CONFIG_TEST_VERSION', '90000')]
+    lines = [features.line('COMMON_CONFIG_TEST_VERSION', '90000'), features.line(*features.HEAT)]
     for name, value in values.items():
         lines += [features.line(name, value), features.line(f'{name}_OTHER', 'é & more')]
     head = '\ufeff<?xml  version="1.0" encoding="UTF-8" ?>\n<SecFloatingFeatureSet>\n'
     return (head + ''.join(lines) + '</SecFloatingFeatureSet>\n').encode()
 
 
-DONOR = {name: donor for name, (donor, _) in features.VALUES.items()}
+LIBS = 'CAMERA_CONFIG_VENDOR_LIB_INFO'
+DONOR = {name: donor for name, (donor, _) in features.VALUES.items() if donor is not None}
+DONOR[LIBS] = 'food.samsung.v1,selfie_correction.samsung.v2,llhdr.arcsoft.v4,food.samsung.v1'
 A55 = {name: a55 for name, (_, a55) in features.VALUES.items() if a55 is not None}
+A55[LIBS] = 'food.samsung.v1,llhdr.arcsoft.v4,food.samsung.v1,selfie_correction.samsung.v1,mfhdr.arcsoft.v2'
 
 
 class FeatureTests(unittest.TestCase):
@@ -26,7 +29,9 @@ class FeatureTests(unittest.TestCase):
         old = feature_list(DONOR).splitlines(True)
         new = features.patch(b''.join(old)).splitlines(True)
         features.check(b''.join(new))
-        ours = tuple(f'<{features.PREFIX}{name}>'.encode() for name in features.VALUES)
+        found = features.values(b''.join(new).decode())
+        self.assertEqual({name: found[name] for name in A55}, A55)
+        ours = tuple(f'<{features.PREFIX}{name}>'.encode() for name in (*features.VALUES, *features.WORDS))
         rest = [[line for line in lines if not line.strip().startswith(ours)] for lines in (old, new)]
         self.assertEqual(*rest)
         self.assertEqual(len(old) - len(new), len(DONOR) - len(A55))
@@ -37,21 +42,34 @@ class FeatureTests(unittest.TestCase):
         good = feature_list(DONOR)
         for wrong in (feature_list({**DONOR, name: 'OTHER'}),                                # another value
                       feature_list({k: v for k, v in DONOR.items() if k != name}),           # not there
-                      good.replace(b'</Sec', features.line(name, 'SLSI').encode() + b'</Sec', 1),  # twice
-                      features.patch(good)):                                                 # changed already
+                      good.replace(b'</Sec', features.line(name, 'SLSI').encode() + b'</Sec', 1)):  # twice
             with self.assertRaisesRegex(ValueError, name):
                 features.patch(wrong)
+        with self.assertRaises(ValueError):                                                  # changed already
+            features.patch(features.patch(good))
+        new = 'LOCKSCREEN_CONFIG_SUBDISPLAY_POLICY'
+        for name, value in ((LIBS, 'food.samsung.v1'), (LIBS, DONOR[LIBS] + ',mfhdr.arcsoft.v2'), (new, 'AOD')):
+            with self.assertRaisesRegex(ValueError, name):
+                features.patch(feature_list({**DONOR, name: value}))
 
     def test_the_check_tells_what_is_wrong(self):
         with self.assertRaisesRegex(ValueError, "LCD_CONFIG_HW_MDNIE: 'SLSI' instead of 'DDI'"):
             features.check(feature_list(DONOR))
         with self.assertRaisesRegex(ValueError, "SETTINGS_CONFIG_FCC_ID: 'X' instead of None"):
             features.check(feature_list({**A55, 'SETTINGS_CONFIG_FCC_ID': 'X'}))
+        with self.assertRaisesRegex(ValueError, f'{LIBS}: no mfhdr.arcsoft.v2'):
+            features.check(feature_list({**A55, LIBS: 'selfie_correction.samsung.v1'}))
+        with self.assertRaisesRegex(ValueError, f'{LIBS}: selfie_correction.samsung.v2 is there'):
+            features.check(feature_list({**A55, LIBS: A55[LIBS] + ',selfie_correction.samsung.v2'}))
 
     def test_the_heat_policy_keeps_its_name(self):
         name, value = features.HEAT
-        self.assertNotIn(name, features.VALUES)  # it is the key of the A55's policy inside framework.jar
-        self.assertEqual(value, 'siop_r14s_s5e9955')
+        self.assertNotIn(name, features.VALUES)
+        good = feature_list(DONOR)
+        self.assertIn(features.line(name, value).encode(), features.patch(good))
+        # The A55's own name would look right, but the policy inside framework.jar could not be opened with it.
+        with self.assertRaisesRegex(ValueError, name):
+            features.patch(good.replace(value.encode(), b'siop_a55x_s5e8845'))
 
 
 if __name__ == '__main__':

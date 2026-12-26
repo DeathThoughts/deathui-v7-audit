@@ -12,6 +12,10 @@ such line. Only names that describe the hardware, or that need files of the dono
 One UI 9 itself keeps the donor's value, also where the A55's older One UI has another one. Our system's code was read for
 each name: it still knows the A55's value, and does without the names that are gone.
 
+Samsung's own One UI 9 for the A55 (EZJ1) has the same values, with four exceptions. The wake-up model and the ultra-wide
+lens go with its newer vendor. It writes "no dimming steps" as 0 where One UI 7 has no line, which reads the same. And its
+approval ID names one model, while this image is for two.
+
     python3 afterlife/a55_features.py --stock FILE    compare the A55's side of the table with its own feature list
 """
 import argparse
@@ -21,7 +25,7 @@ import sys
 PATH = "/system/etc/floating_feature.xml"
 PREFIX = "SEC_FLOATING_FEATURE_"
 
-# name: (the donor's value, the A55's value or None if it has no such line)
+# name: (the donor's value, the A55's value), with None where there is no such line
 VALUES = {
     # The screen. One UI has two ways to change its colours: with matrices from the calibration files of the vendor (SLSI),
     # or by writing the panel's own registers (DDI), which is what the A55 has. With the donor's way, Natural, eye comfort
@@ -44,6 +48,7 @@ VALUES = {
     # photos of the A55 are bent to fit another lens.
     "CAMERA_CONFIG_UW_DISTORTION_CORRECTION": ("0,109,2,25032801,4000,3000,2,0,60,0", "0,109,2,19010503,4000,3000,0,0,0,0"),
     "CAMERA_CONFIG_WIDE_DISTORTION_CORRECTION": ("0,109,2,22011702,4000,3000,0,150,60,0", "0,0,0,0,0,0,0,0,0,0"),
+    "CAMERA_CONFIG_SINGLE_PORTRAIT_DISTORTION_CORRECTION": ("YUV", None),
     # Functions whose models are in the donor's vendor partition: the filters of the document scanner, cutting a person or a
     # thing out of a picture (the A55 has another engine for it, which is in our system too), instant slow motion.
     "CAMERA_DOCUMENTSCAN_SOLUTIONS": ("AI_DEWARPING,SHADOW_REMOVAL,DEBLUR,OBJECT_REMOVAL,COLOR_ENHANCE,MOIRE_REMOVAL,"
@@ -62,34 +67,62 @@ VALUES = {
     "BATTERY_SUPPORT_WIRELESS_HV": ("TRUE", None),
     "BATTERY_SUPPORT_WIRELESS_TX": ("TRUE", None),
     "BATTERY_SUPPORT_WIRELESS_NIGHT_MODE": ("TRUE", None),
+    # The window of a flip cover. The donor has no such cover, the A55 does.
+    "LOCKSCREEN_CONFIG_SUBDISPLAY_POLICY": (None, "VIRTUAL_DISPLAY,AOD"),
     # What Settings shows as the phone's rating and approval.
     "SETTINGS_CONFIG_ELECTRIC_RATED_VALUE": ("DC 10 V; 4.5 A / DC 15 V; 3 A", "DC 9 V; 2.77 A"),
     "SETTINGS_CONFIG_FCC_ID": ("A3LSMS741B", None),
 }
+# name: (words that go, words that come), for a list in which only some words belong to the hardware
+WORDS = {
+    # What the camera app does with a photo after it was taken.
+    # Faces near the edge of a selfie: version 2 straightens them with the numbers of the donor's wide lens and gives up
+    # without them. Version 1 is the engine of the A55, with the same library.
+    # HDR: the A55's exposure control has a state of its own that asks for several pictures at once (MfHDRShotState in
+    # libIRTA.so), and its vendor has nothing that merges them. The app does, with the A55's library that the port brought
+    # along. Without the word it never opens that library and hands the pictures on as they came.
+    "CAMERA_CONFIG_VENDOR_LIB_INFO": (["selfie_correction.samsung.v2"], ["selfie_correction.samsung.v1", "mfhdr.arcsoft.v2"]),
+}
 # The name of the heat policy keeps the donor's value, and has to: the port's framework gives the heat service the A55's own
 # policy (AssetManager, see BYI4_COMPATIBILITY.md), and that file is encrypted with the donor's name as its key.
 HEAT = ("SYSTEM_CONFIG_SIOP_POLICY_FILENAME", "siop_r14s_s5e9955")
+END = "</SecFloatingFeatureSet>"
 
 
 def line(name, value):
     return f"    <{PREFIX}{name}>{value}</{PREFIX}{name}>\n"
 
 
+def values(text):
+    return dict(re.findall(rf"<{PREFIX}(\w+)>([^<]*)</", text))
+
+
 def patch(data):
     """The donor's list with the A55's values. Every other byte stays, and a list with other values is refused."""
     text = data.decode("utf-8")
-    for name, (donor, a55) in VALUES.items():
-        old = line(name, donor)
-        if text.count(old) != 1 or text.count(f"<{PREFIX}{name}>") != 1:
-            raise ValueError(f"{PATH}: expected {name} once, with the donor's value")
-        text = text.replace(old, "" if a55 is None else line(name, a55))
+    if text.count(line(*HEAT)) != 1 or text.count(END) != 1:
+        raise ValueError(f"{PATH}: {HEAT[0]} is not {HEAT[1]}")
+    table = dict(VALUES)
+    for name, (gone, new) in WORDS.items():
+        words = values(text).get(name, "").split(",")
+        if any(words.count(w) != 1 for w in gone) or any(w in words for w in new):
+            raise ValueError(f"{PATH}: expected {name} with {gone} and without {new}")
+        table[name] = (",".join(words), ",".join([w for w in words if w not in gone] + new))
+    for name, (donor, a55) in table.items():
+        old = END if donor is None else line(name, donor)
+        if text.count(old) != 1 or text.count(f"<{PREFIX}{name}>") != (donor is not None):
+            raise ValueError(f"{PATH}: expected {name} with the donor's value {donor!r}")
+        text = text.replace(old, ("" if a55 is None else line(name, a55)) + ("" if donor else END))
     return text.encode("utf-8")
 
 
 def check(data):
     """Refuse a list in which one of the names has another value than the A55's."""
-    found = dict(re.findall(rf"<{PREFIX}(\w+)>([^<]*)</", data.decode("utf-8-sig")))
+    found = values(data.decode("utf-8-sig"))
     wrong = [f"{name}: {found.get(name)!r} instead of {a55!r}" for name, (_, a55) in VALUES.items() if found.get(name) != a55]
+    for name, (gone, new) in WORDS.items():
+        words = found.get(name, "").split(",")
+        wrong += [f"{name}: {w} is there" for w in gone if w in words] + [f"{name}: no {w}" for w in new if w not in words]
     if wrong:
         raise ValueError(f"{PATH}: " + "; ".join(wrong))
 
@@ -99,7 +132,7 @@ def main():
     ap.add_argument("--stock", required=True, help="floating_feature.xml of the A55's own system")
     with open(ap.parse_args().stock, "rb") as f:
         check(f.read())
-    print(f"the {len(VALUES)} values are the A55's own")
+    print(f"the {len(VALUES)} values and {sum(len(n) for _, n in WORDS.values())} words are the A55's own")
 
 
 if __name__ == "__main__":

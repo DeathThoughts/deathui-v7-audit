@@ -9,8 +9,8 @@ for the whole phone and not for one user.
 
 The public release runs on [both models](#on-a-phone), as the maintainer reported on 26 December 2026. That is
 BUILD 1. **BUILD 2 has not been built as a pack yet**, because the maintainer waits for more reports first. So far
-it repairs [Bluetooth headphones](#bluetooth-headphones) and [USB devices](#usb-devices-otg), and no phone has
-shown either of them. Of the switches only *Network speed* has been seen working: the rest of
+it repairs [Bluetooth headphones](#bluetooth-headphones) and [USB devices](#usb-devices-otg), and it
+[describes the A55 to the system](#what-the-system-knows-about-the-phone). No phone has shown any of this. Of the switches only *Network speed* has been seen working: the rest of
 this file was read from the image or built and checked on a computer. Until a tester reports what a
 switch did, treat it as *compiled and checked offline, not tested on a phone*.
 
@@ -158,6 +158,34 @@ Sticks, mice and keyboards get power and nothing else, in every build from Beta 
 - **Checked on a computer:** the hook ran in the image's own runtime, on a kernel file that refuses words like this driver does
   (`oom_score_adj`), and each state arrived as its number. The rules for the numbers come from the code of both driver modules, the one of
   the vendor and the one of the recovery. No phone has run it yet.
+
+## What the system knows about the phone
+
+`/system/etc/floating_feature.xml` tells One UI and its apps what the phone can do. Up to BUILD 1 it was the donor's list, so they
+took the A55 for a Galaxy S26 FE. `afterlife/a55_features.py` gives 27 names in it the value of the A55, or takes them out,
+and changes two words in a list of the camera. Every other line stays.
+
+| What | With the donor's value | With the A55's value |
+|---|---|---|
+| Screen colours | One UI asks for matrices that the A55's files do not have, so *Natural*, eye comfort and adaptive tone show the raw colours | One UI writes the panel's own registers |
+| "Hi, Bixby" with the screen off | a model that is too big for the A55's audio chip, so it never loads | the A55's model |
+| Ultra-wide photos | straightened with the numbers of another lens | the numbers of the A55's lens |
+| Faces near the edge of a selfie, also in portraits | straightened with the numbers of another lens | the A55's engine, not used in portraits |
+| Photos against the light (HDR) | the A55 asks for several pictures, and the app has no step that merges them | the A55's step, with the A55's library that the port already carries |
+| Cutting a person or a thing out of a picture, document scan | models from the donor's vendor partition, which the A55 does not have | the A55's engines |
+| Instant slow motion, sharing power with another phone, the filters of the document scanner, a fast mode of the touch panel | asked for, and cannot work | left out |
+| Ring around the camera while the phone looks for a face | drawn for the donor's camera hole | drawn for the A55's |
+| Window of a flip cover | none | as on the A55 |
+| Rating plate and approval ID in Settings | the donor's | the A55's rating, and no ID, because this image is for two models |
+
+- **Where the values come from.** Out of One UI 7 for the A55 (BYI1), which is the firmware of the vendor partition in use. Actions
+  compares the table with it (`deathui9-hardware-audit.yml`). Samsung's One UI 9 for the A55 (EZJ1) was the second source. 23 of the
+  27 values are the same there. The other four, and the two words of the camera, are explained in the file: mostly its newer vendor
+  does that work itself.
+- **What stays the donor's.** Whatever is software of One UI 9, and names where the A55's drivers understand the donor's value as
+  well. The name of the heat policy stays too, for [another reason](RUNTIME-TEST-MATRIX.md#the-heat-limits-are-the-a55s-own).
+- **Read, not seen.** Each line of the table above was found by reading the code that asks for the value, and the files and drivers of the
+  A55. No phone has shown the difference yet. [What to look at](RUNTIME-TEST-MATRIX.md#the-a55s-own-values).
 
 ## Restarts
 

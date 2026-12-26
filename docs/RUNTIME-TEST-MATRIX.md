@@ -296,6 +296,22 @@ The device health app of the donor carries the limits of the Galaxy S26 FE, whos
 
 The donor's policy has 2688 and 2496 MHz at the first two steps, and no sample has them. **The name of the policy in `/system/etc/floating_feature.xml` has to stay the donor's** (`siop_r14s_s5e9955`): the A55's policy inside `framework.jar` is encrypted with that name, so with the A55's name the app could not open it.
 
+## The A55's own values
+
+[BUILD 2 tells the system that it runs on an A55](AFTERLIFE.md#what-the-system-knows-about-the-phone). What a tester can look at, once
+on BUILD 1 and once on BUILD 2:
+
+1. Settings > Display: change between *Vivid* and *Natural*, then turn Eye comfort and Adaptive tone on and off. The colours should change each time.
+2. "Hi, Bixby" with the screen off, if Bixby is set up.
+3. An ultra-wide photo of straight lines, such as a door frame. They should stay straight up to the edges.
+4. A selfie with a face near the edge, and a portrait selfie.
+5. A photo of a bright window from inside a room. For this one a log helps: `adb logcat -d | grep -E "createMultiFrameNodeChainConfiguration|MfHdrNode"`
+   right after the photo. A `dsMode` that begins with `MFHDR` means that the A55 asked for the HDR step, and `V2/ArcMfHdrNode` that the app has it.
+6. Hold a finger on a person in a Gallery photo to cut them out, and scan a document with the camera.
+7. The rear portrait mode, which was left alone.
+
+None of this was seen on a phone. A change for the worse in any of them is worth more than a pass, because each value can go back by itself.
+
 ## Boot and steady-state sampling
 
 Collect one auto snapshot at each phase on the same physical unit and boot. Run each line at its stated time, with ordinary use only. Keep charging state, brightness, network and background workload comparable. Collect the switching sample after the same ordinary app sequence on each build. No stress loop is needed.
