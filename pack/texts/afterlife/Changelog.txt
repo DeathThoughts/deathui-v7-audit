@@ -1,6 +1,7 @@
 DeathUI 9: Revived, BUILD 2:
-Bluetooth headphones play on both models without a change in Developer options. They stayed silent when the audio chip encoded the sound for them, so the processor does it now.
-Nothing else is different from BUILD 1. From there a small zip of about 1 MB is enough.
+Bluetooth headphones play on both models without a change in Developer options. They stayed silent when the audio chip encoded the sound for them, so the processor does it now. The way over the chip has a fix too: turn off Disable Bluetooth A2DP hardware offload in Developer options to use it. Please test it.
+USB sticks, mice and keyboards have a fix. They got power and nothing else. Please test it.
+Nothing else is different from BUILD 1. From there a small zip of about 8 MB is enough.
 
 DeathUI 9: Revived, BUILD 1, the public release:
 One UI 9 and Android 17, ported from the Galaxy S26 FE.
