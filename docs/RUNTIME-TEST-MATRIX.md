@@ -269,6 +269,7 @@ What was read, in the system and in both vendor images, without finding a fault:
 - **The way of the picture.** Settings opens `BiometricSetting.apk`, which gives the face service in `services.jar` a window. The service passes the window to the face HAL of the A55 (AIDL, version 3). The HAL opens the front camera by itself and draws the picture into the window.
 - **The pieces.** The files of the face HAL are the same on both models. The interface that carries the window is there, and SELinux lets the service use it.
 - **The camera.** By its bug report of 23 December, the SM-A556B uses the front camera for Samsung's function that keeps the screen on while someone looks at it. So the camera itself works for a system service.
+- **The way to the camera.** The HAL reaches the camera through the system's camera service. That one still offers the interface and still takes the kind of window that the HAL sends, and SELinux allows the calls in both directions.
 - **A patch of another ROM does not fit.** A fork of UN1CA repairs a black face preview on phones whose face HAL (HIDL, version 3.0) sends its pictures through the system. The HAL of the A55 draws them itself.
 
 **What would show it.** A log of the failure, and with it: the model, the kernel, whether the percentage moves with a face in front of the camera, whether an error appears after 30 seconds, whether the camera app can take a selfie, and whether *Camera access* is on in the quick settings.
