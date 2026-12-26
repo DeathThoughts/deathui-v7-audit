@@ -192,7 +192,7 @@ def read_file(job):
 
 
 def settings(root, prefix):
-    """The plain settings of a tree: features, properties, what init does to kernel files, HAL lists and SELinux rules."""
+    """The plain settings of a tree: files with a hash, features, properties, what init does to kernel files, HALs, SELinux."""
     out = collections.defaultdict(dict)
     for folder, _, files in os.walk(root):
         for f in files:
@@ -201,6 +201,8 @@ def settings(root, prefix):
             if os.path.islink(path):
                 continue
             out['tree'][name] = os.path.getsize(path)
+            with open(path, 'rb') as g:
+                out['hash'][name] = hashlib.file_digest(g, 'sha256').hexdigest()[:16]
             try:
                 if f == 'floating_feature.xml':
                     text = open(path, encoding='utf-8-sig').read()
