@@ -11,6 +11,7 @@ Everything in the image stays byte-for-byte the same except:
     names that this driver knows (bt_audio.py);
   * the list of what the phone can do, which described the donor's hardware (a55_features.py), with one new file next to
     it for the covers of the A55;
+  * one new package with the A55's Wi-Fi settings, which the port had lost (a55_wifi.py);
   * the two build.props, whose build number becomes the one below and whose version is
     bumped, so that Android treats the swap as an update without a wipe (see VERSION_LINES),
     and a few more defaults in the system's (see DEFAULTS);
@@ -32,6 +33,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import a55_features  # noqa: E402
+import a55_wifi  # noqa: E402
 import bt_audio  # noqa: E402
 import erofs  # noqa: E402
 
@@ -107,7 +109,8 @@ def build(image_path, artifacts, keep_precompiled=False):
     written = {path: new_props(path, g.image.read(path).decode("utf-8")).encode("utf-8") for path in VERSION_LINES}
     for path, data in written.items():
         g.replace(path, data)
-    for path, data, like in ((a55_features.COVERS_PATH, a55_features.covers(), a55_features.COVERS_LIKE),):
+    for path, data, like in ((a55_features.COVERS_PATH, a55_features.covers(), a55_features.COVERS_LIKE),
+                             (a55_wifi.PATH, a55_wifi.build(g.image.read(a55_wifi.MODEL)), a55_wifi.MODEL)):
         g.add(path, data, like)
         written[path] = data
         print(f"   add     {path}")
