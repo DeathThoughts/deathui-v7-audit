@@ -7,9 +7,9 @@ the box**, and as long as all are off the system answers like Beta 1, but
 [without Knox Guard](#no-knox-guard). Only the phone's owner sees the page, because a switch counts
 for the whole phone and not for one user.
 
-Experimental 2 has started on [an SM-A556E](#on-a-phone), and the page has been seen on a phone. The
-public release only adds [three corrections](#what-the-public-release-corrects), and nobody has
-started it on a phone yet. Of the switches only *Network speed* has been seen working: the rest of
+The public release runs on [both models](#on-a-phone), as the maintainer reported on 26 December 2026. Its
+BUILD 2 adds one line [for Bluetooth headphones](#bluetooth-without-the-audio-chip), and no phone has shown
+that one yet. Of the switches only *Network speed* has been seen working: the rest of
 this file was read from the image or built and checked on a computer. Until a tester reports what a
 switch did, treat it as *compiled and checked offline, not tested on a phone*.
 
@@ -20,8 +20,10 @@ switch did, treat it as *compiled and checked offline, not tested on a phone*.
 | 24 December 2026 | SM-A556E, as the maintainer confirmed | Experimental 2: `service check knoxguard_service` says *not found*, and Beta 1 still has that service | Android starts. `odsign.verification.success` is `1`, so it accepted what it had compiled by itself. The tester adds: "so far everything is working". |
 | 24 December 2026 | Not named. The SM-A556E above is the only phone known to run this version. | Experimental 2: the page shows `[EXPERIMENTAL - BUILD 2]` | A screen recording of 25 seconds. The row in Settings, the banner and five of the six categories open without an error (*Display & look* is not in it). Seven switches are on: Screenshot protected windows, Silent screenshots, Boot sound, High FPS in games, Battery health, Network speed and Knox pass. **Network speed works:** the status bar shows a speed, and it changes. What the other six do cannot be seen. |
 
-Not reported: what the other switches do, how long a start takes, how the pack was installed, and the recovery and
-kernel in use. Nobody has reported it on an SM-A556B.
+| 26 December 2026 | SM-A556E and SM-A556B | The public release, BUILD 1 | The maintainer: everything works on both, except that Bluetooth headphones need *Disable Bluetooth A2DP hardware offload* in Developer options. |
+
+Not reported in any of them: what the other switches do, how long a start takes, how the pack was installed, and the
+recovery and kernel in use.
 
 ## Where the code lives
 
@@ -91,8 +93,33 @@ switch for it. The maintainer asked for this on 23 December 2026.
   `framework.jar`, `services.jar` and the two apps themselves, no code in the image names `SIAAgent`.
 - **What stays.** The bootloader and the TEE are not touched. Samsung's Settings does not let a phone that Knox Guard holds turn
   on OEM unlocking, and without that this ROM cannot be installed.
-- **The risk.** Something could turn out to need that time. [An SM-A556E](#on-a-phone) has started without the pause,
-  and its tester has reported nothing broken. If a phone starts with Experimental 1 and not with a later build, this is why.
+- **The risk.** Something could turn out to need that time. [Both models](#on-a-phone) run without the pause, and nothing
+  broken has been reported. If a phone starts with Experimental 1 and not with a later build, this is why.
+
+## Bluetooth without the audio chip
+
+BUILD 2 differs from BUILD 1 in the system's `build.prop` and nowhere else: the build number, and a new last line,
+`persist.bluetooth.a2dp_offload.disabled=true`. The maintainer asked for it on 26 December 2026.
+
+- **Why.** Bluetooth headphones stay silent when the phone's audio chip encodes the sound for them. The [measurements](RUNTIME-TEST-MATRIX.md#ssc-over-the-audio-chip-is-silent)
+  are from an SM-A556B, and by the maintainer's report the SM-A556E has the same fault. On both the sound comes back with
+  *Disable Bluetooth A2DP hardware offload* in Developer options. That switch writes this property.
+- **Who reads it.** Three programs in the image, and none in the two vendor images: the Bluetooth app at every connection and
+  codec change, its native library when Bluetooth starts, and Settings. With `true` the first two encode every codec
+  themselves. The app only ever gave SBC, aptX and SSC to the chip. AAC and LDAC never went there, and calls do not use this path.
+- **It is a default.** The phone keeps a value that was chosen before, and that one wins. For whoever has the switch on nothing changes.
+  Whoever turned it on and off again has to turn it on once more.
+- **No patched Bluetooth module.** `com.android.bt.apex` stays as Samsung signed it, because both of its parts obey the property. UN1CA
+  does rebuild that module, but for other things: feature flags of its phones and VaultKeeper. Its fork for the Galaxy S20+ had the same
+  silence, also with an old vendor under the new module, and used this property against it.
+- **The price.** The processor has a little more to do while music plays. And while the switch is on, Android restarts the phone when
+  someone turns Developer options off. It asks first, and the switch stays on.
+- **Not known.** Why the chip's path never opens the stream. The stock `product` of the SM-A556E was not read for this either. It is
+  loaded after the system and could have the property too. The one of the SM-A556B does not have it.
+
+**To see it on a phone** that has used the switch, the stored value has to go first. With root:
+`adb shell su -c "resetprop -p -d persist.bluetooth.a2dp_offload.disabled"`, then restart. After that
+`adb shell getprop persist.bluetooth.a2dp_offload.disabled` prints `true` on BUILD 2 and nothing on BUILD 1.
 
 ## Restarts
 
@@ -130,8 +157,8 @@ screen, phone, Recovery, Download and Fastboot.
 3. `afterlife/check_art.py` compiles both with the image's own tools, compares them, and makes the two
    compile profiles again.
 4. `afterlife/graft.py` puts everything into the image and takes the two apps of Knox Guard out →
-   **`4b72cb7a…`** (`corrected_system`, what the pack ships). The images before it were `af94077a…` (Experimental 2)
-   and `09220064…` (Experimental 1).
+   **`b354a1e3…`** (`corrected_system`, what the pack ships). The images before it were `4b72cb7a…` (BUILD 1),
+   `af94077a…` (Experimental 2) and `09220064…` (Experimental 1).
 
 Nine files change: `framework.jar`, `services.jar`, `knoxsdk.jar`, `SecSettings.apk`,
 `MultiSoundSetting.apk`, the profiles `boot-image.prof` and `services.jar.prof`, and the two
@@ -139,10 +166,11 @@ Nine files change: `framework.jar`, `services.jar`, `knoxsdk.jar`, `SecSettings.
 the [two apps of Knox Guard](#no-knox-guard) (6 files). Every other file stays the same, and so does
 the size, **6,429,159,424 bytes**, so it still flashes for anyone who wrote Beta 1 from a PC.
 
-Build number: `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 1]`. The fingerprints and
+Build number: `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 2]`. The fingerprints and
 the *incremental* get a `.rev3` as well. That is what makes the phone treat the image as an update:
-Android reads the apps again, and the search of Settings finds the new page, without a wipe. So the
-number has to go up with every build. `ro.build.PDA` keeps the firmware's own text, because Knox and the themes take it apart.
+Android reads the apps again, and the search of Settings finds the new page, without a wipe. So this
+number has to go up with every build that changes an app or the framework. BUILD 2 changes neither and keeps
+the one of BUILD 1. `ro.build.PDA` keeps the firmware's own text, because Knox and the themes take it apart.
 
 ### Checks that ran (computer only)
 

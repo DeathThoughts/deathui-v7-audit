@@ -1,4 +1,8 @@
-DeathUI 9: Revived, the public release:
+DeathUI 9: Revived, BUILD 2:
+Bluetooth headphones play on both models without a change in Developer options. They stayed silent when the audio chip encoded the sound for them, so the processor does it now.
+Nothing else is different from BUILD 1. From there a small zip of about 1 MB is enough.
+
+DeathUI 9: Revived, BUILD 1, the public release:
 One UI 9 and Android 17, ported from the Galaxy S26 FE.
 The SM-A556B is supported now. Both models share one system image.
 Settings has a page called Afterlife, right below Advanced features. It has 22 switches, and all of them are off at first.

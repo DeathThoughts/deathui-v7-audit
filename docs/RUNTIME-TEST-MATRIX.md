@@ -190,6 +190,8 @@ The checker row requires its own explicit result. Even if the inventory matches,
 
 **SM-A556E report, 24 December 2026.** The tester of this model reported that Experimental 2 starts and that everything has worked so far. The [record](AFTERLIFE.md#on-a-phone) has the two values they read. It is another system image than the frozen pair, so the table below stays as it is.
 
+**Both models, 26 December 2026.** The maintainer reported that everything works on both with the public release. Only Bluetooth headphones still need *Disable Bluetooth A2DP hardware offload* in the developer options. The report names no codec, headset or kernel. The release has [another system image](AFTERLIFE.md#how-the-image-is-made) than the frozen pair, so of the table below only the Bluetooth row changes, because that path is the same in both images.
+
 PASS or FAIL (reported) records a specific tester observation. NOT TESTED means a separate result for that row has not been documented. The general success report does not establish every individual check. The exact-pair hardware gate remains open for each model.
 
 In guided mode record each check separately as PASS, FAIL, WARNING or NOT TESTED. Indicate a regression only if there is a matched comparison. Each session records model, firmware, region, image hashes, UTC time, alias and phase. Retain mode, frame rate, failure stage and sanitized evidence references alongside each specific observation. Use a fresh session for a different image pair, frame rate or codec.
@@ -199,7 +201,7 @@ In guided mode record each check separately as PASS, FAIL, WARNING or NOT TESTED
 | Reached usable Android UI | PASS (reported) | PASS (reported, second tester), FAIL (reported, first tester) |
 | Used as the primary ROM for daily tasks | PASS (reported) | NOT TESTED |
 | Cold boot, reboot, touch, multi-touch and display | NOT TESTED | NOT TESTED |
-| Local media, audible A2DP, resume, reconnect, second supported codec, headset calls | NOT TESTED | AAC PASS, SSC FAIL over the audio chip and PASS in software ([log](#ssc-over-the-audio-chip-is-silent), second tester), the rest NOT TESTED |
+| Local media, audible A2DP, resume, reconnect, second supported codec, headset calls | FAIL over the audio chip and PASS in software (reported, codec not named), the rest NOT TESTED | AAC PASS, SSC FAIL over the audio chip and PASS in software ([log](#ssc-over-the-audio-chip-is-silent), second tester), the rest NOT TESTED |
 | Speaker, recorded microphone playback and ordinary calls both ways | NOT TESTED | Calls PASS (reported, second tester), the rest NOT TESTED |
 | Daylight rear and front, ultrawide, macro focus, portrait and HDR save | NOT TESTED | NOT TESTED |
 | Night camera use without the earlier crash | PASS (reported) | PASS (reported, second tester) |
@@ -244,12 +246,14 @@ On 23 December 2026 the second tester sent a bug report of the SM-A556B and the 
 
 - **What it looks like.** The earbuds are connected and the app plays, but nothing is heard. In the longest stretch, 27 minutes, YouTube played into the chip's output for more than four minutes. The stream opened about one second after the change to AAC.
 - **Why it comes and goes.** The app chooses the path again at every connection and codec change. It takes software while 360 Audio is on and game mode is off, while Separate app sound is on, and with two headsets. Otherwise it takes the chip. A setting of the earbuds is therefore enough to bring the sound back or to lose it.
-- **What is not known.** Why the chip's path never opens the stream: no system log of those minutes is left. The vendor image does declare SSC for the chip. SBC and aptX use the same path and were not tried on this phone. An [older trace](../BYI4_FOLLOWUP.md#round-2-bluetooth-media-and-local-network-picker) of an SM-A556E shows this path with SBC, and the stream did not start there either. The fault may therefore cover both models and those codecs too.
+- **What is not known.** Why the chip's path never opens the stream: no system log of those minutes is left. The vendor image does declare SSC for the chip. SBC and aptX use the same path and were not tried on this phone. An [older trace](../BYI4_FOLLOWUP.md#round-2-bluetooth-media-and-local-network-picker) of an SM-A556E shows this path with SBC, and the stream did not start there either. The fault may therefore cover both models and those codecs too. On 26 December 2026 the maintainer reported it for both models, without naming a codec.
 - **Another silence in the same report.** Once the earbuds had the stream open, in software, but the music app had paused its own track and opened no other for 33 seconds. The path did not cause that one.
 
 **Test, without root.** Use 360 Audio off, SSC, both earbuds in the ears and YouTube or Samsung Music. If it is silent, turn on Developer options → Bluetooth → *Disable Bluetooth A2DP hardware offload* while it plays. By its code the app applies the switch at once. Sound after that confirms the path as the cause. Then turn the switch off and try SBC, which stands for ordinary headphones.
 
-**Fix, if that test confirms it.** The switch sets `persist.bluetooth.a2dp_offload.disabled` to `true`. The same line in the system's `build.prop` would make that the default, without touching the signed Bluetooth module. Every codec would then be encoded in software, as AAC is today. It changes the system image, so the maintainer decides.
+**Result.** The maintainer's report of 26 December 2026 is that this switch brings the sound back on both models. What SBC and aptX do over the chip was not reported by itself.
+
+**Fix.** The switch sets `persist.bluetooth.a2dp_offload.disabled` to `true`. [BUILD 2 of the public release](AFTERLIFE.md#bluetooth-without-the-audio-chip) has the same line in the system's `build.prop`, which makes it the default without touching the signed Bluetooth module. No phone has shown the new default yet. Beta 1 stays as it is.
 
 ## Boot and steady-state sampling
 

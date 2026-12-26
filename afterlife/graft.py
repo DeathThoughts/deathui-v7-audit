@@ -8,7 +8,8 @@ Everything in the image stays byte-for-byte the same except:
   * the two compile profiles that name methods of those jars by number, replaced by the ones that
     check_art.py made again. With the old ones the phone would compile other methods than it should;
   * the two build.props, whose build number becomes the one below and whose version is
-    bumped, so that Android treats the swap as an update without a wipe (see VERSION_LINES);
+    bumped, so that Android treats the swap as an update without a wipe (see VERSION_LINES),
+    and one more default in the system's (see DEFAULTS);
   * the pre-compiled code of the framework and of the two apps (oat/arm64/vdex), removed so the
     phone recompiles the changed code from its new dexes on first boot. The freed blocks take the
     bigger new files, so the image keeps its exact size (erofs.Graft, proven in grafttest);
@@ -42,9 +43,11 @@ REMOVE_DIRS = [SYS + "/framework/arm64", SYS + "/framework/oat", SYS + "/priv-ap
                SYS + "/priv-app/MultiSoundSetting/oat"]
 REMOVE_APPS = [SYS + "/priv-app/KnoxGuard", SYS + "/priv-app/SIAAgent"]
 
-DISPLAY_ID = "DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 1]"
+DISPLAY_ID = "DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 2]"
 DONOR = "S741BXXS3AZK1"
-REVIVED = DONOR + ".rev3"  # goes up with every build, or a phone with the build before keeps what it read from that one
+# Goes up with every build that changes an app or the framework, or a phone with the build before keeps what it read from
+# that one. BUILD 2 only changes the system's build.prop, so it still has the number of BUILD 1.
+REVIVED = DONOR + ".rev3"
 # The lines that make it an update. The package manager compares the fingerprints and reads the apps again, and the search
 # of Settings compares the incremental and indexes the new page. init makes ro.build.fingerprint out of the incremental.
 # ro.build.PDA has the same text and stays: Knox, DualDAR and the themes take that one apart like a Samsung version.
@@ -52,10 +55,15 @@ VERSION_LINES = {
     SYS + "/build.prop": ["ro.system.build.fingerprint", "ro.system.build.version.incremental", "ro.build.version.incremental"],
     SYS + "/system_ext/etc/build.prop": ["ro.system_ext.build.fingerprint", "ro.system_ext.build.version.incremental"],
 }
+# Bluetooth headphones stay silent on both models when the audio chip encodes for them, and the Bluetooth app chooses the
+# chip for SBC, aptX and SSC. This is the switch "Disable Bluetooth A2DP hardware offload" of the developer options, turned
+# on: the app and its native library read it and then encode everything themselves, as they always do for AAC. It is only a
+# default. Whoever used the switch keeps their own value, and it still works in both directions.
+DEFAULTS = {"persist.bluetooth.a2dp_offload.disabled": "true"}
 
 
 def new_props(path, text):
-    """A build.prop with the bumped version, and with the new build number if it has one."""
+    """A build.prop with the bumped version. The system's also gets the new build number and the defaults."""
     def change(name, new):
         nonlocal text
         text, hits = re.subn(rf"(?m)^{re.escape(name)}=(.*)$", lambda line: f"{name}={new(line[1])}", text)
@@ -70,6 +78,10 @@ def new_props(path, text):
         change(name, bump)
     if path == SYS + "/build.prop":
         change("ro.build.display.id", lambda old: DISPLAY_ID)
+        for name, value in DEFAULTS.items():
+            if re.search(rf"(?m)^{re.escape(name)}=", text) or not text.endswith("\n"):
+                raise ValueError(f"{path}: no place for {name} at its end")
+            text += f"{name}={value}\n"
     return text
 
 

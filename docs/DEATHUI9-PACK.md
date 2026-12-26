@@ -58,7 +58,7 @@ Left out of the DeathUI 8 list:
 | DeathUI 8 Elite V7 | `DeathUI-ELITE [A55X] [S731BXXS5AZBB] [STABLE - BUILD 7]` |
 | Frozen DeathUI 9 | `DeathUI 9 [A55X]` |
 | DeathUI 9 of this pack | `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [BETA - BUILD 1]` |
-| The public release of DeathUI 9 | `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 1]` |
+| The public release of DeathUI 9 | `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 1]`, then `BUILD 2` |
 
 The second bracket is the firmware that the ROM was ported from, not the firmware of the phone. A later version needs a new `BUILD_NUMBER` in the script. `ro.hdeath.rom.version` stays at 1.0.5.
 
@@ -86,6 +86,8 @@ It writes `vendor` and `system` of the slot in use and nothing else: no firmware
 6. reads both back from the storage and compares the hashes.
 
 Until step 5 a refusal leaves the phone as it was, and the message says so. If a write fails, the message says to flash the zip again before restarting.
+
+**Updates.** The same program installs the small zips of [`pack/make_update.py`](../pack/make_update.py), which have only the blocks of the system image that changed since the last public build. It reads the whole partition as it will be, with the new blocks in it, and writes only if that gives the hash of the new image. So an update fits the build that it was made for, a phone where it stopped halfway, and one that already has it. Any other system is refused before the first write. It does not look at the stock partitions, which it leaves alone.
 
 There is no `updater-script` in the zip. OrangeFox takes a zip with one for a ROM and does more to the phone after it.
 
