@@ -7,6 +7,8 @@ Everything in the image stays byte-for-byte the same except:
     APK signing block kept);
   * the two compile profiles that name methods of those jars by number, replaced by the ones that
     check_art.py made again. With the old ones the phone would compile other methods than it should;
+  * the audio policy library, which now tells the A55's driver about Bluetooth headphones with the
+    names that this driver knows (bt_audio.py);
   * the two build.props, whose build number becomes the one below and whose version is
     bumped, so that Android treats the swap as an update without a wipe (see VERSION_LINES),
     and one more default in the system's (see DEFAULTS);
@@ -20,12 +22,14 @@ This touches the boot path, so it refuses if any expected file or string is miss
 guess. It does not flash anything; it writes a new image file for the pack to install.
 """
 import argparse
+import hashlib
 import os
 import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bt_audio  # noqa: E402
 import erofs  # noqa: E402
 
 SYS = "/system"
@@ -98,6 +102,8 @@ def build(image_path, artifacts, keep_precompiled=False):
             raise FileNotFoundError(f"missing artifact {src}")
         g.replace(path, open(src, "rb").read())
         print(f"   replace {path}  <- {fname} ({os.path.getsize(src)} bytes)")
+    g.replace(bt_audio.PATH, bt_audio.patch(g.image.read(bt_audio.PATH)))
+    print(f"   change  {bt_audio.PATH}")
 
     for p in REMOVE_APPS:
         g.remove(p)
@@ -126,6 +132,8 @@ def verify(image_path, artifacts, props, keep_precompiled):
     for path, data in props.items():
         if im.read(path) != data:
             raise ValueError(f"verify: {path} did not read back with its new version")
+    if hashlib.sha256(im.read(bt_audio.PATH)).hexdigest() != bt_audio.AFTER:
+        raise ValueError(f"verify: {bt_audio.PATH} did not read back as it was changed")
     for p in REMOVE_APPS + ([] if keep_precompiled else REMOVE_DIRS):
         try:
             im.lookup(p)
