@@ -93,6 +93,25 @@ Their build ([fiqys/build-kernel](https://github.com/fiqys/build-kernel)) replac
 with the kernel, and leaves the modules of `system_dlkm` and `vendor_dlkm` to the ROM. Taken as it is, it does not fit
 DeathUI 9: the table above, and its `vendor_boot` would take the place of our recovery.
 
+## The kernels that DeathUI used before
+
+[cynicalfruitbat](https://github.com/cynicalfruitbat) made them and publishes the source. The last zip (built on
+18 February 2026) was taken apart on 27 December 2026 and compared with the stock kernel of BYI1:
+
+| | That kernel, 6.1.138 | This one, 6.1.196 |
+| --- | --- | --- |
+| Source | All of Samsung's source of A556EXXUACYIA. 6.1.138 is Samsung's own version: nothing newer from Google was added. | Google's kernel, a small import of Samsung's source, the newest LTS |
+| Changed by hand | Root, root hiding, the protected export list deleted, the time stamp of the build | `kernel/resolutions.py`, KernelSU Next without root hiding |
+| Settings that differ from stock | 22: 9 for root, 13 that came with Samsung's newer source | 56: mostly the protections, the compiler and new errata |
+| Samsung's protections | All on | Off |
+| What the zip replaces | Only the Image | Only the Image |
+| Stock modules of B and E | All 324 load by their checksums | The same |
+| Structures that those modules use | None changed | 9 got a field in space that was free; nothing moved, no size changed |
+
+It stays close to stock: Samsung's whole source, its compiler and build, its settings, and no module replaced. An older
+line by the same person, 6.1.148, has Google's LTS merged into Samsung's source and replaces only the Image too. DeathUI's
+maintainer says that these kernels always worked, with a newer LTS or without. This kernel follows the same plan.
+
 ## Installing and going back
 
 - Flash the zip in the OrangeFox or TWRP of the DeathUI pack. Do not use it with the official OrangeFox: that one stops
