@@ -356,20 +356,21 @@ If Wi-Fi does not come on, please send `adb bugreport` before anything else. Fla
 ## Functions of the donor that stay
 
 [Neither One UI of the A55 has these three](AFTERLIFE.md#what-the-system-knows-about-the-phone). The maintainer keeps them until a phone shows that
-they fail. They are the same in BUILD 1 and BUILD 2, so BUILD 1 is enough for the test. Clear the log first with `adb logcat -c`.
+they fail. They are the same in BUILD 1 and BUILD 2, so BUILD 1 is enough for the test. Clear the log first with `adb logcat -c`. The commands filter on the phone,
+so they work in PowerShell too.
 
 1. **Portrait video in 4K.** Camera > More > Portrait video, choose 4K, record 10 seconds and play the video. It cannot harm the camera. If it fails, the
    preview stays black, the picture stutters or the camera shows an error. Full HD brings it back. Then the same in Full HD while you walk, for the
    stabilisation, and once with the zoom.
-   Log: `adb logcat -d | grep -iE "configure_streams|CameraDevice.*error|CameraService.*(error|fail)|Camera.*FATAL" | tail -n 40`
+   Log: `adb shell "logcat -d | grep -iE 'configure_streams|CameraDevice.*error|CameraService.*(error|fail)|Camera.*FATAL' | tail -n 40"`
 2. **Auto trim.** Open a few videos in the video editor of the Gallery and choose *Auto trim*. Either it cuts them, or it says "Can't auto trim videos
    because one or more of them can't be analyzed".
-   Log: `adb logcat -d | grep -iE "ContextAnalyzer|MultiAnalyze|SingleAnalyze|enn|npu" | tail -n 60`
+   Log: `adb shell "logcat -d | grep -iE 'ContextAnalyzer|MultiAnalyze|SingleAnalyze|enn|npu' | tail -n 60"`
 3. **Weather effect.** Settings > Wallpaper and style, choose a photo of a landscape for the lock screen and turn on *Weather effect*. It needs *Samsung Vision
    Model* from the Galaxy Store (1.5 GB). Either the photo changes with the time and the weather, or it stays as it is.
-   Log: `adb logcat -d | grep -iE "Img2Weather|GenerateAll|AiCore|LVM|enn|npu" | tail -n 80`
+   Log: `adb shell "logcat -d | grep -iE 'Img2Weather|GenerateAll|AiCore|LVM|enn|npu' | tail -n 80"`
 
-With root, `adb shell su -c "dmesg" | grep -iE "npu|ncp" | tail -n 40` after 2 and 3 shows whether the driver refused the model: *NCP version mismatch*.
+With root, `adb shell "su -c dmesg | grep -iE 'npu|ncp' | tail -n 40"` after 2 and 3 shows whether the driver refused the model: *NCP version mismatch*.
 Read a log before you post it. It can hold names and account data.
 
 ## AI on the phone itself
