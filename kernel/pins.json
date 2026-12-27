@@ -1,0 +1,45 @@
+{
+  "lts_version": "6.1.196",
+  "base": {
+    "repo": "https://android.googlesource.com/kernel/common",
+    "note": "The last commit of android14-6.1-lts that the device tree has merged (6.1.177).",
+    "commit": "9ea8d8374e5e5d746011645b845200e53a13dafe"
+  },
+  "device": {
+    "repo": "https://github.com/exynos1480/android_kernel_samsung_a55x",
+    "ref": "refs/heads/A556BXXUEDZE4",
+    "commit": "874b64e2a190f5202bea305ff75c12e8f65dd255"
+  },
+  "lts": {
+    "repo": "https://android.googlesource.com/kernel/common",
+    "ref": "refs/heads/android14-6.1-lts",
+    "commit": "f7576cf5aecbe7dfcd4432ac2b512b5bcba3de9e"
+  },
+  "final_tree": null,
+  "stock": {
+    "release": "6.1.93-android14-11",
+    "clang": "r487747c"
+  },
+  "release_suffix": "-android14-11-DeathUI",
+  "clang": {
+    "note": "The compiler of the stock kernel, from platform/prebuilts/clang/host/linux-x86 (branch android14-release).",
+    "repo": "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86",
+    "commit": "425c8149f17c8d9914bf690b4d5abe45a13fb993",
+    "folder": "clang-r487747c"
+  },
+  "kernelsu": {
+    "note": "KernelSU Next v3.4.2, the version of the manager app in the pack. The full history gives its version number.",
+    "repo": "https://github.com/KernelSU-Next/KernelSU-Next",
+    "commit": "4c706b5938665866ebe16944a481a7b91e3396af"
+  },
+  "anykernel": {
+    "repo": "https://github.com/osm0sis/AnyKernel3",
+    "commit": "41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1"
+  },
+  "stock_releases": {
+    "note": "Draft releases of the integration repository that hold the stock package of each model.",
+    "repo": "DeathThoughts/deathui-a55-integration",
+    "SM-A556B": "stock-a556b-byi1",
+    "SM-A556E": "stock-a556e-byi4"
+  }
+}

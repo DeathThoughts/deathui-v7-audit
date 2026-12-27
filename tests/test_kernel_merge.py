@@ -1,0 +1,74 @@
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+import kernel_merge  # noqa: E402
+
+CONFLICT = 'a\n<<<<<<< ours\nx\n||||||| base\ny\n=======\nz\n>>>>>>> lts\nb\n'
+
+
+class Resolve(unittest.TestCase):
+    def test_choices(self):
+        for choice, middle in (('ours', 'x'), ('lts', 'z'), ('both', 'x\nz'), ('bothr', 'z\nx'), ('\nq\n', 'q')):
+            self.assertEqual(kernel_merge.resolve('f', CONFLICT, [choice]), f'a\n{middle}\nb\n')
+        self.assertEqual(kernel_merge.resolve('f', CONFLICT, ['']), 'a\nb\n')
+
+    def test_hunk_count_and_edits_are_checked(self):
+        with self.assertRaises(SystemExit):
+            kernel_merge.resolve('f', CONFLICT, ['ours', 'lts'])
+            with self.assertRaises(SystemExit):  # a misspelt name is not a line of code
+                kernel_merge.resolve('f', CONFLICT, ['sam', 'lts'])
+        with self.assertRaises(SystemExit):
+            kernel_merge.edit('f', 'aa', [('a', 'b')])
+        self.assertEqual(kernel_merge.edit('f', 'ab', [('a', 'c')]), 'cb')
+        self.assertEqual(kernel_merge.edit('f', 'aa', [('a', 'b', 2)]), 'bb')
+
+
+class Merge(unittest.TestCase):
+    def test_a_whole_merge_on_a_small_repository(self):
+        with tempfile.TemporaryDirectory() as work:
+            repo = Path(work) / 'repo'
+            env = {'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@invalid', 'GIT_COMMITTER_NAME': 't',
+                   'GIT_COMMITTER_EMAIL': 't@invalid'}
+
+            def git(*args):
+                return kernel_merge.git(repo, *args, env=env).decode().strip()
+
+            def commit(files, parent=None):
+                if parent:
+                    git('read-tree', parent)
+                    git('checkout-index', '-a', '-f')
+                for name, text in files.items():
+                    path = repo / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text(text)
+                git('add', '-A')
+                tree = git('write-tree')
+                return git('commit-tree', tree, *(['-p', parent] if parent else []), '-m', 'c')
+
+            subprocess.run(['git', 'init', '-q', str(repo)], check=True)
+            base = commit({'c.c': 'one\ntwo\nthree\n', 'gone': 'old\n', 'hub.h': 'struct s;\n', 'list': 'a\n'})
+            lts = commit({'c.c': 'one\nTWO\nthree\n', 'gone': 'new\n'}, base)
+            (repo / 'gone').unlink()
+            (repo / 'list').unlink()
+            device = commit({'c.c': 'one\n2\nthree\n'}, None)
+            pins = {'base': {'commit': base}, 'lts': {'commit': lts}, 'device': {'commit': device}}
+            tree, conflicted = kernel_merge.merge(repo, pins)
+            self.assertEqual(sorted(conflicted), ['c.c', 'gone'])
+            with self.assertRaises(SystemExit):
+                kernel_merge.settle(repo, pins, tree, conflicted, {'c.c': ['both']}, {})
+            final = kernel_merge.settle(repo, pins, tree, conflicted, {'c.c': ['both'], 'gone': 'delete'},
+                                        {'hub.h': [('struct s;', 'struct s { int x; };')]}, ['list'])
+            out = Path(work) / 'out'
+            kernel_merge.extract(repo, final, out)
+            self.assertEqual((out / 'c.c').read_text(), 'one\n2\nTWO\nthree\n')
+            self.assertEqual((out / 'hub.h').read_text(), 'struct s { int x; };\n')
+            self.assertFalse((out / 'gone').exists())
+            self.assertEqual((out / 'list').read_text(), 'a\n')  # taken back from upstream
+
+
+if __name__ == '__main__':
+    unittest.main()

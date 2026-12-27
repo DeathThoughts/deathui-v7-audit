@@ -1,0 +1,265 @@
+"""How the merge of kernel/pins.json is settled, hunk by hunk. Read by tools/kernel_merge.py.
+
+R[path] is a list with one entry for each conflict in the file, in order:
+  'ours'   the device tree's lines      'lts'    upstream's lines
+  'both'   ours, then lts's             'bothr'  lts's, then ours
+  text     these lines instead
+R[path] can also be 'ours' or 'lts' (the whole file of that side) or 'delete'.
+E[path] is a list of (before, after): `before` must be in the resolved file exactly once, or as often as a
+third value says.
+U lists files that are taken from upstream although git saw no conflict.
+
+The device tree is the one of the exynos1480 organisation: Google's android14-6.1 with a small import of
+Samsung's source. Upstream wins a conflict, and Samsung's lines stay where the phone needs them.
+"""
+R = {}
+E = {}
+U = []
+
+# --- f2fs ---
+R['fs/f2fs/file.c'] = ['''
+		if (sbi->pin_guaranteed_blkaddr) {
+			unsigned int secno, last_secno;
+
+			last_secno = GET_SECNO(sbi, sbi->pin_guaranteed_blkaddr - 1);
+
+			spin_lock(&FREE_I(sbi)->segmap_lock);
+			secno = find_next_zero_bit(FREE_I(sbi)->free_secmap,
+						 MAIN_SECS(sbi), 0);
+			if (secno > last_secno) {
+				spin_unlock(&FREE_I(sbi)->segmap_lock);
+				err = f2fs_gc_for_pinned_type(sbi);
+				if (err) {
+					f2fs_up_write(&sbi->pin_sem);
+					goto out_err;
+				}
+			} else {
+				sbi->pin_reserved_sec = secno;
+				spin_unlock(&FREE_I(sbi)->segmap_lock);
+			}
+		}
+
+		err = f2fs_allocate_pinning_section(sbi);
+		if (err) {
+			f2fs_up_write(&sbi->pin_sem);
+			goto out_err;
+		}
+''']
+# The merge that brought android14-6.1 into the device tree doubled these two lines: the second one unlocks
+# a lock that nothing holds.
+E['fs/f2fs/file.c'] = [('\n\t\tf2fs_allocate_new_section(sbi, CURSEG_COLD_DATA_PINNED, false);\n\t\tf2fs_unlock_op(sbi, &lc);\n', '')]
+# Upstream moved the extent trees behind these checks. Samsung's dumps stay with each check.
+R['fs/f2fs/inode.c'] = ['''
+	if (!sanity_check_extent_cache(inode, node_page)) {
+		print_block_data(sbi->sb, inode->i_ino, page_address(node_page),
+				0, F2FS_BLKSIZE);
+		f2fs_bug_on(sbi, 1);
+''', 'both']
+# Upstream drops the dirty flag of a bad node page instead of its uptodate flag.
+R['fs/f2fs/node.c'] = ['''
+	if (PageUptodate(page)) {
+		print_block_data(sbi->sb, nid, page_address(page), 0, F2FS_BLKSIZE);
+		if (!is_zeroed_page(page, 0, F2FS_BLKSIZE))
+			f2fs_print_lower_node(sbi, page);
+		f2fs_bug_on(sbi, 1);
+	}
+	clear_node_page_dirty(page);
+''']
+R['fs/f2fs/gc.c'] = [
+    'lts',   # upstream's new f2fs_gc_range() and the header of free_segment_range()
+    'ours',  # the free sections of the range are counted further up; upstream's copy would subtract them twice
+    'lts',   # f2fs_allocate_segment_for_resize() can fail now
+    'lts',   # the loop is f2fs_gc_range() now
+    'lts',   # upstream's lock around the free section count
+    'lts',   # a failed range does not ask for fsck any more (upstream's label recover_user_blocks)
+    'lts',
+]
+# Left by an earlier merge in the device tree: a second declaration, and a loop over a variable it does not have.
+E['fs/f2fs/gc.c'] = [
+    ('\tunsigned int freed_secs = 0;\n\tint gc_mode, gc_type;\n\tunsigned int freed_secs = 0;\n',
+     '\tunsigned int freed_secs = 0;\n\tint gc_mode, gc_type;\n'),
+    ('\tfor (segno = MAIN_SECS(sbi); segno <= end_secno; segno++) {\n\t\tif (!test_bit(segno, FREE_I(sbi)->free_secmap))\n',
+     '\tfor (secno = MAIN_SECS(sbi); secno <= end_secno; secno++) {\n\t\tif (!test_bit(secno, FREE_I(sbi)->free_secmap))\n'),
+]
+# Two limits for pinned files meet here: Samsung's guaranteed area (pin_guaranteed_blkaddr) and upstream's
+# pinned_area_max_secno. Both stay, and Samsung's fallback to more sections ends at upstream's limit.
+R['fs/f2fs/segment.c'] = [
+    '''
+	secno = find_next_zero_bit(free_i->free_secmap, total_secs, hint);
+	if (secno >= total_secs) {
+		secno = find_first_zero_bit(free_i->free_secmap,
+							total_secs);
+		if (unlikely(secno >= total_secs)) {
+			if (sec_alloc_pin) {
+				static bool sec_ddp_log_nofree;
+
+				total_secs = max_secno;
+				total_zones = total_secs / sbi->secs_per_zone;
+				secno = find_first_zero_bit(free_i->free_secmap,
+							total_secs);
+				if (!sec_ddp_log_nofree) {
+					ST_LOG("[DDP] no free space in the non-shrinkable area, secno: %u", secno);
+					sec_ddp_log_nofree = true;
+				}
+				if (unlikely(secno >= total_secs)) {
+					ret = has_unpinned_area(sbi) ? -EAGAIN : -ENOSPC;
+					need_bug_on = !has_unpinned_area(sbi);
+					goto out_unlock;
+				}
+			} else {
+				ret = (pinning && has_unpinned_area(sbi)) ?
+						-EAGAIN : -ENOSPC;
+				need_bug_on = !pinning;
+				goto out_unlock;
+			}
+''',
+    'ours',  # Samsung returns an error here instead of a BUG
+    '''
+	if (need_bug_on)
+		f2fs_bug_on(sbi, 1);
+''',
+    'lts',  # get_new_segment() tells a pinned allocation from the others itself
+    'lts',
+    'both',
+    '''
+	    !get_ckpt_valid_blocks(sbi, curseg->segno, new_sec)) {
+		if (type == CURSEG_COLD_DATA_PINNED && sbi->pin_guaranteed_blkaddr) {
+			if (curseg->segno >= GET_SEGNO(sbi, sbi->pin_guaranteed_blkaddr))
+				goto allocate;
+			sbi->pin_reserved_sec = NULL_SECNO;
+		}
+		return 0;
+	}
+
+allocate:
+''',
+    'lts',
+    'lts',
+]
+E['fs/f2fs/segment.c'] = [
+    ('\t\tmax_secno = min(sbi->pinned_area_max_secno, MAIN_SECS(sbi));\n\t\thint = 0;\n',
+     '\t\tmax_secno = min(sbi->pinned_area_max_secno, MAIN_SECS(sbi));\n\t\ttotal_secs = min(total_secs, max_secno);\n\t\thint = 0;\n'),
+    # change_curseg() returns an int upstream now. Samsung's shutdown workaround after the check of sum_page can
+    # never run (that check returns on the same error) and has a bare return.
+    ('\t/* W/A - prevent panic while shutdown */\n\tif (unlikely(ignore_fs_panic && IS_ERR(sum_page))) {\n'
+     '\t\t//pr_err("%s: Ignore panic err=%ld\\n", __func__, PTR_ERR(sum_page));\n\t\treturn;\n\t}\n\n', ''),
+]
+R['fs/f2fs/sysfs.c'] = ['both']  # both feature attributes
+R['fs/f2fs/f2fs.h'] = ['both']  # the device tree's statistics types, then the gc thread struct that upstream moved here
+
+# --- Other core code ---
+R['fs/Kconfig'] = ['source "fs/sdfat/Kconfig"\n']  # upstream removed the old NTFS driver
+R['fs/quota/dquot.c'] = ['lts']  # upstream's own workqueue for the same fix
+R['include/linux/fs.h'] = ['both']  # two different superblock flags
+R['kernel/irq/manage.c'] = ['both']
+R['mm/mmap.c'] = ['both']
+R['mm/page_alloc.c'] = ['both']  # the log of a long stall, then upstream's recheck of the zones
+# Upstream takes the lock with guard() and has no unlock left in this function: the other side would never unlock.
+R['sound/core/info.c'] = ['lts']
+R['android/abi_gki_aarch64.stg.allowed_breaks'] = 'lts'
+
+# --- Modules on this phone, so the stock ones are loaded and these are not built into the Image ---
+for _path in ('drivers/pwm/pwm-samsung.c', 'drivers/ufs/host/ufs-exynos.c', 'drivers/ufs/host/ufs-exynos.h'):
+    R[_path] = 'ours'
+
+# Upstream's layout, with Samsung's counter of corrected blocks kept inside braces.
+R['drivers/md/dm-verity-target.c'] = ['''
+		} else if (verity_fec_decode(v, io, DM_VERITY_BLOCK_TYPE_METADATA,
+					     hash_block, data, NULL) == 0) {
+#ifdef SEC_HEX_DEBUG
+			add_fec_correct_blks();
+			add_fc_blks_entry(hash_block,v->data_dev->name);
+#endif
+''']
+
+# --- USB and SD card ---
+# Upstream stops the DMA here now. Samsung has no fault timer and clears host->data after the completion.
+R['drivers/mmc/host/dw_mmc.c'] = ['''
+			dw_mci_stop_dma(host);
+''']
+# Samsung's loop takes several packets per buffer and already checks the length before each header.
+R['drivers/usb/gadget/function/rndis.c'] = ['ours']
+# Upstream's call, with Samsung's shorter wait for the command ring.
+R['drivers/usb/host/xhci-ring.c'] = ['''
+	ret = xhci_handshake(&xhci->op_regs->cmd_ring,
+#if defined(CONFIG_USB_HOST_SAMSUNG_FEATURE)
+			CMD_RING_RUNNING, 0, 5 * 100 * 1000);
+#else
+			CMD_RING_RUNNING, 0, 5 * 1000 * 1000);
+#endif
+''']
+R['include/linux/usb/quirks.h'] = ['bothr']
+
+# Samsung turns the PHY suspend off here; upstream only adds the check for a host that never started.
+R['drivers/usb/dwc3/host.c'] = ['''
+	if (!dwc->xhci)
+		return;
+
+	pr_info("%s called\\n", __func__);
+	dwc3_enable_susphy(dwc, false);
+''']
+# Samsung's switch that forbids HID over USB accessory stays, in front of upstream's new locking.
+R['drivers/usb/gadget/function/f_accessory.c'] = ['both', '''
+	/* Check if HID commands are restricted */
+	if (dev->usb_acc_restrict && (b_request == ACCESSORY_REGISTER_HID)) {
+		put_acc_dev(dev);
+		return -EOPNOTSUPP;
+	}
+
+	/*
+	 * Serialize AOA ep0 admission, command updates, and cdev->req arming
+	 * under cdev->lock -> dev->lock. Do not reject on cdev->setup_pending
+	 * alone, because composite_ep0_queue() can leave it stuck true on UDCs
+	 * that complete synchronously or skip delayed-status giveback.
+	 */
+	spin_lock_irqsave(&cdev->lock, flags);
+	if (cdev->delayed_status) {
+		spin_unlock_irqrestore(&cdev->lock, flags);
+		put_acc_dev(dev);
+		return -EBUSY;
+	}
+	spin_lock(&dev->lock);
+	if (dev->cleanup) {
+		value = -ENODEV;
+		goto err_unlock;
+	}
+	if (dev->ep0_ctx.req) {
+		if (dev->ep0_ctx.req == cdev->req &&
+		    !acc_ep0_is_data_complete(cdev->req->complete)) {
+			dev->ep0_ctx.req = NULL;
+			dev->ep0_ctx.op = ACC_EP0_NONE;
+		} else {
+			value = -EBUSY;
+			goto err_unlock;
+		}
+	}
+	/* Also reject if a prior AOA data-stage transfer is still in flight. */
+	if (acc_ep0_is_data_complete(cdev->req->complete) &&
+	    cdev->req->context == cdev &&
+	    cdev->req->status == -EINPROGRESS) {
+		value = -EBUSY;
+		goto err_unlock;
+	}
+''']
+# Upstream's test for a registered network device, with Samsung's skip after a role change (host_detect).
+R['drivers/usb/gadget/function/f_rndis.c'] = ['''
+		if (device_is_registered(&opts->net->dev))
+			if (host_detect == 1) {
+				pr_info("%s skip gether_cleanup\\n", __func__);
+				host_detect = 0;
+			} else
+				gether_cleanup(netdev_priv(opts->net));
+''']
+
+# --- What the stock modules and the phone need ---
+# The stock xhci-exynos module was built against struct usb_hub without this field (it came after 6.1.93), so
+# it goes to the end. No CRC check sees this: the struct is private to the USB core. Found by the Thanatos
+# kernel, which panicked at the first OTG connection.
+E['drivers/usb/core/hub.h'] = [
+    ('\tstruct delayed_work\tpost_resume_work;\n', ''),
+    ('\tstruct list_head        onboard_hub_devs;\n};',
+     '\tstruct list_head        onboard_hub_devs;\n\tstruct delayed_work\tpost_resume_work;\n};'),
+]
+# The device tree deleted these lists, which lets any unsigned module stand in for a protected GKI one. They stay;
+# the build trusts the certificate of the stock modules instead.
+U += ['android/abi_gki_protected_exports_aarch64', 'android/abi_gki_protected_exports_x86_64']
