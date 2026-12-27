@@ -121,7 +121,7 @@ In the kernel itself:
 | `mm/sec_mm/dump_tasks.c`: the list of processes in a panic waits for locks. `fs/f2fs/gc.c`: resizing a read-only file system says that it worked. | Fixed |
 | Google's releases after 6.1.177: 26 files conflict, and a few that git merges by itself no longer fit | Done up to 6.1.196, in `kernel/resolutions.py` |
 | From 6.1.193 on, f2fs no longer sets the mark that the file cache in the camera's memory needs (above) | One line put back |
-| `a55x_defconfig`: 77 of about 7,500 settings differ from stock. 26 are Samsung's protections and 23 come from the newer source or the compiler. The other 28 are listed below. | Those 28 are as on stock |
+| `a55x_defconfig`: 77 of about 7,500 settings differ from stock. 26 are Samsung's protections and 23 come from the newer source or the compiler. Of the other 28, those that change something are below. | All 28 are as on stock |
 | The compiler: the settings were made with clang 23, and the stock kernel with clang 17 (r487747c) | The compiler of the stock kernel |
 | Knox: the network monitor (NCM), NGKSM, KZT, HDM and the protections | Left out on purpose |
 
