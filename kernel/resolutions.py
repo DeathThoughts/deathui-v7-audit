@@ -254,6 +254,21 @@ R['drivers/usb/gadget/function/f_rndis.c'] = ['''
 # --- What the stock modules and the phone need ---
 # The stock xhci-exynos module was built against struct usb_hub without this field (it came after 6.1.93), so
 # it goes to the end. No CRC check sees this: the struct is private to the USB core. Found by the Thanatos
+# --- Device mapper ---
+# Upstream moved the block device into struct dm_dev_internal and made the error counter atomic. Samsung's code,
+# which git merged without a conflict, still has the old forms.
+E['drivers/md/dm-ioctl.c'] = [
+    ('rq = bdev_get_queue(dd->dm_dev->bdev);', 'rq = bdev_get_queue(dd->bdev);'),
+    ('else if (rq != bdev_get_queue(dd->dm_dev->bdev))', 'else if (rq != bdev_get_queue(dd->bdev))'),
+]
+E['drivers/md/dm-verity-debug.c'] = [
+    ('if (v->corrupted_errs >= DM_VERITY_MAX_CORRUPTED_ERRS)',
+     'if (atomic_read(&v->corrupted_errs) >= DM_VERITY_MAX_CORRUPTED_ERRS)'),
+    ('v->corrupted_errs++;', 'atomic_inc(&v->corrupted_errs);'),
+    ('if (v->corrupted_errs == DM_VERITY_MAX_CORRUPTED_ERRS)',
+     'if (atomic_read(&v->corrupted_errs) == DM_VERITY_MAX_CORRUPTED_ERRS)'),
+]
+
 # kernel, which panicked at the first OTG connection.
 E['drivers/usb/core/hub.h'] = [
     ('\tstruct delayed_work\tpost_resume_work;\n', ''),
