@@ -79,6 +79,9 @@ def check(kernel, modules, unprotected=frozenset(), protected=frozenset()):
             providers.setdefault(symbol, []).append((module, crc))
     problems = []
     for module in modules:
+        # The kernel refuses a whole module that exports a name it has itself (kernel/module/main.c).
+        for symbol in sorted(set(module.exports) & set(kernel)):
+            problems.append(Problem('duplicate export', module.name, symbol, 'the kernel exports it itself'))
         # The kernel enforces the two GKI rules only when it was built with KMI symbol lists.
         if unprotected and not module.signed:
             for symbol in sorted(set(module.exports) & protected):

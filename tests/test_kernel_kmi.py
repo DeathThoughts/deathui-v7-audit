@@ -73,6 +73,10 @@ class KmiTest(unittest.TestCase):
         self.assertEqual(self.check(folder),
                          [('missing', 'from_our_module'), ('missing', 'gone'), ('crc', 'printk'), ('crc', 'shared')])
 
+    def test_a_module_may_not_export_a_name_of_the_kernel(self):
+        folder = self.write('vendor', 'a.ko', exports={'printk': 0x11111111, 'own': 2})
+        self.assertEqual(self.check(folder), [('duplicate export', 'printk')])
+
     def test_gki_rules_for_modules_that_our_build_did_not_sign(self):
         dlkm = self.write('dlkm', 'gki.ko', exports={'bt_protected': 7, 'hidden': 8})
         vendor = self.write('vendor', 'v.ko', imports={'hidden': 8, 'bt_protected': 7})
