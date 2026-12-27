@@ -140,7 +140,26 @@ jobs:
           fi
           grep -x "$(jq -er .lts_version kernel/pins.json)$suffix" "$RUNNER_TEMP/out/include/config/kernel.release"
           test -s "$RUNNER_TEMP/out/vmlinux.symvers"
-      - name: Every stock module of both models must load
+      - name: Build our own drivers
+        run: |
+          set -euo pipefail
+          # The zip does not carry them. They are the modules that a later recovery can load in place of the stock ones,
+          # and building them shows that all of the merged source still compiles.
+          out="$RUNNER_TEMP/out" suffix=$(jq -er .release_suffix kernel/pins.json)
+          sha256sum "$out/arch/arm64/boot/Image" "$out/vmlinux.symvers" > "$RUNNER_TEMP/image.sha256"
+          # Without debug information, which takes gigabytes. Then there is nothing to make their type data (BTF) from;
+          # a module may go without it.
+          if ! make -C "$RUNNER_TEMP/src" O="$out" ARCH=arm64 LLVM="$RUNNER_TEMP/clang/bin/" LOCALVERSION="$suffix" \
+              CFLAGS_MODULE=-g0 cmd_btf_ko=true -j"$(nproc)" modules > "$RUNNER_TEMP/drivers.log" 2>&1; then
+            grep -nE -A3 '(^|[^a-z_])error:|undefined!|Error [0-9]' "$RUNNER_TEMP/drivers.log" | head -n 120
+            exit 1
+          fi
+          sha256sum -c "$RUNNER_TEMP/image.sha256"
+          for model in SM-A556B SM-A556E; do
+            python3 tools/kernel_drivers.py "$out" "$RUNNER_TEMP/stock/$model/vendor_boot" "$RUNNER_TEMP/drivers/$model"
+          done
+          diff -r "$RUNNER_TEMP/drivers/SM-A556B/ours" "$RUNNER_TEMP/drivers/SM-A556E/ours"
+      - name: Every module of both models must load
         run: |
           set -euo pipefail
           stock="$RUNNER_TEMP/stock" src="$RUNNER_TEMP/src" out="$RUNNER_TEMP/out"
@@ -150,6 +169,8 @@ jobs:
             sets+=(--set "$model" "$stock/$model/vendor_boot" "$stock/$model/vendor_dlkm" "$stock/$model/system_dlkm")
             signed+=(--signed "$stock/$model/system_dlkm")
             sets+=(--set "$model with the DeathUI recovery" "$RUNNER_TEMP/bank" "$stock/$model/vendor_dlkm"
+              "$stock/$model/system_dlkm")
+            sets+=(--set "$model with our own drivers" "$RUNNER_TEMP/drivers/$model/set" "$stock/$model/vendor_dlkm"
               "$stock/$model/system_dlkm")
           done
           status=0
@@ -170,6 +191,9 @@ jobs:
           (cd "$RUNNER_TEMP/ak3" && zip -q -r -9 "$RUNNER_TEMP/result/DeathUI9-A55x-kernel-$(jq -er .lts_version "$GITHUB_WORKSPACE/kernel/pins.json")-KSUNext.zip" \
             META-INF tools anykernel.sh Image LICENSE)
           cp "$RUNNER_TEMP/modules.md" "$RUNNER_TEMP/settings-changed.txt" "$RUNNER_TEMP/out/vmlinux.symvers" "$RUNNER_TEMP/result/"
+          # Only what we built: the stock modules of the set stay out.
+          (cd "$RUNNER_TEMP/drivers/SM-A556B" && zip -q -r -9 "$RUNNER_TEMP/result/our-own-drivers-not-for-flashing.zip" \
+            ours from-stock.txt)
           (cd "$RUNNER_TEMP/result" && sha256sum ./* > SHA256SUMS && ls -l)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -184,4 +208,5 @@ jobs:
           path: |
             ${{ runner.temp }}/modules.md
             ${{ runner.temp }}/build.log
+            ${{ runner.temp }}/drivers.log
           if-no-files-found: ignore

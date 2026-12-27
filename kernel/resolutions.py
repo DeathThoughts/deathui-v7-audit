@@ -285,3 +285,22 @@ E['drivers/usb/gadget/udc/core.c'] = [
 # The device tree deleted these lists, which lets any unsigned module stand in for a protected GKI one. They stay;
 # the build trusts the certificate of the stock modules instead.
 U += ['android/abi_gki_protected_exports_aarch64', 'android/abi_gki_protected_exports_x86_64']
+
+# --- Samsung's drivers that are built as modules ---
+# Upstream passes the arguments of the GPU scheduler in a structure now. The same values as before.
+E['drivers/gpu/drm/samsung/gpu/sgpu/amdgpu_fence.c'] = [
+    ('''		r = drm_sched_init(&ring->sched, &amdgpu_sched_ops,
+				   ring->num_hw_submission, amdgpu_job_hang_limit,
+				   timeout, NULL, NULL, ring->name, adev->dev);
+''', '''		r = drm_sched_init(&ring->sched, &(const struct drm_sched_init_args) {
+				.ops = &amdgpu_sched_ops,
+				.credit_limit = ring->num_hw_submission,
+				.hang_limit = amdgpu_job_hang_limit,
+				.timeout = timeout,
+				.name = ring->name,
+				.dev = adev->dev,
+		});
+'''),
+]
+# seqlock.h has an enum value with the name of this lock now.
+E['drivers/misc/samsung/scsc/client_test.c'] = [('ss_lock', 'client_test_lock', 5)]

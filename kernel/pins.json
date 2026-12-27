@@ -15,12 +15,23 @@
     "ref": "refs/heads/android14-6.1-lts",
     "commit": "f7576cf5aecbe7dfcd4432ac2b512b5bcba3de9e"
   },
-  "final_tree": "57ee4c7fc779fc20dfb2464d80b2a755c3bf1f70",
+  "final_tree": "1091e243ab7704614d62857f031f0deb495e3a99",
   "stock": {
     "release": "6.1.93-android14-11",
     "clang": "r487747c"
   },
   "release_suffix": "-android14-11-DeathUI",
+  "drivers": {
+    "note": "Source folders whose vendor_boot modules stay stock when our own drivers are used, and why.",
+    "stock_suffix": "_8845",
+    "stay_stock": {
+      "drivers/misc/samsung/scsc": "Wi-Fi: the stock scsc_wlan in vendor_dlkm asks for two other checksums than the newer scsc_mx has",
+      "drivers/misc/samsung/scsc_bt": "Bluetooth: goes with the stock scsc_mx",
+      "drivers/net/wireless/scsc": "Wi-Fi: goes with the stock scsc_wlan",
+      "drivers/media/platform/exynos/camera": "Camera: the newer driver reads names that only the Android 17 device tree has, and does not check that they are there",
+      "drivers/vision": "NPU: the newer driver does not start without properties that the stock device tree lacks"
+    }
+  },
   "clang": {
     "note": "The compiler of the stock kernel, from platform/prebuilts/clang/host/linux-x86 (branch android14-release).",
     "repo": "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86",
