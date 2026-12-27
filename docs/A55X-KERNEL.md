@@ -20,7 +20,7 @@ few edits that git could not see:
 | `fs/f2fs/file.c`: one unlock less | An earlier merge of the device tree doubled it (`fallocate` on a pinned file). |
 | `struct usb_hub`, `struct usb_udc`: the new fields at the end | Upstream added them in the middle. Samsung's USB modules have the old layout, and no checksum covers these two. |
 | Protected export lists from upstream | The device tree had deleted them. |
-| f2fs, device mapper | Samsung's lines still used the older upstream forms. |
+| f2fs, device mapper, GPU scheduler, one Wi-Fi test driver | Samsung's lines still used the older upstream forms. |
 
 ## Settings
 
@@ -31,6 +31,8 @@ The settings of the stock kernel (read from the stock boot image), with these ch
 - The two certificates that signed the stock `system_dlkm` modules are trusted (BYI1 and BYI4 have different keys), so
   that those modules still count as signed.
 - The debug settings stay as on stock. Without BTF, `struct module` is 64 bytes smaller and no stock module loads.
+  All 324 stock modules also carry BTF of their own, which does not fit another kernel. They load because stock allows
+  that (`MODULE_ALLOW_BTF_MISMATCH`).
 
 ## Build
 
@@ -52,8 +54,44 @@ On a build here (Ubuntu's clang 18, not the compiler of the workflow), against t
   refer to only gained fields in space that was free. No module has a private copy that matched the stock layout and
   no longer matches.
 - The 108 hooks and tracepoints that the modules register have the same parameters as on stock.
+- The set with our own drivers (below) resolves every symbol too, on B and E.
 
 None of this shows how the code behaves. Only a phone does.
+
+## Our own drivers
+
+The zip replaces only the kernel. The 324 modules of the phone stay the stock ones of 6.1.93, so the fixes since then
+reach the kernel and not them: 261 in `vendor_boot` (USB, storage, GPU, camera, charging, sound), 60 of Google's in
+`system_dlkm` (Bluetooth, NFC) and 3 in `vendor_dlkm` (Wi-Fi).
+
+The build also makes the `vendor_boot` drivers from the merged source, as `our-own-drivers-not-for-flashing.zip`. The
+plan is to put them into our OrangeFox and TWRP as the module bank of exactly this kernel version, after the kernel
+alone has started on a phone. Of the 261, 236 come from our source and 25 stay stock (`drivers` in `kernel/pins.json`):
+
+| Stays stock | Why |
+| --- | --- |
+| Wi-Fi and Bluetooth base (`scsc_*`) | The newer `scsc_mx` has two other checksums than the stock `scsc_wlan` asks for, so Wi-Fi would not load. The same fault took Wi-Fi from Thanatos. |
+| Camera | Samsung's Android 17 source reads `dualized_sensorinfo` and `sensor_headerver` for the rear camera. The device trees of BYI1 and BYI4 ask for that check and have neither name, and the driver hands the empty pointer to `strlen`. Read in the code, not tried. |
+| NPU | The newer driver does not start without `samsung,npunode-*`. The stock device tree has none; the one in OrangeFox and TWRP has them. |
+
+The device tree properties that our drivers read, from a scan of their source, were compared with what the stock
+drivers name. The storage and scheduler drivers read three new ones, and have a default for each. No driver lost a
+compatible string or a parameter.
+
+## The organisation's own build
+
+Its kernel repository, looked through on 27 December 2026:
+
+| Branch | What it holds |
+| --- | --- |
+| `A556BXXUEDZE4` | For One UI: Google's kernel at 6.1.177, a small import of Samsung's source, and the source of A556BXXUIEZJ1 (Android 17) on top. The base of this kernel. |
+| `lineage-24.0` | Left the first one on 31 October 2026. Changes for LineageOS, without Samsung's Android 17 source. |
+| Pull request 2, `A556EXXUACYIA` | The first way: all of Samsung's source with Google's releases merged into it, past 6.1.172. Last commit on 6 June 2026. |
+| `dependabot/…` | One KernelSU update, already in the first branch. |
+
+Their build ([fiqys/build-kernel](https://github.com/fiqys/build-kernel)) replaces the `vendor_boot` drivers together
+with the kernel, and leaves the modules of `system_dlkm` and `vendor_dlkm` to the ROM. Taken as it is, it does not fit
+DeathUI 9: the table above, and its `vendor_boot` would take the place of our recovery.
 
 ## Installing and going back
 
