@@ -18,6 +18,8 @@ few edits that git could not see:
 | Change | Why |
 | --- | --- |
 | `fs/f2fs/file.c`: one unlock less | An earlier merge of the device tree doubled it (`fallocate` on a pinned file). |
+| `fs/f2fs/data.c`: the "mapped to disk" mark of a page | 6.1.193 stopped setting it. The phone keeps 400 MiB aside for the camera and holds file pages there while the camera is closed, but only pages with this mark. Without it, no file of `/data` got in. |
+| `block/bio.c`: two limits of 1 MiB for a block request | Samsung has three of them, the device tree had one. |
 | `struct usb_hub`, `struct usb_udc`: the new fields at the end | Upstream added them in the middle. Samsung's USB modules have the old layout, and no checksum covers these two. |
 | Protected export lists from upstream | The device tree had deleted them. |
 | f2fs, device mapper, GPU scheduler, one Wi-Fi test driver | Samsung's lines still used the older upstream forms. |
@@ -92,6 +94,29 @@ Its kernel repository, looked through on 27 December 2026:
 Their build ([fiqys/build-kernel](https://github.com/fiqys/build-kernel)) replaces the `vendor_boot` drivers together
 with the kernel, and leaves the modules of `system_dlkm` and `vendor_dlkm` to the ROM. Taken as it is, it does not fit
 DeathUI 9: the table above, and its `vendor_boot` would take the place of our recovery.
+
+### What is left to finish that branch
+
+Its maintainer says that the rebase in `A556BXXUEDZE4` is not finished. On 27 December 2026 its commit `874b64e2a` was
+compared with Samsung's newest source for this phone (A556EXXUIEZJ1, Android 17, 6.1.162: every line of the 525 files
+that Samsung changed), with the settings of the stock kernel and with Google's 6.1.196:
+
+| What is left | In this kernel |
+| --- | --- |
+| `fs/f2fs/file.c`: `f2fs_expand_inode_data()` gives one lock back twice, since the merge `c42205c6`. Every `fallocate` on a pinned file runs it. | Fixed |
+| `block/bio.c`: two of the three places where Samsung limits a block request to 1 MiB | Put back. The file is now the same as Samsung's. |
+| Google's releases after 6.1.177: 26 files conflict, and a few that git merges by itself no longer fit | Done up to 6.1.196, in `kernel/resolutions.py` |
+| From 6.1.193 on, f2fs no longer sets the mark that the file cache in the camera's memory needs (above) | One line put back |
+| `a55x_defconfig`: lazy RCU starts switched on (stock: off), and `SEC_DEBUG` and `PINCTRL_SAMSUNG_PMIC` are built in (stock: modules) | The settings of the stock kernel |
+| Camera and NPU drivers need the device tree of their own firmware, and `scsc_mx` and `scsc_wlan` have to come from one build | The stock drivers stay |
+| Knox: the network monitor (NCM), NGKSM, KZT, HDM and the protections | Left out on purpose |
+
+The other lines of Samsung's that the branch lacks do nothing here: self-tests for a certificate that the stock kernel
+does not switch on either, statistics, a permission check of the old freezer, code for Qualcomm phones, and older forms
+of lines that Google has changed since. Pull request 2 also has a newer zstd, a faster CRC32 and changes to `mbcache` and
+`cpufreq`. Those are not in Samsung's source, so they are extras.
+
+So the source of this kernel is that branch with the first five points done.
 
 ## The kernels that DeathUI used before
 
