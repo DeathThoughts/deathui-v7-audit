@@ -49,29 +49,23 @@ VALUES = {
     "CAMERA_CONFIG_UW_DISTORTION_CORRECTION": ("0,109,2,25032801,4000,3000,2,0,60,0", "0,109,2,19010503,4000,3000,0,0,0,0"),
     "CAMERA_CONFIG_WIDE_DISTORTION_CORRECTION": ("0,109,2,22011702,4000,3000,0,150,60,0", "0,0,0,0,0,0,0,0,0,0"),
     "CAMERA_CONFIG_SINGLE_PORTRAIT_DISTORTION_CORRECTION": ("YUV", None),
-    # Functions whose models are in the donor's vendor partition: the filters of the document scanner, cutting a person or a
-    # thing out of a picture (the A55 has another engine for it, which is in our system too), instant slow motion.
+    # Functions whose models are in the donor's vendor partition. The new document scanner straightens and cleans a page with
+    # them. Without them its engine gives nothing back for a single page, and the camera app does not expect that: it would
+    # close. The scanner that the A55 has needs none of them. Cutting a person or a thing out of a picture: the A55 has
+    # another engine for it, which is in our system too. Instant slow motion.
     "CAMERA_DOCUMENTSCAN_SOLUTIONS": ("AI_DEWARPING,SHADOW_REMOVAL,DEBLUR,OBJECT_REMOVAL,COLOR_ENHANCE,MOIRE_REMOVAL,"
                                       "DOGEAR_REMOVAL,SCANNER_FILTER,DEFAULT_COLOR_FILTER,MAGNET", "CV_DEWARPING"),
     "VIDEO_CONFIG_VIDEO_CLIPPING_MODE": ("NPU_LSI,unifiedclipper", None),
     "CAMERA_SUPPORT_AIFRC": ("TRUE", None),
     "CAMERA_CONFIG_AIFRC_SPEC": ("480,480,3840,2160,23,61,HDR", None),
     "CAMERA_CONFIG_AIFRC_EXTENSIONS": ("MP_PLAYBACK_SPEC:480,480,1920,1440,23,31,HDR", None),
-    # Portrait videos. The camera app offered them in 4K, with a zoom that slides, with stabilisation, and with 30 pictures
-    # a second for every effect. The A55 makes them in Full HD, at 1x or 2x, and with 24 pictures for the heavier effects.
-    "CAMERA_SUPPORT_4K_PORTRAITVIDEO": ("TRUE", None),
-    "CAMERA_SUPPORT_SEAMLESS_PORTRAITVIDEO": ("TRUE", None),
-    "CAMERA_SUPPORT_VDIS_PORTRAITVIDEO": ("TRUE", None),
-    "CAMERA_SUPPORT_30FPS_ALL_PORTRAITVIDEO": ("TRUE", None),
-    # Five models that are compiled for the AI unit of the donor's chip.
-    "MMFW_SUPPORT_MEDIA_CONTEXT_ANALYZER": ("TRUE", None),
-    "MMFW_CONFIG_MEDIA_CONTEXT_ANALYZER_CORE": ("NPU", None),
+    # Following a person or a thing through a video. Nobody knows whether it works on an A55, so the maintainer left it out.
     "MMFW_SUPPORT_TARGET_TRACKING": ("TRUE", None),
-    # The wallpaper that changes with the time and the weather. Its pictures come from another such model (a55_ai.py).
-    "GENAI_SUPPORT_TIME_WEATHER_WALLPAPER": ("V3", "None"),
-    # A mode of the donor's touch panel. The A55's touch drivers do not know it.
+    # A button of Game Booster that makes the donor's touch panel answer faster. The A55's touch drivers do not know its
+    # command (set_fast_response). They do know the game mode, and that does not depend on this name.
     "GRAPHICS_SUPPORT_TOUCH_FAST_RESPONSE": ("TRUE", None),
-    # The A55 has no wireless charging.
+    # The A55 has no wireless charging. NIGHT_MODE is about charging without a cable at night, not about the dark mode, and
+    # the battery protection has names of its own.
     "BATTERY_SUPPORT_WIRELESS_HV": ("TRUE", None),
     "BATTERY_SUPPORT_WIRELESS_TX": ("TRUE", None),
     "BATTERY_SUPPORT_WIRELESS_NIGHT_MODE": ("TRUE", None),
@@ -81,6 +75,13 @@ VALUES = {
     "SETTINGS_CONFIG_ELECTRIC_RATED_VALUE": ("DC 10 V; 4.5 A / DC 15 V; 3 A", "DC 9 V; 2.77 A"),
     "SETTINGS_CONFIG_FCC_ID": ("A3LSMS741B", None),
 }
+# Three functions of the donor stay, although neither One UI of the A55 has them. The maintainer decided so on 27 December 2026.
+# Portrait videos keep 4K, the sliding zoom, the stabilisation and 30 pictures a second (CAMERA_SUPPORT_…_PORTRAITVIDEO): no
+# file shows that the A55's camera driver refuses them. Auto Trim in the video editor (MMFW_…_MEDIA_CONTEXT_ANALYZER) and the
+# wallpaper for the time and the weather (GENAI_SUPPORT_TIME_WEATHER_WALLPAPER) need models that are compiled for the donor's
+# chip. Both apps are ready for a refusal: the editor says that it cannot analyze the videos, the wallpaper app gets no new
+# pictures. A test on a phone has the last word on all three.
+
 # name: (words that go, words that come), for a list in which only some words belong to the hardware
 WORDS = {
     # What the camera app does with a photo after it was taken.

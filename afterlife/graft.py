@@ -9,8 +9,6 @@ Everything in the image stays byte-for-byte the same except:
     check_art.py made again. With the old ones the phone would compile other methods than it should;
   * the audio policy library, which now tells the A55's driver about Bluetooth headphones with the
     names that this driver knows (bt_audio.py);
-  * the AI service, which no longer offers what needs a model for the donor's chip (a55_ai.py). Both stay
-    where they are: only the pieces with a difference are written;
   * the list of what the phone can do, which described the donor's hardware (a55_features.py), with two new files next to
     it: one for the covers of the A55, one that turns files over Bluetooth on again;
   * one new package with the A55's Wi-Fi settings, which the port had lost (a55_wifi.py);
@@ -35,7 +33,6 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import a55_ai  # noqa: E402
 import a55_features  # noqa: E402
 import a55_wifi  # noqa: E402
 import bt_audio  # noqa: E402
@@ -54,7 +51,7 @@ REPLACE = {
 # Pre-compiled code to drop so the new dexes are recompiled on first boot.
 REMOVE_DIRS = [SYS + "/framework/arm64", SYS + "/framework/oat", SYS + "/priv-app/SecSettings/oat",
                SYS + "/priv-app/MultiSoundSetting/oat"]
-REMOVE_APPS = [SYS + "/priv-app/KnoxGuard", SYS + "/priv-app/SIAAgent", SYS + "/app/VisionModel-Stub"]
+REMOVE_APPS = [SYS + "/priv-app/KnoxGuard", SYS + "/priv-app/SIAAgent"]
 
 DISPLAY_ID = "DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 2]"
 DONOR = "S741BXXS3AZK1"
@@ -133,9 +130,8 @@ def build(image_path, artifacts, keep_precompiled=False):
     for path, data in written.items():
         g.replace(path, data)
         print(f"   change  {path}")
-    for part in (bt_audio, a55_ai):
-        g.edit(part.PATH, part.patch(g.image.read(part.PATH)))
-        print(f"   change  {part.PATH}, in its place")
+    g.edit(bt_audio.PATH, bt_audio.patch(g.image.read(bt_audio.PATH)))
+    print(f"   change  {bt_audio.PATH}, in its place")
     for path, data, like in ((a55_features.COVERS_PATH, a55_features.covers(), a55_features.COVERS_LIKE),
                              (a55_features.INIT_PATH, a55_features.init(), a55_features.INIT_LIKE),
                              (a55_wifi.PATH, a55_wifi.build(g.image.read(a55_wifi.MODEL)), a55_wifi.MODEL)):
@@ -170,9 +166,8 @@ def verify(image_path, artifacts, written, keep_precompiled):
     for path, data in written.items():
         if im.read(path) != data:
             raise ValueError(f"verify: {path} did not read back as it was written")
-    for part in (bt_audio, a55_ai):
-        if hashlib.sha256(im.read(part.PATH)).hexdigest() != part.AFTER:
-            raise ValueError(f"verify: {part.PATH} did not read back as it was changed")
+    if hashlib.sha256(im.read(bt_audio.PATH)).hexdigest() != bt_audio.AFTER:
+        raise ValueError(f"verify: {bt_audio.PATH} did not read back as it was changed")
     a55_features.check(im.read(a55_features.PATH))
     for p in REMOVE_APPS + ([] if keep_precompiled else REMOVE_DIRS):
         try:

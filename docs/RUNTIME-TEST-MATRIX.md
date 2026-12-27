@@ -307,12 +307,12 @@ on BUILD 1 and once on BUILD 2:
 4. A selfie with a face near the edge, and a portrait selfie.
 5. A photo of a bright window from inside a room. For this one a log helps: `adb logcat -d | grep -E "createMultiFrameNodeChainConfiguration|MfHdrNode"`
    right after the photo. A `dsMode` that begins with `MFHDR` means that the A55 asked for the HDR step, and `V2/ArcMfHdrNode` that the app has it.
-6. Hold a finger on a person in a Gallery photo to cut them out, and scan a document with the camera.
+6. Hold a finger on a person in a Gallery photo to cut them out. Then scan a sheet of paper with the camera, one page. On BUILD 1 the camera
+   may close there, because [the scanner of the S26 FE lacks its models](AFTERLIFE.md#what-the-system-knows-about-the-phone). BUILD 2 has the A55's scanner.
 7. The rear portrait mode, which was left alone.
-8. A portrait video of a few seconds, at 1x and at 2x. BUILD 1 offers a resolution for it, BUILD 2 should not.
-9. Settings > Display > Motion smoothness on *Adaptive*, in a room with normal light. `adb shell dumpsys display | grep ReportedRefreshRateMode`
+8. Settings > Display > Motion smoothness on *Adaptive*, in a room with normal light. `adb shell dumpsys display | grep ReportedRefreshRateMode`
    says `PASSIVE` while the screen stays at 120 Hz, and `SEAMLESS` when it may go down to 60 Hz. It should not flicker when it does.
-10. Night mode inside another app that offers it, such as Instagram. The A55's own One UI does not have the service behind it. If the app stops or
+9. Night mode inside another app that offers it, such as Instagram. The A55's own One UI does not have the service behind it. If the app stops or
     the picture stays black, `adb shell pm disable-user --user 0 com.samsung.android.cameraxservice` turns that service off, and `pm enable` with the
     same name turns it on again. This is the same in BUILD 1 and BUILD 2.
 
@@ -353,21 +353,34 @@ If Wi-Fi does not come on, please send `adb bugreport` before anything else. Fla
 2. Share a photo, choose Bluetooth, and send it to another phone or a computer. Then send one back.
 3. Settings, Connections, Bluetooth: there should be an option to turn Bluetooth on again by itself the next day.
 
+## Functions of the donor that stay
+
+[Neither One UI of the A55 has these three](AFTERLIFE.md#what-the-system-knows-about-the-phone). The maintainer keeps them until a phone shows that
+they fail. They are the same in BUILD 1 and BUILD 2, so BUILD 1 is enough for the test. Clear the log first with `adb logcat -c`.
+
+1. **Portrait video in 4K.** Camera > More > Portrait video, choose 4K, record 10 seconds and play the video. It cannot harm the camera. If it fails, the
+   preview stays black, the picture stutters or the camera shows an error. Full HD brings it back. Then the same in Full HD while you walk, for the
+   stabilisation, and once with the zoom.
+   Log: `adb logcat -d | grep -iE "configure_streams|CameraDevice.*error|CameraService.*(error|fail)|Camera.*FATAL" | tail -n 40`
+2. **Auto trim.** Open a few videos in the video editor of the Gallery and choose *Auto trim*. Either it cuts them, or it says "Can't auto trim videos
+   because one or more of them can't be analyzed".
+   Log: `adb logcat -d | grep -iE "ContextAnalyzer|MultiAnalyze|SingleAnalyze|enn|npu" | tail -n 60`
+3. **Weather effect.** Settings > Wallpaper and style, choose a photo of a landscape for the lock screen and turn on *Weather effect*. It needs *Samsung Vision
+   Model* from the Galaxy Store (1.5 GB). Either the photo changes with the time and the weather, or it stays as it is.
+   Log: `adb logcat -d | grep -iE "Img2Weather|GenerateAll|AiCore|LVM|enn|npu" | tail -n 80`
+
+With root, `adb shell su -c "dmesg" | grep -iE "npu|ncp" | tail -n 40` after 2 and 3 shows whether the driver refused the model: *NCP version mismatch*.
+Read a log before you post it. It can hold names and account data.
+
 ## AI on the phone itself
 
-[BUILD 2 does not ask for a model that the A55 cannot run](AFTERLIFE.md#ai-on-the-phone-itself). On BUILD 1 this shows what the two models are made
-for. It only reads the names of their files:
+[What is known about the two models](AFTERLIFE.md#ai-on-the-phone-itself). This shows what they are made for. It only reads the names of their files:
 
 ```sh
 adb shell 'for p in com.samsung.android.vision.model com.samsung.android.offline.languagemodel; do for f in $(pm path $p | cut -d: -f2); do unzip -l "$f" | sort -n | tail -n 12; done; done'
 ```
 
-On BUILD 2:
-
-1. In the photo editor, move or enlarge something with Photo Assist, and save the photo. It needs a Samsung account and the internet.
-2. The wallpapers for the time and the weather should not be offered.
-3. On a phone that came from BUILD 1, uninstall *Samsung Vision Model* in Settings under Apps. It should still be gone the next day.
-
+*Weather effect* above is the test for the model for pictures. If the driver refuses the model, commit `c5cdfc6` has the repair that takes it out.
 ## Boot and steady-state sampling
 
 Collect one auto snapshot at each phase on the same physical unit and boot. Run each line at its stated time, with ordinary use only. Keep charging state, brightness, network and background workload comparable. Collect the switching sample after the same ordinary app sequence on each build. No stress loop is needed.
