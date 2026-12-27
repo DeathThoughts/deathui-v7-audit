@@ -146,6 +146,15 @@ E['fs/f2fs/segment.c'] = [
 ]
 R['fs/f2fs/sysfs.c'] = ['both']  # both feature attributes
 R['fs/f2fs/f2fs.h'] = ['both']  # the device tree's statistics types, then the gc thread struct that upstream moved here
+# 6.1.193 stopped setting this mark (e28c109055ce), since f2fs had no reader left for it. Android's kernels have one in
+# mm/filemap.c: the file cache that uses the camera's reserved memory (400 MiB) while the camera is closed. Without the
+# mark, no file of /data gets into it. The fault that was repaired there was a shortcut in f2fs_vm_page_mkwrite(), and
+# that stays out.
+E['fs/f2fs/data.c'] = [
+    ('\t\tblock_nr = map->m_pblk + block_in_file - map->m_lblk;\n\n\t\tif (!PageUptodate(page) && (!PageSwapCache(page) &&',
+     '\t\tblock_nr = map->m_pblk + block_in_file - map->m_lblk;\n\t\tSetPageMappedToDisk(page);\n\n'
+     '\t\tif (!PageUptodate(page) && (!PageSwapCache(page) &&'),
+]
 
 # --- Other core code ---
 R['fs/Kconfig'] = ['source "fs/sdfat/Kconfig"\n']  # upstream removed the old NTFS driver
