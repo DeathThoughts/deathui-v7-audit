@@ -54,7 +54,8 @@ On a build here (Ubuntu's clang 18, not the compiler of the workflow), against t
   symbol with the right checksum.
 - Structure layouts compared through the BTF of the stock boot image: the nine changed structures that stock modules
   refer to only gained fields in space that was free. No module has a private copy that matched the stock layout and
-  no longer matches.
+  no longer matches. Each of the nine is made by the kernel itself or starts out as zeros, so a stock module, which does
+  not know the new fields, leaves no garbage in them.
 - The 108 hooks and tracepoints that the modules register have the same parameters as on stock.
 - The set with our own drivers (below) resolves every symbol too, on B and E.
 
