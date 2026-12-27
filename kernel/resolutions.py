@@ -157,6 +157,13 @@ E['fs/f2fs/data.c'] = [
 ]
 
 # --- Other core code ---
+# Samsung limits a block request to 1 MiB in three places. The device tree has only the first one, so a request whose
+# pages lie next to each other in memory could still grow past it.
+E['block/bio.c'] = [
+    ('\t\t\tif (bio->bi_iter.bi_size > UINT_MAX - len) {', '\t\t\tif (bio->bi_iter.bi_size > BIO_MAX_BYTES - len) {'),
+    ('\tsize = iov_iter_get_pages2(iter, pages, UINT_MAX - bio->bi_iter.bi_size,',
+     '\tsize = iov_iter_get_pages2(iter, pages, BIO_MAX_BYTES - bio->bi_iter.bi_size,'),
+]
 R['fs/Kconfig'] = ['source "fs/sdfat/Kconfig"\n']  # upstream removed the old NTFS driver
 R['fs/quota/dquot.c'] = ['lts']  # upstream's own workqueue for the same fix
 R['include/linux/fs.h'] = ['both']  # two different superblock flags
