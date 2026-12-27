@@ -8,8 +8,7 @@ the box**, and as long as all are off the system answers like Beta 1, but
 for the whole phone and not for one user.
 
 The public release runs on [both models](#on-a-phone), as the maintainer reported on 26 December 2026. That is
-BUILD 1. **BUILD 2 has not been built as a pack yet**, because the maintainer waits for more reports first. So far
-it repairs [Bluetooth headphones](#bluetooth-headphones) and [USB devices](#usb-devices-otg), it
+BUILD 1. **BUILD 2 is [built as a pack](#the-pack)** since 27 December 2026, and no phone has run it yet. It repairs [Bluetooth headphones](#bluetooth-headphones) and [USB devices](#usb-devices-otg), it
 [describes the A55 to the system](#what-the-system-knows-about-the-phone), and it brings the A55's
 [Wi-Fi settings](#wi-fi-settings), [flip covers](#flip-covers) and [files over Bluetooth](#files-over-bluetooth) back. No phone has shown any of this. Of the switches
 only *Network speed* has been seen working: the rest of this file was read from the image or built and checked on a
@@ -431,9 +430,19 @@ The public release:
 The maintainer has published it on Telegram, with the zip on Google Drive (reported on 26 December 2026). The hash of that
 copy was not compared with the one above yet.
 
-That is BUILD 1. **BUILD 2 is ready in the source and not built as a pack.** The maintainer gives the word for the build after more
-reports. Its image was made and checked here. An update zip will come with it, so that nobody downloads 7 GB again: 1,894 of the 1.57 million blocks
-differ from BUILD 1, and the zip has about 8 MB. That works only as long as the big files stay where BUILD 1 has them, see `HOLD` in
+That is BUILD 1, and it is the one that the maintainer has given to people.
+
+**BUILD 2**, for testers until one of them reports it:
+
+[`DeathUI-9-Revived.zip`](https://nightly.link/neguinmaisbrabo-design/deathui-v7-audits/actions/artifacts/17980007919.zip),
+6,936,092,553 bytes, SHA-256 `08438ad2ec79a0f2cd257ebeacc73deb58490c01d9d85f90f2d352f6f419d292`. GitHub keeps it until
+27 March 2027. It has the same file name as BUILD 1's, so tell the two apart by the hash or by the build number on the phone.
+[Run 52116121778](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/52116121778) of 27 December
+2026, commit 3d98854, made it and installed it over the stock partitions of the SM-A556B in chroots of both recoveries.
+
+A phone with BUILD 1 does not need the 7 GB: `DeathUI-9-Revived-Update-BUILD-1-to-2.zip` (7,388,808 bytes, SHA-256
+`cbeca81656e05cc94c19d73adb46e8221d7cad7324463e6b69603d88eb398c92`) changes BUILD 1 into BUILD 2 without Format Data. It
+was made on a computer and is not in the run: 1,894 of the 1.57 million blocks differ from BUILD 1. That works only as long as the big files stay where BUILD 1 has them, see `HOLD` in
 `afterlife/graft.py`. `pack/make_update.py` makes it on a computer that has both images. It was tried with
 the installer's own code over the real image of BUILD 1. One changed byte is refused, BUILD 1 becomes BUILD 2 with the pinned hash,
 and a second run is harmless. In Actions the installer also updates a small sample from both recoveries.
