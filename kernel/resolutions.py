@@ -80,6 +80,9 @@ E['fs/f2fs/gc.c'] = [
      '\tunsigned int freed_secs = 0;\n\tint gc_mode, gc_type;\n'),
     ('\tfor (segno = MAIN_SECS(sbi); segno <= end_secno; segno++) {\n\t\tif (!test_bit(segno, FREE_I(sbi)->free_secmap))\n',
      '\tfor (secno = MAIN_SECS(sbi); secno <= end_secno; secno++) {\n\t\tif (!test_bit(secno, FREE_I(sbi)->free_secmap))\n'),
+    # upstream's error code; `err` is 0 here, so a read-only file system would report that it was resized
+    ('\tif (f2fs_readonly(sbi->sb)) {\n\t\tthaw_super(sbi->sb);\n\t\treturn err;\n',
+     '\tif (f2fs_readonly(sbi->sb)) {\n\t\tthaw_super(sbi->sb);\n\t\treturn -EROFS;\n'),
 ]
 # Two limits for pinned files meet here: Samsung's guaranteed area (pin_guaranteed_blkaddr) and upstream's
 # pinned_area_max_secno. Both stay, and Samsung's fallback to more sections ends at upstream's limit.
@@ -170,6 +173,9 @@ R['include/linux/fs.h'] = ['both']  # two different superblock flags
 R['kernel/irq/manage.c'] = ['both']
 R['mm/mmap.c'] = ['both']
 R['mm/page_alloc.c'] = ['both']  # the log of a long stall, then upstream's recheck of the zones
+# The list of processes is also printed during a panic, when a stopped CPU may hold the lock of a task for good.
+# Samsung's newest source skips such a task instead of waiting for it.
+E['mm/sec_mm/dump_tasks.c'] = [('\t\ttask_lock(t);\n', '\t\tif (!spin_trylock(&t->alloc_lock))\n\t\t\tcontinue;\n')]
 # Upstream takes the lock with guard() and has no unlock left in this function: the other side would never unlock.
 R['sound/core/info.c'] = ['lts']
 R['android/abi_gki_aarch64.stg.allowed_breaks'] = 'lts'
@@ -206,14 +212,9 @@ R['drivers/usb/host/xhci-ring.c'] = ['''
 ''']
 R['include/linux/usb/quirks.h'] = ['bothr']
 
-# Samsung turns the PHY suspend off here; upstream only adds the check for a host that never started.
-R['drivers/usb/dwc3/host.c'] = ['''
-	if (!dwc->xhci)
-		return;
-
-	pr_info("%s called\\n", __func__);
-	dwc3_enable_susphy(dwc, false);
-''']
+# The device tree still turns the PHY suspend off when it leaves host mode, as Samsung's older source did. Upstream
+# keeps it on ("usb: dwc3: keep susphy enabled during exit to avoid controller faults"), and so does Samsung's newest.
+R['drivers/usb/dwc3/host.c'] = ['lts']
 # Samsung's switch that forbids HID over USB accessory stays, in front of upstream's new locking.
 R['drivers/usb/gadget/function/f_accessory.c'] = ['both', '''
 	/* Check if HID commands are restricted */
@@ -257,15 +258,14 @@ R['drivers/usb/gadget/function/f_accessory.c'] = ['both', '''
 		goto err_unlock;
 	}
 ''']
-# Upstream's test for a registered network device, with Samsung's skip after a role change (host_detect).
-R['drivers/usb/gadget/function/f_rndis.c'] = ['''
-		if (device_is_registered(&opts->net->dev))
-			if (host_detect == 1) {
-				pr_info("%s skip gether_cleanup\\n", __func__);
-				host_detect = 0;
-			} else
-				gether_cleanup(netdev_priv(opts->net));
-''']
+# After a USB device had been plugged in, Samsung's older source left the network device of USB tethering behind when
+# that function went away (host_detect). Its newest source does not, and upstream tests the device itself now.
+R['drivers/usb/gadget/function/f_rndis.c'] = ['lts']
+E['drivers/usb/gadget/function/f_rndis.c'] = [('extern int host_detect;\n', '')]
+E['drivers/usb/dwc3/core.c'] = [
+    ('int host_detect;\nEXPORT_SYMBOL_GPL(host_detect);\n\n', ''),
+    ('\t\thost_detect = 1;\n', ''),
+]
 
 # --- Device mapper ---
 # Upstream moved the block device into struct dm_dev_internal and made the error counter atomic. Samsung's code,
@@ -301,6 +301,8 @@ E['drivers/usb/gadget/udc/core.c'] = [
 # The device tree deleted these lists, which lets any unsigned module stand in for a protected GKI one. They stay;
 # the build trusts the certificate of the stock modules instead.
 U += ['android/abi_gki_protected_exports_aarch64', 'android/abi_gki_protected_exports_x86_64']
+# The import of Samsung's source put these two files back to 6.1.162. The A55 does not build them (DRM_EXYNOS is off).
+U += ['drivers/gpu/drm/exynos/exynos_drm_drv.h', 'drivers/gpu/drm/exynos/exynos_drm_vidi.c']
 
 # --- Samsung's drivers that are built as modules ---
 # Upstream passes the arguments of the GPU scheduler in a structure now. The same values as before.
