@@ -18,7 +18,7 @@ few edits that git could not see:
 | Change | Why |
 | --- | --- |
 | `fs/f2fs/file.c`: one unlock less | An earlier merge of the device tree doubled it (`fallocate` on a pinned file). |
-| `struct usb_hub`: `post_resume_work` at the end | Upstream added it in the middle; the stock xhci module has the old layout. |
+| `struct usb_hub`, `struct usb_udc`: the new fields at the end | Upstream added them in the middle. Samsung's USB modules have the old layout, and no checksum covers these two. |
 | Protected export lists from upstream | The device tree had deleted them. |
 | f2fs, device mapper | Samsung's lines still used the older upstream forms. |
 
@@ -41,6 +41,19 @@ Before the zip is made, `tools/kernel_kmi.py` checks every module of both models
 `vendor_boot`, `vendor_dlkm` and `system_dlkm` modules, and the module bank that our recoveries put in place of
 the stock `vendor_boot` modules for an unknown kernel version. One wrong symbol checksum, missing symbol or refused
 export fails the run.
+
+## Checked on 27 December 2026
+
+On a build here (Ubuntu's clang 18, not the compiler of the workflow), against the stock BYI1 and BYI4 files:
+
+- All four module sets (B and E, each with stock `vendor_boot` or with the bank of our recoveries) resolve every
+  symbol with the right checksum.
+- Structure layouts compared through the BTF of the stock boot image: the nine changed structures that stock modules
+  refer to only gained fields in space that was free. No module has a private copy that matched the stock layout and
+  no longer matches.
+- The 108 hooks and tracepoints that the modules register have the same parameters as on stock.
+
+None of this shows how the code behaves. Only a phone does.
 
 ## Installing and going back
 
