@@ -136,7 +136,7 @@ ro.system_ext.build.version.incremental=S741BXXS3AZK1
 
     def test_knox_guard_is_out_as_a_whole(self):
         """Its service waited 75 seconds at every start. Its two apps without it, or the other way round, was never the plan."""
-        self.assertEqual(graft.REMOVE_APPS, ['/system/priv-app/KnoxGuard', '/system/priv-app/SIAAgent'])
+        self.assertLessEqual({'/system/priv-app/KnoxGuard', '/system/priv-app/SIAAgent'}, set(graft.REMOVE_APPS))
         rule, = (line.split() for line in (AF / 'hooks.txt').read_text().splitlines() if line.endswith('KnoxGuardHook'))
         self.assertEqual(rule[0:4:3], ['call', '1'])  # one place: another question about a factory build would be another service
         self.assertIn('SystemServer;->startOtherServices(', rule[1])

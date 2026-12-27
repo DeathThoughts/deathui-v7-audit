@@ -6,6 +6,7 @@ Wi-Fi has the settings of the A55 back. It looks for known networks with the scr
 A router can take the phone for a new device because of the new address. If it only lets devices in that it knows, choose Phone MAC in the settings of that network.
 Flip covers have a fix. The phone did not notice when one closed. Please test it.
 Sending and receiving files over Bluetooth has a fix. It was switched off. Please test it.
+The Galaxy Store no longer downloads an AI model of 1.5 GB by itself. It was made for the chip of the Galaxy S26 FE and cannot run on the A55. If your phone already has it, uninstall Samsung Vision Model in Settings, Apps.
 Nothing else is different from BUILD 1. From there a small zip of about 8 MB is enough.
 
 DeathUI 9: Revived, BUILD 1, the public release:

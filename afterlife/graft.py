@@ -9,6 +9,7 @@ Everything in the image stays byte-for-byte the same except:
     check_art.py made again. With the old ones the phone would compile other methods than it should;
   * the audio policy library, which now tells the A55's driver about Bluetooth headphones with the
     names that this driver knows (bt_audio.py);
+  * the AI service, which no longer offers what needs a model for the donor's chip (a55_ai.py);
   * the list of what the phone can do, which described the donor's hardware (a55_features.py), with two new files next to
     it: one for the covers of the A55, one that turns files over Bluetooth on again;
   * one new package with the A55's Wi-Fi settings, which the port had lost (a55_wifi.py);
@@ -19,7 +20,8 @@ Everything in the image stays byte-for-byte the same except:
     phone recompiles the changed code from its new dexes on first boot. The freed blocks take the
     bigger new files, so the image keeps its exact size (erofs.Graft, proven in grafttest);
   * the two apps of Knox Guard, removed. One dies at every start on the A55, the other only watches
-    over it, and hooks.txt keeps their service from starting.
+    over it, and hooks.txt keeps their service from starting;
+  * the placeholder of that AI model, removed. The Galaxy Store put 1.5 GB in its place, for nothing.
 
 This touches the boot path, so it refuses if any expected file or string is missing rather than
 guess. It does not flash anything; it writes a new image file for the pack to install.
@@ -32,6 +34,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import a55_ai  # noqa: E402
 import a55_features  # noqa: E402
 import a55_wifi  # noqa: E402
 import bt_audio  # noqa: E402
@@ -50,7 +53,7 @@ REPLACE = {
 # Pre-compiled code to drop so the new dexes are recompiled on first boot.
 REMOVE_DIRS = [SYS + "/framework/arm64", SYS + "/framework/oat", SYS + "/priv-app/SecSettings/oat",
                SYS + "/priv-app/MultiSoundSetting/oat"]
-REMOVE_APPS = [SYS + "/priv-app/KnoxGuard", SYS + "/priv-app/SIAAgent"]
+REMOVE_APPS = [SYS + "/priv-app/KnoxGuard", SYS + "/priv-app/SIAAgent", SYS + "/app/VisionModel-Stub"]
 
 DISPLAY_ID = "DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 2]"
 DONOR = "S741BXXS3AZK1"
@@ -128,7 +131,7 @@ def build(image_path, artifacts, keep_precompiled=False):
             raise FileNotFoundError(f"missing artifact {src}")
         g.replace(path, open(src, "rb").read())
         print(f"   replace {path}  <- {fname} ({os.path.getsize(src)} bytes)")
-    for part in (bt_audio, a55_features):
+    for part in (bt_audio, a55_ai, a55_features):
         g.replace(part.PATH, part.patch(g.image.read(part.PATH)))
         print(f"   change  {part.PATH}")
 
@@ -159,8 +162,9 @@ def verify(image_path, artifacts, written, keep_precompiled):
     for path, data in written.items():
         if im.read(path) != data:
             raise ValueError(f"verify: {path} did not read back as it was written")
-    if hashlib.sha256(im.read(bt_audio.PATH)).hexdigest() != bt_audio.AFTER:
-        raise ValueError(f"verify: {bt_audio.PATH} did not read back as it was changed")
+    for part in (bt_audio, a55_ai):
+        if hashlib.sha256(im.read(part.PATH)).hexdigest() != part.AFTER:
+            raise ValueError(f"verify: {part.PATH} did not read back as it was changed")
     a55_features.check(im.read(a55_features.PATH))
     for p in REMOVE_APPS + ([] if keep_precompiled else REMOVE_DIRS):
         try:

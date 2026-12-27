@@ -350,6 +350,21 @@ If Wi-Fi does not come on, please send `adb bugreport` before anything else. Fla
 2. Share a photo, choose Bluetooth, and send it to another phone or a computer. Then send one back.
 3. Settings, Connections, Bluetooth: there should be an option to turn Bluetooth on again by itself the next day.
 
+## AI on the phone itself
+
+[BUILD 2 does not ask for a model that the A55 cannot run](AFTERLIFE.md#ai-on-the-phone-itself). On BUILD 1 this shows what the two models are made
+for. It only reads the names of their files:
+
+```sh
+adb shell 'for p in com.samsung.android.vision.model com.samsung.android.offline.languagemodel; do for f in $(pm path $p | cut -d: -f2); do unzip -l "$f" | sort -n | tail -n 12; done; done'
+```
+
+On BUILD 2:
+
+1. In the photo editor, move or enlarge something with Photo Assist, and save the photo. It needs a Samsung account and the internet.
+2. The wallpapers for the time and the weather should not be offered.
+3. On a phone that came from BUILD 1, uninstall *Samsung Vision Model* in Settings under Apps. It should still be gone the next day.
+
 ## Boot and steady-state sampling
 
 Collect one auto snapshot at each phase on the same physical unit and boot. Run each line at its stated time, with ordinary use only. Keep charging state, brightness, network and background workload comparable. Collect the switching sample after the same ordinary app sequence on each build. No stress loop is needed.

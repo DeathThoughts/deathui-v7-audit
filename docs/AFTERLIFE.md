@@ -163,7 +163,7 @@ Sticks, mice and keyboards get power and nothing else, in every build from Beta 
 ## What the system knows about the phone
 
 `/system/etc/floating_feature.xml` tells One UI and its apps what the phone can do. Up to BUILD 1 it was the donor's list, so they
-took the A55 for a Galaxy S26 FE. `afterlife/a55_features.py` gives 31 names in it the value of the A55, or takes them out,
+took the A55 for a Galaxy S26 FE. `afterlife/a55_features.py` gives 32 names in it the value of the A55, or takes them out,
 and changes two words in a list of the camera. Every other line stays.
 
 | What | With the donor's value | With the A55's value |
@@ -177,12 +177,13 @@ and changes two words in a list of the camera. Every other line stays.
 | Cutting a person or a thing out of a picture, document scan | models from the donor's vendor partition, which the A55 does not have | the A55's engines |
 | Instant slow motion, sharing power with another phone, the filters of the document scanner, a fast mode of the touch panel | asked for, and cannot work | left out |
 | Ring around the camera while the phone looks for a face | drawn for the donor's camera hole | drawn for the A55's |
+| Wallpaper for the time and the weather | offered, but its pictures need [a model for the donor's chip](#ai-on-the-phone-itself) | not offered |
 | Window of a flip cover | none | as on the A55 |
 | Rating plate and approval ID in Settings | the donor's | the A55's rating, and no ID, because this image is for two models |
 
 - **Where the values come from.** Out of One UI 7 for the A55 (BYI1), which is the firmware of the vendor partition in use. Actions
-  compares the table with it (`deathui9-hardware-audit.yml`). Samsung's One UI 9 for the A55 (EZJ1) was the second source. 27 of the
-  31 values are the same there. The other four, and the two words of the camera, are explained in the file: mostly its newer vendor
+  compares the table with it (`deathui9-hardware-audit.yml`). Samsung's One UI 9 for the A55 (EZJ1) was the second source. 28 of the
+  32 values are the same there. The other four, and the two words of the camera, are explained in the file: mostly its newer vendor
   does that work itself.
 - **The change between 60 and 120 Hz.** With the motion smoothness on *Adaptive*, One UI stays at 120 Hz where the eye would see the
   change: in the dark, and in bright sun. These limits are not in the list but in the code, and ours are those of the donor's screen, so
@@ -278,6 +279,33 @@ camera on, and two numbers for Bluetooth LE belong to the chip's own software, w
 
 **Read, not seen.** [What to look at](RUNTIME-TEST-MATRIX.md#files-over-bluetooth)
 
+## AI on the phone itself
+
+**Why.** One UI 9 of the S26 FE brings a service for AI on the phone itself (`SamsungAiCore`) and small placeholders for its two models.
+Neither One UI 7 nor One UI 9 for the A55 has any of them. In the bug report of an SM-A556B the Galaxy Store had replaced both
+placeholders with the models, 2.6 GB together.
+
+- **The model for pictures**, *Samsung Vision Model*, has 1.5 GB and is the one for the Exynos 2500. Samsung's store has another one for
+  each chip, and its version ends in the number that the service has for that chip: 300212**310** for the S26 FE, …**320** for the S26 with
+  the Exynos 2600, …**510** for the S25 with the Snapdragon. For the SM-A556B and the SM-A556E the store has none (asked on 27 December
+  2026). Such a model is compiled for the AI unit of its chip, and the A55's driver refuses one with another version number.
+  The service still told the apps about four functions that need it. The photo editor has a step that fits the light of an object to the
+  photo and only asks the phone for it, and the wallpaper for the time and the weather gets its pictures there.
+- **The model for text** has 1.1 GB and stays. Nothing in our image says what it runs on, and the log has no error of it.
+
+**The repair** has three parts. The service's list has no functions for pictures any more, as in Samsung's own entry for chips without such
+a model (`afterlife/a55_ai.py`, two blocks of 4 KB in the app change). The apps then leave a function out or ask Samsung's servers. The
+placeholder for pictures is gone, so the Galaxy Store has nothing to replace. And the wallpaper is not offered.
+
+**What the owner notices.** A phone that comes from BUILD 1 keeps the model, now as an app like any other. *Samsung Vision Model* can be
+uninstalled in Settings under Apps, and that frees 1.5 GB.
+
+An update of the service from the Galaxy Store would bring its own list back. On the phone of the bug report it was still the one of
+the system, and without the model such a function can only end in an error, as before.
+
+**Read, not seen.** The model itself was not available to read, and no log shows an app that used it.
+[What to look at](RUNTIME-TEST-MATRIX.md#ai-on-the-phone-itself)
+
 ## Restarts
 
 A switch declares the lightest restart that makes it take effect:
@@ -313,15 +341,15 @@ screen, phone, Recovery, Download and Fastboot.
    changed ones.
 3. `afterlife/check_art.py` compiles both with the image's own tools, compares them, and makes the two
    compile profiles again.
-4. `afterlife/graft.py` puts everything into the image and takes the two apps of Knox Guard out →
-   **`b523b994…`** (`corrected_system`, what the pack ships). The images before it were `4b72cb7a…` (BUILD 1),
+4. `afterlife/graft.py` puts everything into the image, changes the AI service and takes three apps out →
+   **`f462e559…`** (`corrected_system`, what the pack ships). The images before it were `4b72cb7a…` (BUILD 1),
    `af94077a…` (Experimental 2) and `09220064…` (Experimental 1).
 
-Eleven files change: `framework.jar`, `services.jar`, `knoxsdk.jar`, `SecSettings.apk`,
-`MultiSoundSetting.apk`, the profiles `boot-image.prof` and `services.jar.prof`, the audio policy library
+Twelve files change: `framework.jar`, `services.jar`, `knoxsdk.jar`, `SecSettings.apk`,
+`MultiSoundSetting.apk`, the [AI service](#ai-on-the-phone-itself), the profiles `boot-image.prof` and `services.jar.prof`, the audio policy library
 ([Bluetooth](#bluetooth-headphones)), the [feature list](#what-the-system-knows-about-the-phone), and the two `build.prop`. Three are new,
 for [Wi-Fi](#wi-fi-settings), [covers](#flip-covers) and [files over Bluetooth](#files-over-bluetooth). The compiled code that belonged to the old files is taken out (552 files), and
-so are the [two apps of Knox Guard](#no-knox-guard) (6 files). Every other file stays the same, and so does the size,
+so are the [two apps of Knox Guard](#no-knox-guard) (6 files) and the placeholder of an [AI model](#ai-on-the-phone-itself) (1 file). Every other file stays the same, and so does the size,
 **6,429,159,424 bytes**, so it still flashes for anyone who wrote Beta 1 from a PC.
 
 Build number: `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 2]`. The fingerprints and
@@ -343,13 +371,15 @@ number has to go up with every build that changes an app or the framework. `ro.b
 - No class of Samsung is gone. In `framework.jar` all 581,889 fields and methods keep the mark that says which
   apps may use them. In `knoxsdk.jar` 961 lose the extra mark *test API*, which changes nothing, because all of them are
   open to every app.
-- The package manager's own code read the certificates of the two changed apps the way it does at a start, and got
+- The package manager's own code read the certificates of the three changed apps the way it does at a start, and got
   the same one as from the original files. For an app of the system partition a start only reads it. As a control, the
   full check that an installation makes refused a changed app.
+- The new list of the AI service has the same content for a common reader of such files (Gson) as for Python, and only two blocks of 4 KB
+  of that app differ.
 - `fsck.erofs` is clean. The kernel mounts the image, and a comparison of every file with the Beta 1
   image shows only the changes above.
 - Made twice from empty folders, the image is the same byte for byte.
-- The whole test suite passes (346 tests on 26 December 2026).
+- The whole test suite passes (349 tests on 27 December 2026).
 
 ### The first start is slower, once
 

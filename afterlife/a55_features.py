@@ -67,6 +67,8 @@ VALUES = {
     "MMFW_SUPPORT_MEDIA_CONTEXT_ANALYZER": ("TRUE", None),
     "MMFW_CONFIG_MEDIA_CONTEXT_ANALYZER_CORE": ("NPU", None),
     "MMFW_SUPPORT_TARGET_TRACKING": ("TRUE", None),
+    # The wallpaper that changes with the time and the weather. Its pictures come from another such model (a55_ai.py).
+    "GENAI_SUPPORT_TIME_WEATHER_WALLPAPER": ("V3", "None"),
     # A mode of the donor's touch panel. The A55's touch drivers do not know it.
     "GRAPHICS_SUPPORT_TOUCH_FAST_RESPONSE": ("TRUE", None),
     # The A55 has no wireless charging.

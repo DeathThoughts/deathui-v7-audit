@@ -1,12 +1,19 @@
-"""The feature list that describes the A55 to the system, without an image."""
+"""What tells the system and its apps that the phone is an A55, without an image."""
+import hashlib
+import io
+import json
 import sys
 import unittest
+import zipfile
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
+from unittest import mock
 
 AF = Path(__file__).resolve().parents[1] / 'afterlife'
 sys.path.insert(0, str(AF))
+import a55_ai as ai  # noqa: E402
 import a55_features as features  # noqa: E402
+import graft  # noqa: E402
 
 
 def feature_list(values):
@@ -82,6 +89,58 @@ class FeatureTests(unittest.TestCase):
         """init reads a section, then one command a line."""
         self.assertEqual(features.init(), b'on early-init\n    setprop bluetooth.profile.opp.enabled true\n')
         self.assertEqual(Path(features.INIT_PATH).parent, Path(features.INIT_LIKE).parent)
+
+
+
+class Stream(io.BytesIO):
+    """A file that cannot go back, so zipfile writes checksum and lengths behind each entry, as Samsung's tools do."""
+    def seek(self, *place):
+        raise OSError('this file cannot go back')
+
+
+def ai_app():
+    chips = [{'name': name, 'flavorNumber': number, 'features': ['FEATURE_WALLPAPER', 'FEATURE_INOUT_PAINTING']}
+             for name, number in (('ex2400', '300'), (ai.CHIP, '310'), ('sm8750', '510'))]
+    out = Stream()
+    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
+        z.writestr('classes.dex', b'dex' * 500)
+        z.writestr(ai.LIST, json.dumps({'version': 3, 'chipsets': chips}, indent=4))
+        z.writestr('resources.arsc', b'\0' * 1001)
+    return out.getvalue()
+
+
+class AiTests(unittest.TestCase):
+    def test_the_list_offers_nothing_that_needs_the_model(self):
+        old, new = ai_app(), ai.shorten(ai_app())
+        with zipfile.ZipFile(io.BytesIO(old)) as before, zipfile.ZipFile(io.BytesIO(new)) as after:
+            self.assertIsNone(after.testzip())
+            self.assertEqual(json.loads(after.read(ai.LIST)),
+                             {'version': 3, 'chipsets': [{'name': ai.CHIP, 'flavorNumber': '310', 'features': []}]})
+            self.assertEqual(before.namelist(), after.namelist())
+            place, others = before.getinfo(ai.LIST), [name for name in before.namelist() if name != ai.LIST]
+            self.assertEqual([before.read(name) for name in others], [after.read(name) for name in others])
+        # Only the entry changes, with the 12 bytes about it behind it and in the directory at the end.
+        self.assertEqual(len(old), len(new))
+        self.assertTrue(place.flag_bits & 8)
+        first = place.header_offset + 30 + len(ai.LIST)
+        directory = old.rindex(b'PK\1\2', 0, old.rindex(ai.LIST.encode()))
+        allowed = {*range(first, first + place.compress_size), *range(first + place.compress_size + 4, first + place.compress_size + 16),
+                   *range(directory + 16, directory + 28)}
+        self.assertLessEqual({i for i, (a, b) in enumerate(zip(old, new)) if a != b}, allowed)
+
+    def test_only_the_pinned_app_is_changed_and_only_into_the_pinned_one(self):
+        old = ai_app()
+        with self.assertRaisesRegex(ValueError, 'not the app of the frozen image'):
+            ai.patch(old)
+        with mock.patch.object(ai, 'BEFORE', hashlib.sha256(old).hexdigest()):
+            with self.assertRaisesRegex(ValueError, 'not the one that was checked'):
+                ai.patch(old)
+            with mock.patch.object(ai, 'AFTER', hashlib.sha256(ai.shorten(old)).hexdigest()):
+                self.assertEqual(ai.patch(old), ai.shorten(old))
+
+    def test_nobody_brings_the_model_or_asks_for_it(self):
+        self.assertIn('/system/app/VisionModel-Stub', graft.REMOVE_APPS)
+        self.assertEqual(features.VALUES['GENAI_SUPPORT_TIME_WEATHER_WALLPAPER'][1], 'None')
 
 
 if __name__ == '__main__':
