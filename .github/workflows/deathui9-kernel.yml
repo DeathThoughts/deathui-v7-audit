@@ -1,0 +1,168 @@
+name: DeathUI 9 kernel
+# The kernel of DeathUI 9 for the Galaxy A55: the tree of the exynos1480 organisation with Google's android14-6.1-lts,
+# merged by tools/kernel_merge.py, built with the settings of the stock kernel less Samsung's kernel protections, and
+# KernelSU Next. Every push that touches it runs the offline tests. A commit message with [kernel], or a manual run,
+# builds it and checks every stock module of the SM-A556B and the SM-A556E against it. It publishes and flashes
+# nothing: the run keeps the zip and the report as artifacts, and no stock file.
+on:
+  push:
+    branches: [recovery/a55x-test]
+    paths:
+      - .github/workflows/deathui9-kernel.yml
+      - kernel/**
+      - tools/kernel_*.py
+      - tests/test_kernel_*.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: The offline tests of the kernel tools
+        run: python3 -m unittest discover -s tests -p 'test_kernel_*.py'
+
+  build:
+    needs: tests
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[kernel]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Free disk space and install the tools
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -q
+          sudo apt-get install -yq bc bison flex libssl-dev libelf-dev cpio lz4 erofs-utils zip unzip jq
+          df -h .
+      - name: Merge the sources and add the root driver
+        run: |
+          set -euo pipefail
+          python3 tools/kernel_merge.py "$RUNNER_TEMP/src.git" --fetch --out "$RUNNER_TEMP/src"
+          rm -rf "$RUNNER_TEMP/src.git" "$RUNNER_TEMP/src/KernelSU"
+          git clone -q "$(jq -er .kernelsu.repo kernel/pins.json)" "$RUNNER_TEMP/src/KernelSU"
+          git -C "$RUNNER_TEMP/src/KernelSU" checkout -q "$(jq -er .kernelsu.commit kernel/pins.json)"
+          test -e "$RUNNER_TEMP/src/drivers/kernelsu/Kconfig"
+      - name: The compiler of the stock kernel
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/clang"
+          curl --proto '=https' -fsSL --retry 3 --max-time 1800 \
+            "$(jq -er .clang.repo kernel/pins.json)/+archive/$(jq -er .clang.commit kernel/pins.json)/$(jq -er .clang.folder kernel/pins.json).tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP/clang"
+          "$RUNNER_TEMP/clang/bin/clang" --version | grep -F "$(jq -er .stock.clang kernel/pins.json)"
+      - name: The stock boot image and modules of both models
+        env:
+          GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          releases=$(jq -er .stock_releases.repo kernel/pins.json)
+          for model in SM-A556B SM-A556E; do
+            download=$(mktemp -d -p "$RUNNER_TEMP")
+            gh release download "$(jq -er --arg m "$model" '.stock_releases[$m]' kernel/pins.json)" -R "$releases" \
+              -p '*.zip' -D "$download"
+            expected=$(jq -er --arg m "$model" '.profiles[$m].stock_archive_sha256' references/eb-beta1.json)
+            archive=
+            for candidate in "$download"/*.zip; do
+              [[ $(sha256sum "$candidate" | cut -d ' ' -f 1) == "$expected" ]] && archive=$candidate
+            done
+            test -n "$archive"
+            stock="$RUNNER_TEMP/stock/$model"
+            mkdir -p "$stock"
+            unzip -q "$archive" boot.img vendor_boot.img system_dlkm_a.img vendor_dlkm_a.img -d "$stock"
+            rm -rf "$download"
+            python3 tools/kernel_vendor_modules.py "$stock/vendor_boot.img" "$stock/vendor_boot"
+            for part in system_dlkm vendor_dlkm; do
+              fsck.erofs --extract="$stock/$part" "$stock/${part}_a.img" > /dev/null
+            done
+            rm "$stock"/vendor_boot.img "$stock"/*_dlkm_a.img
+            find "$stock" -name '*.ko' | wc -l
+          done
+      - name: Configure like the stock kernel, without Samsung's protections
+        run: |
+          set -euo pipefail
+          stock="$RUNNER_TEMP/stock" src="$RUNNER_TEMP/src" out="$RUNNER_TEMP/out"
+          mkdir "$out"
+          # Our kernel must trust the two keys that signed the stock system_dlkm modules.
+          for model in SM-A556B SM-A556E; do
+            python3 tools/kernel_stock_cert.py "$stock/$model/boot.img" "$stock/$model/system_dlkm"
+          done > "$RUNNER_TEMP/stock_gki.pem"
+          "$src/scripts/extract-ikconfig" "$stock/SM-A556B/boot.img" > "$out/.config"
+          cp "$out/.config" "$RUNNER_TEMP/stock.config"
+          protections="UH RKP KDP SECURITY_DEFEX PROCA FIVE SECURITY_DSMS"
+          options=()
+          for o in $protections WERROR DEBUG_INFO_BTF DEBUG_INFO_DWARF4 DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT; do
+            options+=(-d "$o")
+          done
+          "$src/scripts/config" --file "$out/.config" "${options[@]}" -e DEBUG_INFO_NONE -e KSU \
+            --set-str SYSTEM_TRUSTED_KEYS "$RUNNER_TEMP/stock_gki.pem"
+          make -C "$src" O="$out" ARCH=arm64 LLVM="$RUNNER_TEMP/clang/bin/" olddefconfig
+          for o in $protections; do
+            if grep -qE "^CONFIG_$o=" "$out/.config"; then echo "::error::CONFIG_$o is still on"; exit 1; fi
+          done
+          for o in KSU MODULES MODVERSIONS MODULE_SIG MODULE_SIG_PROTECT; do grep -qx "CONFIG_$o=y" "$out/.config"; done
+          diff <(grep '^CONFIG_' "$RUNNER_TEMP/stock.config" | grep -v SYSTEM_TRUSTED_KEYS | sort) \
+            <(grep '^CONFIG_' "$out/.config" | grep -v SYSTEM_TRUSTED_KEYS | sort) | grep '^[<>]' > "$RUNNER_TEMP/settings-changed.txt" || true
+      - name: Build the Image
+        run: |
+          set -euo pipefail
+          suffix=$(jq -er .release_suffix kernel/pins.json)
+          if ! make -C "$RUNNER_TEMP/src" O="$RUNNER_TEMP/out" ARCH=arm64 LLVM="$RUNNER_TEMP/clang/bin/" \
+              LOCALVERSION="$suffix" -j"$(nproc)" Image > "$RUNNER_TEMP/build.log" 2>&1; then
+            grep -nE -A3 '(^|[^a-z_])error:|undefined symbol|Error [0-9]' "$RUNNER_TEMP/build.log" | head -n 120
+            exit 1
+          fi
+          grep -x "$(jq -er .lts_version kernel/pins.json)$suffix" "$RUNNER_TEMP/out/include/config/kernel.release"
+          test -s "$RUNNER_TEMP/out/vmlinux.symvers"
+      - name: Every stock module of both models must load
+        run: |
+          set -euo pipefail
+          stock="$RUNNER_TEMP/stock" src="$RUNNER_TEMP/src" out="$RUNNER_TEMP/out"
+          sets=()
+          signed=()
+          for model in SM-A556B SM-A556E; do
+            sets+=(--set "$model" "$stock/$model/vendor_boot" "$stock/$model/vendor_dlkm" "$stock/$model/system_dlkm")
+            signed+=(--signed "$stock/$model/system_dlkm")
+          done
+          status=0
+          python3 tools/kernel_kmi.py --symvers "$out/vmlinux.symvers" "${sets[@]}" "${signed[@]}" \
+            --kmi-lists "$out/include/config/abi_gki_kmi_symbols" \
+            --protected-exports "$src/android/abi_gki_protected_exports_aarch64" \
+            --report "$RUNNER_TEMP/modules.md" || status=$?
+          head -c 60000 "$RUNNER_TEMP/modules.md" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - name: Make the flashable zip
+        run: |
+          set -euo pipefail
+          git clone -q "$(jq -er .anykernel.repo kernel/pins.json)" "$RUNNER_TEMP/ak3"
+          git -C "$RUNNER_TEMP/ak3" checkout -q "$(jq -er .anykernel.commit kernel/pins.json)"
+          cp kernel/anykernel.sh "$RUNNER_TEMP/ak3/anykernel.sh"
+          cp "$RUNNER_TEMP/out/arch/arm64/boot/Image" "$RUNNER_TEMP/ak3/Image"
+          mkdir "$RUNNER_TEMP/result"
+          (cd "$RUNNER_TEMP/ak3" && zip -q -r -9 "$RUNNER_TEMP/result/DeathUI9-A55x-kernel-$(jq -er .lts_version "$GITHUB_WORKSPACE/kernel/pins.json")-KSUNext.zip" \
+            META-INF tools anykernel.sh Image LICENSE)
+          cp "$RUNNER_TEMP/modules.md" "$RUNNER_TEMP/settings-changed.txt" "$RUNNER_TEMP/out/vmlinux.symvers" "$RUNNER_TEMP/result/"
+          (cd "$RUNNER_TEMP/result" && sha256sum ./* > SHA256SUMS && ls -l)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: deathui9-a55x-kernel
+          path: ${{ runner.temp }}/result/
+          if-no-files-found: error
+      - name: Keep the report and the log of a failed run
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: deathui9-a55x-kernel-failure
+          path: |
+            ${{ runner.temp }}/modules.md
+            ${{ runner.temp }}/build.log
+          if-no-files-found: ignore
