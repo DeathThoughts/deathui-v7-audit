@@ -219,7 +219,7 @@ class Graft:
 
     def __init__(self, path):
         self.image = Image(path, write=True)
-        self.free, self.folders, self.files, self.gone = [], {}, [], 0
+        self.free, self.folders, self.files, self.pieces, self.gone = [], {}, [], [], 0
 
     def folder(self, path):
         """The records of a folder, to be changed: {name: [nid, kind]}."""
@@ -264,6 +264,30 @@ class Graft:
         self.gone -= 1
         self.files.append((record, inode, inode.number, data))
 
+    def edit(self, path, data):
+        """New contents of the same length for a file that stays where it is: only the pieces with a difference are written."""
+        inode = self.image.lookup(path)
+        old = self.image.read(inode)
+        if not inode.is_file or len(data) != len(old):
+            raise ValueError(f'{path} is not a file of the same length')
+        done = bytearray(old)
+        for start, end, block, blocks, raw in self.image.extents(inode):
+            new = data[start:end]
+            if new == old[start:end]:
+                continue
+            if raw:
+                piece = new + self.image.data(block * BLOCK, blocks * BLOCK)[len(new):]
+            else:
+                taken, out = self.image.lz4.fill(new, blocks * BLOCK)
+                # The kernel looks for the data behind the zeros in the first block only.
+                if taken != len(new) or len(out) <= (blocks - 1) * BLOCK:
+                    raise ValueError(f'a piece of {path} does not fit in its place any more')
+                piece = bytes(blocks * BLOCK - len(out)) + out
+            self.pieces.append((block, piece))
+            done[start:end] = new
+        if done != data:
+            raise ValueError(f'{path} has a difference outside of its pieces')
+
     def add(self, path, data, like):
         """A new file with the owner, mode, date and labels of another one."""
         parent, name = path.rsplit('/', 1)
@@ -306,11 +330,15 @@ class Graft:
 
     # Files
 
-    def commit(self, map=map):
-        """Write everything, and fill the rest of the freed blocks with zeros. The map of a thread pool compresses faster."""
+    def commit(self, map=map, hold=0):
+        """Write everything, and fill the rest of the freed blocks with zeros. The map of a thread pool compresses faster.
+
+        The files get their places in the order in which they were given. The first ones of the largest place can be held
+        back, for the files behind them to be where an earlier image has them."""
         packed = list(map(compress, [data for *_, data in self.files]))
         self.merge()
         self.free.sort(key=lambda run: -run[1])
+        held = [self.take(hold), hold] if hold else [0, 0]
         number = self.image.inodes  # new files get numbers after the last one
         for (record, model, inode_number, data), pieces in zip(self.files, packed):
             if inode_number is None:
@@ -319,6 +347,9 @@ class Graft:
             record[0] = self.write_file(model, inode_number, data, pieces)
         for inode, records, subfolders in self.folders.values():
             self.write_folder(inode, records, subfolders[0])
+        for block, piece in self.pieces:
+            self.write(block, piece)
+        self.free.append(held)
         for start, blocks in self.free:
             for i in range(start, start + blocks, 1024):
                 self.write(i, bytes(min(1024, start + blocks - i) * BLOCK))

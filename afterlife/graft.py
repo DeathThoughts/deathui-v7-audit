@@ -9,7 +9,8 @@ Everything in the image stays byte-for-byte the same except:
     check_art.py made again. With the old ones the phone would compile other methods than it should;
   * the audio policy library, which now tells the A55's driver about Bluetooth headphones with the
     names that this driver knows (bt_audio.py);
-  * the AI service, which no longer offers what needs a model for the donor's chip (a55_ai.py);
+  * the AI service, which no longer offers what needs a model for the donor's chip (a55_ai.py). Both stay
+    where they are: only the pieces with a difference are written;
   * the list of what the phone can do, which described the donor's hardware (a55_features.py), with two new files next to
     it: one for the covers of the A55, one that turns files over Bluetooth on again;
   * one new package with the A55's Wi-Fi settings, which the port had lost (a55_wifi.py);
@@ -88,6 +89,11 @@ DEFAULTS = {
     "bluetooth.server.automatic_turn_on": "true",
 }
 
+# BUILD 1 has the two build.prop in the first blocks of the largest free place, and framework.jar right behind them. They need
+# one block more now. So they go in after the big files, and these blocks stay empty. Otherwise every big file moves on by a
+# block, and the update zip from BUILD 1 has to carry all of them: 95 MB instead of 8.
+HOLD = 4
+
 
 def new_props(path, text):
     """A build.prop with the bumped version. The system's also gets the new build number and the defaults."""
@@ -115,25 +121,27 @@ def new_props(path, text):
 def build(image_path, artifacts, keep_precompiled=False):
     g = erofs.Graft(image_path)
 
-    written = {path: new_props(path, g.image.read(path).decode("utf-8")).encode("utf-8") for path in VERSION_LINES}
-    for path, data in written.items():
-        g.replace(path, data)
-    for path, data, like in ((a55_features.COVERS_PATH, a55_features.covers(), a55_features.COVERS_LIKE),
-                             (a55_features.INIT_PATH, a55_features.init(), a55_features.INIT_LIKE),
-                             (a55_wifi.PATH, a55_wifi.build(g.image.read(a55_wifi.MODEL)), a55_wifi.MODEL)):
-        g.add(path, data, like)
-        written[path] = data
-        print(f"   add     {path}")
-
+    # Each file gets its place in the order of these calls: the big ones first, and in the order of BUILD 1 (see HOLD).
     for fname, path in REPLACE.items():
         src = os.path.join(artifacts, fname)
         if not os.path.exists(src):
             raise FileNotFoundError(f"missing artifact {src}")
         g.replace(path, open(src, "rb").read())
         print(f"   replace {path}  <- {fname} ({os.path.getsize(src)} bytes)")
-    for part in (bt_audio, a55_ai, a55_features):
-        g.replace(part.PATH, part.patch(g.image.read(part.PATH)))
-        print(f"   change  {part.PATH}")
+    written = {path: new_props(path, g.image.read(path).decode("utf-8")).encode("utf-8") for path in VERSION_LINES}
+    written[a55_features.PATH] = a55_features.patch(g.image.read(a55_features.PATH))
+    for path, data in written.items():
+        g.replace(path, data)
+        print(f"   change  {path}")
+    for part in (bt_audio, a55_ai):
+        g.edit(part.PATH, part.patch(g.image.read(part.PATH)))
+        print(f"   change  {part.PATH}, in its place")
+    for path, data, like in ((a55_features.COVERS_PATH, a55_features.covers(), a55_features.COVERS_LIKE),
+                             (a55_features.INIT_PATH, a55_features.init(), a55_features.INIT_LIKE),
+                             (a55_wifi.PATH, a55_wifi.build(g.image.read(a55_wifi.MODEL)), a55_wifi.MODEL)):
+        g.add(path, data, like)
+        written[path] = data
+        print(f"   add     {path}")
 
     for p in REMOVE_APPS:
         g.remove(p)
@@ -149,7 +157,7 @@ def build(image_path, artifacts, keep_precompiled=False):
             print(f"   remove  {SYS}/framework/{n}")
 
     with ThreadPoolExecutor(4) as pool:
-        g.commit(pool.map)
+        g.commit(pool.map, HOLD)
     print(f"   committed; free blocks left {sum(r[1] for r in g.free)}; size {os.path.getsize(image_path)}")
     verify(image_path, artifacts, written, keep_precompiled)
 

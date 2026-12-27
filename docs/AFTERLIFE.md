@@ -346,7 +346,7 @@ screen, phone, Recovery, Download and Fastboot.
 3. `afterlife/check_art.py` compiles both with the image's own tools, compares them, and makes the two
    compile profiles again.
 4. `afterlife/graft.py` puts everything into the image, changes the AI service and takes three apps out →
-   **`f462e559…`** (`corrected_system`, what the pack ships). The images before it were `4b72cb7a…` (BUILD 1),
+   **`a10cd4a7…`** (`corrected_system`, what the pack ships). The images before it were `4b72cb7a…` (BUILD 1),
    `af94077a…` (Experimental 2) and `09220064…` (Experimental 1).
 
 Twelve files change: `framework.jar`, `services.jar`, `knoxsdk.jar`, `SecSettings.apk`,
@@ -383,7 +383,7 @@ number has to go up with every build that changes an app or the framework. `ro.b
 - `fsck.erofs` is clean. The kernel mounts the image, and a comparison of every file with the Beta 1
   image shows only the changes above.
 - Made twice from empty folders, the image is the same byte for byte.
-- The whole test suite passes (349 tests on 27 December 2026).
+- The whole test suite passes (352 tests on 27 December 2026).
 
 ### The first start is slower, once
 
@@ -431,8 +431,9 @@ The maintainer has published it on Telegram, with the zip on Google Drive (repor
 copy was not compared with the one above yet.
 
 That is BUILD 1. **BUILD 2 is ready in the source and not built as a pack.** The maintainer gives the word for the build after more
-reports. Its image was made and checked here. An update zip will come with it, so that nobody downloads 7 GB again: 2,092 of the 1.57 million blocks
-differ from BUILD 1, and the zip has about 8 MB. `pack/make_update.py` makes it on a computer that has both images. It was tried with
+reports. Its image was made and checked here. An update zip will come with it, so that nobody downloads 7 GB again: 1,947 of the 1.57 million blocks
+differ from BUILD 1, and the zip has about 8 MB. That works only as long as the big files stay where BUILD 1 has them, see `HOLD` in
+`afterlife/graft.py`. `pack/make_update.py` makes it on a computer that has both images. It was tried with
 the installer's own code over the real image of BUILD 1. One changed byte is refused, BUILD 1 becomes BUILD 2 with the pinned hash,
 and a second run is harmless. In Actions the installer also updates a small sample from both recoveries.
 
