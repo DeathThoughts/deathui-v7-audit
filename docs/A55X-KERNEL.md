@@ -22,6 +22,8 @@ few edits that git could not see:
 | `block/bio.c`: two limits of 1 MiB for a block request | Samsung has three of them, the device tree had one. |
 | `struct usb_hub`, `struct usb_udc`: the new fields at the end | Upstream added them in the middle. Samsung's USB modules have the old layout, and no checksum covers these two. |
 | Protected export lists from upstream | The device tree had deleted them. |
+| `drivers/usb/dwc3/host.c`, `core.c`, `f_rndis.c`: Google's code again | Older Samsung lines had undone Google's fix against errors of the USB controller when the port goes from host back to device. Samsung's newest source has the fix. |
+| `mm/sec_mm/dump_tasks.c`, `fs/f2fs/gc.c`: a lock that is only tried, an error that is reported | Two more leftovers of older source: the list of processes in a panic could wait for good, and resizing a read-only file system said that it had worked. |
 | f2fs, device mapper, GPU scheduler, one Wi-Fi test driver | Samsung's lines still used the older upstream forms. |
 
 ## Settings
@@ -77,6 +79,10 @@ alone has started on a phone. Of the 261, 236 come from our source and 25 stay s
 | Camera | Samsung's Android 17 source reads `dualized_sensorinfo` and `sensor_headerver` for the rear camera. The device trees of BYI1 and BYI4 ask for that check and have neither name, and the driver hands the empty pointer to `strlen`. Read in the code, not tried. |
 | NPU | The newer driver does not start without `samsung,npunode-*`. The stock device tree has none; the one in OrangeFox and TWRP has them. |
 
+The GPU driver of this source wants `vangogh_lite_unified_evt0_b.bin` or `vangogh_lite_unified_evt0_e.bin`, by the model
+of the phone. The stock `vendor_boot` has neither, so the module bank has to bring both. The module sets of OrangeFox
+have them.
+
 The device tree properties that our drivers read, from a scan of their source, were compared with what the stock
 drivers name. The storage and scheduler drivers read three new ones, and have a default for each. No driver lost a
 compatible string or a parameter.
@@ -87,7 +93,7 @@ Its kernel repository, looked through on 27 December 2026:
 
 | Branch | What it holds |
 | --- | --- |
-| `A556BXXUEDZE4` | For One UI: Google's kernel at 6.1.177, a small import of Samsung's source, and the source of A556BXXUIEZJ1 (Android 17) on top. The base of this kernel. |
+| `A556BXXUEDZE4` | For One UI: Google's kernel at 6.1.177, a small import of Samsung's source of A556BXXUEDZE4, and 167 files from A556BXXUIEZJ1 (Android 17) on top. The base of this kernel. |
 | `lineage-24.0` | Left the first one on 31 October 2026. Changes for LineageOS, without Samsung's Android 17 source. |
 | Pull request 2, `A556EXXUACYIA` | The first way: all of Samsung's source with Google's releases merged into it, past 6.1.172. Last commit on 6 June 2026. |
 | `dependabot/…` | One KernelSU update, already in the first branch. |
@@ -99,25 +105,62 @@ DeathUI 9: the table above, and its `vendor_boot` would take the place of our re
 ### What is left to finish that branch
 
 Its maintainer says that the rebase in `A556BXXUEDZE4` is not finished. On 27 December 2026 its commit `874b64e2a` was
-compared with Samsung's newest source for this phone (A556EXXUIEZJ1, Android 17, 6.1.162: every line of the 525 files
-that Samsung changed), with the settings of the stock kernel and with Google's 6.1.196:
+compared with Samsung's newest source for this phone (A556EXXUIEZJ1, Android 17, 6.1.162), file by file and in both
+directions, with the settings of the stock kernel and with Google's 6.1.196.
+
+Most of Samsung's code in the branch is the older source of A556BXXUEDZE4, from September 2026. The newer source reached
+167 files on 20 December 2026, mostly Wi-Fi, camera and device trees.
+
+In the kernel itself:
 
 | What is left | In this kernel |
 | --- | --- |
 | `fs/f2fs/file.c`: `f2fs_expand_inode_data()` gives one lock back twice, since the merge `c42205c6`. Every `fallocate` on a pinned file runs it. | Fixed |
 | `block/bio.c`: two of the three places where Samsung limits a block request to 1 MiB | Put back. The file is now the same as Samsung's. |
+| `drivers/usb/dwc3/host.c`: an older line of Samsung's undoes Google's fix against errors of the USB controller when the port goes from host back to device. `core.c` and `f_rndis.c` have a workaround of the same age (`host_detect`). | Google's code, as in Samsung's newest source |
+| `mm/sec_mm/dump_tasks.c`: the list of processes in a panic waits for locks. `fs/f2fs/gc.c`: resizing a read-only file system says that it worked. | Fixed |
 | Google's releases after 6.1.177: 26 files conflict, and a few that git merges by itself no longer fit | Done up to 6.1.196, in `kernel/resolutions.py` |
 | From 6.1.193 on, f2fs no longer sets the mark that the file cache in the camera's memory needs (above) | One line put back |
-| `a55x_defconfig`: lazy RCU starts switched on (stock: off), and `SEC_DEBUG` and `PINCTRL_SAMSUNG_PMIC` are built in (stock: modules) | The settings of the stock kernel |
-| Camera and NPU drivers need the device tree of their own firmware, and `scsc_mx` and `scsc_wlan` have to come from one build | The stock drivers stay |
+| `a55x_defconfig`: 77 of about 7,500 settings differ from stock. 26 are Samsung's protections and 23 come from the newer source or the compiler. The other 28 are listed below. | Those 28 are as on stock |
+| The compiler: the settings were made with clang 23, and the stock kernel with clang 17 (r487747c) | The compiler of the stock kernel |
 | Knox: the network monitor (NCM), NGKSM, KZT, HDM and the protections | Left out on purpose |
 
-The other lines of Samsung's that the branch lacks do nothing here: self-tests for a certificate that the stock kernel
-does not switch on either, statistics, a permission check of the old freezer, code for Qualcomm phones, and older forms
-of lines that Google has changed since. Pull request 2 also has a newer zstd, a faster CRC32 and changes to `mbcache` and
-`cpufreq`. Those are not in Samsung's source, so they are extras.
+The settings that change something with One UI:
 
-So the source of this kernel is that branch with the first five points done.
+| Setting | Branch | Stock |
+| --- | --- | --- |
+| Lazy RCU (`RCU_LAZY_DEFAULT_OFF`, `RCU_NOCB_CPU_DEFAULT_ALL`) | On from the start | Off |
+| Compression of the swap in memory (`ZRAM_DEF_COMP`) | zstd | lzo-rle |
+| Link-time optimisation | ThinLTO | None |
+| `SEC_DEBUG`, `PINCTRL_SAMSUNG_PMIC` | Built in | Modules |
+| Name of the hotspot interface (`SCSC_AP_INTERFACE_NAME`), for the branch's own Wi-Fi module | `wlan1` | `swlan0`, the only name that the stock vendor's hotspot programs know |
+| USB devices while the screen is locked (`DISABLE_LOCKSCREEN_USB_RESTRICTION`) | Allowed | Blocked |
+| `SOFT_WATCHDOG`, `SEC_DEBUG_TSP_LOG`, `DEBUG_STACK_USAGE` | Off | On |
+| `PROC_AVC`, `PM_USERSPACE_AUTOSLEEP`, `DM_BOW`, `DMA_RESTRICTED_POOL` | On | Off or not there |
+
+In the drivers. This kernel has the same ones in its source, but its zip replaces only the kernel, so on the phone the
+stock drivers stay:
+
+- 76 files are older than in Samsung's newest source, or have changes of the organisation: USB notices, battery (with a
+  switch of its own that stops charging), GPU, NPU, disk scheduler, secure world, touch, and Wi-Fi with WPA3. No driver
+  is missing.
+- The GPU driver picks its firmware by model, `vangogh_lite_unified_evt0_b.bin` or `vangogh_lite_unified_evt0_e.bin`. A
+  stock `vendor_boot` has only `vangogh_lite_unified_evt0.bin`.
+- The camera and NPU drivers need the device tree of their own firmware, and `scsc_mx` and `scsc_wlan` have to come from
+  one build.
+
+What else differs does nothing here:
+
+- 6,791 files exist only in Samsung's source: other phones and chips, Knox, and tools for tests and builds.
+- 336 files are in another folder, with the same contents.
+- The organisation's own files are KernelSU, a list of SELinux denials (`/proc/avc_msg`) and the phone's device trees.
+- Samsung's other lines that the branch lacks are statistics, log texts, self-tests that the stock kernel does not
+  switch on either, code for Qualcomm phones, and older forms of lines that Google has changed since.
+
+Pull request 2 also has a newer zstd, a faster CRC32 and changes to `mbcache` and `cpufreq`. Those are not in Samsung's
+source, so they are extras.
+
+So the source of this kernel is that branch with the first table done.
 
 ## The kernels that DeathUI used before
 
