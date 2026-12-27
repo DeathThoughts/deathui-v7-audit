@@ -15,7 +15,7 @@
     "ref": "refs/heads/android14-6.1-lts",
     "commit": "f7576cf5aecbe7dfcd4432ac2b512b5bcba3de9e"
   },
-  "final_tree": null,
+  "final_tree": "57ee4c7fc779fc20dfb2464d80b2a755c3bf1f70",
   "stock": {
     "release": "6.1.93-android14-11",
     "clang": "r487747c"

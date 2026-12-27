@@ -275,6 +275,13 @@ E['drivers/usb/core/hub.h'] = [
     ('\tstruct list_head        onboard_hub_devs;\n};',
      '\tstruct list_head        onboard_hub_devs;\n\tstruct delayed_work\tpost_resume_work;\n};'),
 ]
+# struct usb_udc: upstream put a pointer before `dev`. Samsung's USB driver has a private copy of the old layout
+# (dwc3-exynos.h), and module checksums do not cover a structure of core.c. At the end, the old offsets hold.
+E['drivers/usb/gadget/udc/core.c'] = [
+    ('\tvoid\t\t\t\t(*gadget_release)(struct device *dev);\n', ''),
+    ('\tstruct mutex\t\t\tconnect_lock;\n};',
+     '\tstruct mutex\t\t\tconnect_lock;\n\tvoid\t\t\t\t(*gadget_release)(struct device *dev);\n};'),
+]
 # The device tree deleted these lists, which lets any unsigned module stand in for a protected GKI one. They stay;
 # the build trusts the certificate of the stock modules instead.
 U += ['android/abi_gki_protected_exports_aarch64', 'android/abi_gki_protected_exports_x86_64']
