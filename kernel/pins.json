@@ -38,7 +38,7 @@
   },
   "stock_releases": {
     "note": "Draft releases of the integration repository that hold the stock package of each model.",
-    "repo": "DeathThoughts/deathui-a55-integration",
+    "repo": "neguinmaisbrabo-design/deathui-a55-integration",
     "SM-A556B": "stock-a556b-byi1",
     "SM-A556E": "stock-a556e-byi4"
   }
