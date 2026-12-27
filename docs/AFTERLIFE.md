@@ -212,7 +212,11 @@ What it found and was worth a repair is in this file. The rest:
   speed, two functions of the donor's screen (extra brightness in one spot, privacy display) and most of the camera.
 - **Seen and left alone,** because nothing shows that it does harm, and Samsung just does not offer it on the A55: the page about the
   battery's health in Settings, an option in Accessibility against flashing lights, a mix of the phone's and a Bluetooth microphone in
-  Pro video, the raw data of the touch panel, the early start of the camera, and packing the memory of apps in the background.
+  Pro video, the raw data of the touch panel, the early start of the camera, and packing the memory of apps in the background. Night mode
+  and HDR inside other apps belong here too: the A55's camera driver lists both, but nobody has [tried them](RUNTIME-TEST-MATRIX.md#the-a55s-own-values).
+- **Different, but without an effect on the A55:** the level of the sensor hub, the pocket mode, the check of wireless chargers, the
+  donor's service for sound settings, and the entry for HDR photos, whose brightness steps come from `framework-res.apk`. A file for the
+  donor's chip that belongs to Samsung Pay was left as it is, like everything about payment.
 - **Off in both systems:** the compensation for burnt-in pictures, so its files for the donor's screen are never asked for.
 - **Settings packages of the vendor and system partitions.** Those of the vendor are the same in EZJ1, except that it adds USB
   tethering over NCM. The one for NFC differs in one entry, a list of apps that a tag must not open.

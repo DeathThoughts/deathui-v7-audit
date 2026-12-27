@@ -312,6 +312,9 @@ on BUILD 1 and once on BUILD 2:
 8. A portrait video of a few seconds, at 1x and at 2x. BUILD 1 offers a resolution for it, BUILD 2 should not.
 9. Settings > Display > Motion smoothness on *Adaptive*, in a room with normal light. `adb shell dumpsys display | grep ReportedRefreshRateMode`
    says `PASSIVE` while the screen stays at 120 Hz, and `SEAMLESS` when it may go down to 60 Hz. It should not flicker when it does.
+10. Night mode inside another app that offers it, such as Instagram. The A55's own One UI does not have the service behind it. If the app stops or
+    the picture stays black, `adb shell pm disable-user --user 0 com.samsung.android.cameraxservice` turns that service off, and `pm enable` with the
+    same name turns it on again. This is the same in BUILD 1 and BUILD 2.
 
 None of this was seen on a phone. A change for the worse in any of them is worth more than a pass, because each value can go back by itself.
 
