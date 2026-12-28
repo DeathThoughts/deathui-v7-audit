@@ -20,7 +20,8 @@
     "release": "6.1.93-android14-11",
     "clang": "r487747c"
   },
-  "release_suffix": "-android14-11-DeathUI",
+  "name": "Death’s Kernel-V2.0",
+  "release_suffix": "-android14-11-Deaths-Kernel-V2.0",
   "drivers": {
     "note": "Source folders whose vendor_boot modules stay stock when our own drivers are used, and why.",
     "stock_suffix": "_8845",

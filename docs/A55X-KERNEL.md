@@ -1,8 +1,8 @@
 # The DeathUI 9 kernel for the Galaxy A55
 
-A kernel for the SM-A556B and the SM-A556E with Android 17: the newest 6.1 long-term release on Samsung's source, with
-root (KernelSU Next) and without Samsung's kernel protections. It started on an SM-A556E for the first time on
-28 December 2026, and [the search for faults](#on-phones) goes on.
+**Death’s Kernel-V2.0**, for the SM-A556B and the SM-A556E with Android 17: the newest 6.1 long-term release on
+Samsung's source, with root (KernelSU Next) and without Samsung's kernel protections. It started on an SM-A556E for the
+first time on 28 December 2026, and [the search for faults](#on-phones) goes on.
 
 ## Sources
 
@@ -45,6 +45,10 @@ The settings of the stock kernel (read from the stock boot image), with these ch
 
 The workflow `deathui9-kernel.yml` builds it when a commit message names its tag, or by hand. The run keeps the
 AnyKernel3 zip, the module report and `vmlinux.symvers` as artifacts, and publishes nothing.
+
+`kernel/pins.json` has the name. The recovery shows it as it is. Settings shows
+`6.1.196-android14-11-Deaths-Kernel-V2.0`, because a space or an apostrophe there breaks the check of the modules or
+the build. The first zip, of run 52199302749, was still called DeathUI.
 
 Before the zip is made, `tools/kernel_kmi.py` checks every module of both models against the kernel: the stock
 `vendor_boot`, `vendor_dlkm` and `system_dlkm` modules, and the module bank that our recoveries put in place of
@@ -145,10 +149,10 @@ module in place of the phone's USB port:
 - The structures of the USB host code (hub, xHCI, dwc3, storage) are the ones of the stock kernel, field by field. Only
   `struct usb_hub` has a new field, at its end.
 - The repair is `drivers/base/core.c` in the table above. Our own `usb_notify_layer.ko` takes the words without it.
-- Thanatos 1.2.2 has a repair of its own: a few seconds after the start it writes the 0 once, if nothing else has set the
-  state. That also helps ROMs that never write to the file, and USB is then open before the first unlock.
-- With the repair here, USB is as on stock: after a restart there is no USB data, not even for `adb`, until the phone was
-  unlocked once.
+- Thanatos 1.2.2 has a repair of its own: a few seconds after the start it writes the 0 once, if nothing else has set
+  the state. That also helps ROMs that never write to the file, and USB is then open before the first unlock.
+- With the repair here, USB is as on stock: after a restart there is no USB data, not even for `adb`, until the phone
+  was unlocked once.
 
 ## Our own drivers
 

@@ -33,6 +33,10 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[kernel]')
     runs-on: ubuntu-24.04
     timeout-minutes: 180
+    env:
+      # /proc/version names them, and the runner's own name is a random one.
+      KBUILD_BUILD_USER: Death
+      KBUILD_BUILD_HOST: DeathUI
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -194,8 +198,10 @@ jobs:
           cp kernel/anykernel.sh "$RUNNER_TEMP/ak3/anykernel.sh"
           cp "$RUNNER_TEMP/out/arch/arm64/boot/Image" "$RUNNER_TEMP/ak3/Image"
           result="$RUNNER_TEMP/result" version=$(jq -er .lts_version kernel/pins.json)
+          suffix=$(jq -er .release_suffix kernel/pins.json)
           mkdir "$result"
-          (cd "$RUNNER_TEMP/ak3" && zip -q -r -9 "$result/DeathUI9-A55x-kernel-$version-KSUNext.zip" \
+          # The name that the phone shows, without Google's part of it.
+          (cd "$RUNNER_TEMP/ak3" && zip -q -r -9 "$result/${suffix#-android14-11-}-A55x-$version-KSUNext.zip" \
             META-INF tools anykernel.sh Image LICENSE)
           cp "$RUNNER_TEMP/modules.md" "$RUNNER_TEMP/settings-changed.txt" "$RUNNER_TEMP/out/vmlinux.symvers" "$result/"
           # Only what we built: the stock modules of the set stay out.
