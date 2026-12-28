@@ -67,9 +67,11 @@ artifacts, and publishes nothing.
 `6.1.196-android14-11-Deaths-Kernel-V2.0`, because a space or an apostrophe there breaks the check of the modules or
 the build.
 
-The newest zip is the one of [run 52326012656](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/52326012656), from commit b59f42a of 28 December 2026. It is the first with
-this name and with the repair for USB devices, and no phone has run it yet. The one before it, of run 52199302749, was
-still called DeathUI.
+[Run 52380961060](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/52380961060) made the four
+zips from commit eb38154 of 28 December 2026. The one before it, run 52326012656, made only the zip with KernelSU Next.
+It was the first with this name and with the repair for USB devices. The kernel of the new one is the same, so nobody
+has to flash it again. Until run 52199302749 the kernel was still called DeathUI. The testers get the zips of
+[the public repository](#the-public-repository).
 
 Before the zip is made, `tools/kernel_kmi.py` checks every module of both models against the kernel: the stock
 `vendor_boot`, `vendor_dlkm` and `system_dlkm` modules, and the module bank that our recoveries put in place of
