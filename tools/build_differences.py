@@ -9,7 +9,8 @@ both systems, with the donor's value in ours and the A55's in the other. This co
 
     V  a constant field that has another value
     C  a method that is the same, except for its numbers and texts
-    D  a class whose methods differ in more than that (another date of the build, or a function that one phone does not have)
+    D  a class whose methods differ in more than that (another date of the build, or a function that one phone does not have),
+       with the names of some of these methods and the words and names that only one side uses
     R  a resource that has another value: a number, a switch or a setting (needs aapt2, whose path goes into $AAPT2)
 
 as "ours > reference". Registers, offsets, the width of an instruction and the numbers of resources are left out, because
@@ -82,7 +83,8 @@ def encoded(d, p):
 
 
 def read(d, head, methods, fields):
-    """Fills methods: name -> (hash of the code without constants, the constants), and fields: name -> constant."""
+    """Fills methods: name -> (hash of the code without constants, its length, the constants, the names it uses), and
+    fields: name -> constant."""
     u = lambda o: struct.unpack_from('<I', d, o)[0]
     h = lambda o: struct.unpack_from('<H', d, o)[0]
     ns, so, nt, to, np, po, nf, fo, nm, mo, nc, co = struct.unpack_from('<12I', d, head + 0x38)
@@ -104,7 +106,7 @@ def read(d, head, methods, fields):
     def code(p):
         end = p + 16 + 2 * u(p + 12)
         p += 16
-        shape, consts = bytearray(), []
+        shape, consts, used = bytearray(), [], set()
         while p < end:
             op = d[p]
             if op == 0:
@@ -128,6 +130,8 @@ def read(d, head, methods, fields):
                 kind = KINDS.get(op)
                 if kind:
                     shape += refs[kind][h(p + 2)]
+                    if kind != 't':
+                        used.add((kind, h(p + 2)))
                 elif op == 0x1a:
                     consts.append(('s', h(p + 2)))
                 elif op == 0x1b:
@@ -150,7 +154,12 @@ def read(d, head, methods, fields):
             p += 2 * WIDTH[op]
         return (hashlib.blake2b(shape, digest_size=8).digest(), len(shape),
                 tuple(strings[c[1]].decode('utf-8', 'replace') if type(c) is tuple else str(c) if type(c) is list else c
-                      for c in consts))
+                      for c in consts), lambda: {plain(kind, i) for kind, i in used})
+
+    def plain(kind, i):
+        """Class.name of a method or a field, without its package and its types."""
+        owner, name = fnames[i] if kind == 'f' else (types[h(mo + 8 * i)], strings[u(mo + 8 * i + 4)])
+        return (owner.rstrip(b';').split(b'/')[-1] + b'.' + name).decode('utf-8', 'replace')
 
     for c in range(nc):
         cls, _, _, _, _, _, o, static = struct.unpack_from('<8I', d, co + 32 * c)
@@ -247,7 +256,7 @@ def compare(job):
     if not m1 and not m2:
         return name, lines
     for k in sorted(f1.keys() & f2.keys()):
-        if f1[k] != f2[k]:
+        if show(f1[k]) != show(f2[k]):  # by its text, because NaN is not equal to itself
             lines.append(f'V {k}: {show(f1[k])} > {show(f2[k])}')
     same = 0
     for k in sorted(m1.keys() & m2.keys()):
@@ -259,10 +268,14 @@ def compare(job):
                 same += 1
         else:
             words = [set(w for w in x[2] if type(w) is str and 2 < len(w) <= 60 and ' ' not in w) for x in (a, b)]
-            row = other.setdefault(k.split('->')[0], [0, set(), set()])
+            names = [a[3](), b[3]()]
+            row = other.setdefault(k.split('->')[0], [0, set(), set(), set(), set(), []])
             row[0] += 1
             row[1] |= words[0] - words[1]
             row[2] |= words[1] - words[0]
+            row[3] |= names[0] - names[1]
+            row[4] |= names[1] - names[0]
+            row[5].append(k.split('->')[1].split('(')[0])
     # Shortened names change with every build. Such a method is recognised by its code, if only one on each side has it.
     left = [{}, {}]
     for side, mine, theirs in ((left[0], m1, m2), (left[1], m2, m1)):
@@ -273,8 +286,9 @@ def compare(job):
         a, b = left[0][shape], left[1][shape]
         if len(a) == len(b) == 1 and m1[a[0]][2] != m2[b[0]][2]:
             lines.append(f'C {a[0]} (there {b[0].split("(")[0]}): ' + ', '.join(pairs(m1[a[0]][2], m2[b[0]][2])[:12]))
-    for k, (n, a, b) in sorted(other.items()):
-        lines.append(f'D {k}: {n}' + (' ours ' + ' '.join(sorted(a)[:15]) if a else '') + (' there ' + ' '.join(sorted(b)[:15]) if b else ''))
+    for k, (n, a, b, c, d, found) in sorted(other.items()):
+        lines.append(f'D {k}: {n} (' + ' '.join(found[:6]) + ')' + ''.join(
+            f' {title} ' + ' '.join(sorted(x)[:15]) for title, x in (('ours', a), ('there', b), ('uses ours', c), ('uses there', d)) if x))
     return name, [f'# {len(m1)} methods, {len(m2)} there, {same} the same', *lines]
 
 

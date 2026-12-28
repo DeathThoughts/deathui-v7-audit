@@ -3,6 +3,8 @@ name: DeathUI 9 hardware audit
 # phone: HALs, kernel files, properties, features. It is compared with the DeathUI 9 system to find what the donor's system
 # asks of the A55 and does not get. The A55's own One UI 9 (EZJ1, a reference only) is read in the same way, and its code is
 # compared with ours: where the same method has another number, that number describes the phone.
+# The same is done for the native files (the audio service, the libraries, the drivers in our vendor against the newer ones)
+# and inside the modules (APEX), where Bluetooth and Wi-Fi are.
 # The settings that both systems change with overlay packages are listed too, because some of them fell between the donor's
 # system and the A55's older product partition.
 # This builds nothing: the artifacts hold names, numbers and hashes, no file of the firmware.
@@ -11,8 +13,8 @@ on:
   workflow_dispatch:
   push:
     branches: [recovery/a55x-test]
-    paths: [.github/workflows/deathui9-hardware-audit.yml, tools/hardware_names.py, tools/build_differences.py, tools/overlays.sh,
-            afterlife/a55_features.py]
+    paths: [.github/workflows/deathui9-hardware-audit.yml, tools/hardware_names.py, tools/build_differences.py,
+            tools/native_differences.py, tools/modules.sh, tools/overlays.sh, afterlife/a55_features.py]
 permissions:
   contents: read
 concurrency:
@@ -110,12 +112,13 @@ jobs:
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk /opt/hostedtoolcache/CodeQL
           sudo apt-get update -q && sudo apt-get install -yq lz4 android-sdk-libsparse-utils
           df -h .
-      - name: Fetch the DeathUI 9 system
+      - name: Fetch the DeathUI 9 system and vendor
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           pack/fetch.sh inputs images
           mv "inputs/$(jq -er .base_system.sha256 pack/afterlife.json)" ours.img
+          mv "inputs/$(jq -er '.profiles["SM-A556E"].vendor.sha256' references/eb-beta1.json)" ours-vendor.img
           rm -rf inputs
       - name: Take the A55's One UI 9 out of its package
         env:
@@ -172,6 +175,18 @@ jobs:
           sudo bash tools/overlays.sh "$PWD/aapt2" mounted system product vendor odm | xz > report/overlays-e-ezj1.txt.xz
           sudo AAPT2="$PWD/aapt2" python3 tools/build_differences.py "$PWD/report/differences-e-ezj1.txt.xz" "$PWD/mounted/ours" "$PWD/mounted/system"
           sudo python3 -I tools/hardware_names.py "$PWD/report/stock-e-ezj1.json.xz" "=$PWD/mounted/system" "/product=$PWD/mounted/product" "/vendor=$PWD/mounted/vendor" "/odm=$PWD/mounted/odm"
+          ls -l report
+      - name: Compare the native code and the modules of the two
+        run: |
+          set -euo pipefail
+          mkdir -p mounted/ours-vendor modules
+          sudo mount -o loop,ro,nodev,nosuid,noexec ours-vendor.img mounted/ours-vendor
+          sudo python3 -I tools/native_differences.py "$PWD/report/native-system.txt.xz" "$PWD/mounted/ours" "$PWD/mounted/system"
+          sudo python3 -I tools/native_differences.py "$PWD/report/native-vendor.txt.xz" "$PWD/mounted/ours-vendor" "$PWD/mounted/vendor"
+          sudo bash tools/modules.sh "$PWD/mounted/ours/system/apex" "$PWD/mounted/system/system/apex" "$PWD/modules" > report/modules.txt
+          grep -v '^ ' report/modules.txt
+          sudo python3 -I tools/native_differences.py "$PWD/report/modules-native.txt.xz" "$PWD/modules/ours" "$PWD/modules/there"
+          sudo AAPT2="$PWD/aapt2" python3 tools/build_differences.py "$PWD/report/modules-code.txt.xz" "$PWD/modules/ours" "$PWD/modules/there"
           ls -l report
       - uses: actions/upload-artifact@v4
         if: always()
