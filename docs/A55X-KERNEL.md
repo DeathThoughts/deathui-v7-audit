@@ -1,7 +1,8 @@
 # The DeathUI 9 kernel for the Galaxy A55
 
 A kernel for the SM-A556B and the SM-A556E with Android 17: the newest 6.1 long-term release on Samsung's source, with
-root (KernelSU Next) and without Samsung's kernel protections. It has not been tried on a phone yet.
+root (KernelSU Next) and without Samsung's kernel protections. It started on an SM-A556E for the first time on
+28 December 2026, and [the search for faults](#on-phones) goes on.
 
 ## Sources
 
@@ -119,6 +120,35 @@ test programs that are not in this repository:
   The keys that this chip wraps were not tried.
 
 The machine has no screen, touch, camera, sound, battery or Wi-Fi of the phone, and says nothing about heat or speed.
+
+## On phones
+
+| Phone | Result |
+| --- | --- |
+| SM-A556E | 28 December 2026: the kernel of run 52199302749 starts. A USB stick is not detected. Reported by the maintainer, without a log or the DeathUI build. |
+| SM-A556B | Not tried yet |
+
+### The USB stick
+
+Most probably this is [the fault of DeathUI 9 up to BUILD 1](AFTERLIFE.md#usb-devices-otg), and not one of this kernel.
+The log of the phone has to confirm it. In the emulated machine, with the stock `usb_notify_layer.ko` and a small test
+module in place of the phone's USB port:
+
+| Tried | Zip of run 52199302749 | Thanatos 1.2.1 | This source with the repair |
+| --- | --- | --- | --- |
+| A stick on an emulated port, without the module | Found, 24 MiB written and read back | The same | The same |
+| The words that DeathUI 9 writes to `usb_sl` | Refused, the module stays in its first state | The same | Taken as 0, 1 and 2 |
+| A stick in the phone's port | The port never becomes a host | The same | Blocked until the first unlock, a host from then on |
+| `echo 0 > /sys/class/usb_notify/usb_control/usb_sl` | A host at once | The same | Still taken |
+
+- exFAT and the faster protocol of newer sticks (UAS) work too.
+- The structures of the USB host code (hub, xHCI, dwc3, storage) are the ones of the stock kernel, field by field. Only
+  `struct usb_hub` has a new field, at its end.
+- The repair is `drivers/base/core.c` in the table above. Our own `usb_notify_layer.ko` takes the words without it.
+- Thanatos 1.2.2 has a repair of its own: a few seconds after the start it writes the 0 once, if nothing else has set the
+  state. That also helps ROMs that never write to the file, and USB is then open before the first unlock.
+- With the repair here, USB is as on stock: after a restart there is no USB data, not even for `adb`, until the phone was
+  unlocked once.
 
 ## Our own drivers
 

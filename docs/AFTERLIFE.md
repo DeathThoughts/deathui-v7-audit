@@ -150,7 +150,9 @@ Sticks, mice and keyboards get power and nothing else, in every build from Beta 
   `/sys/class/usb_notify/usb_control/usb_sl`. The USB driver of the A55 reads a number there. The donor's system writes a word,
   `SUNNY_WORK_MODE` for unlocked and `RAINY_RESTRICT_MODE` for locked. The driver refuses both (`write failed: ENOMEM`), so it stays in
   the state that it starts with, and there it blocks every device. The bug report of an SM-A556B from 23 December has it like
-  this for 22 hours. Thanatos uses the same driver module, so another kernel does not help.
+  this for 22 hours. Every kernel that keeps the stock driver module has the fault. Thanatos 1.2.2 of 26 December unlocks
+  USB once at boot, and [the DeathUI 9 kernel](A55X-KERNEL.md#on-phones) translates the words, but not yet in the zip of run
+  52199302749.
 - **The repair** has no switch (`UsbHook`). One method of `services.jar` writes that file. It still writes the word first. If the kernel
   refuses it, it writes the number that a newer version of the same driver has for the word: 0, 1 or 2.
 - **What comes back with it** is Samsung's protection. After a start, USB carries no data until the phone was unlocked once, not even

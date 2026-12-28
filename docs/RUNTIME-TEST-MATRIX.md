@@ -220,7 +220,7 @@ In guided mode record each check separately as PASS, FAIL, WARNING or NOT TESTED
 | Harmless NFC tag, outdoor GNSS fix, orientation, proximity and brightness | NOT TESTED | NOT TESTED |
 | Existing fingerprint, AOD, wake, lock and unlock cycles | NOT TESTED | NOT TESTED |
 | Registering a face | NOT TESTED | NOT TESTED |
-| USB stick, mouse or keyboard on the phone ([cause](AFTERLIFE.md#usb-devices-otg)) | NOT TESTED, the same code as on the A556B | FAIL (bug report of 23 December, second tester): the kernel refuses the state of the lock and blocks USB devices |
+| USB stick, mouse or keyboard on the phone ([cause](AFTERLIFE.md#usb-devices-otg)) | FAIL (reported on 28 December with [our 6.1.196 kernel](A55X-KERNEL.md#on-phones), without a log or the DeathUI build): a USB stick is not detected | FAIL (bug report of 23 December, second tester): the kernel refuses the state of the lock and blocks USB devices |
 | Heat limits ([what the log shows](#the-heat-limits-are-the-a55s-own)) | NOT TESTED, the same files as on the A556B | PASS (bug report of 23 December, second tester): the A55's own limits, up to 43 °C |
 | GPU rendering, app switching, service and SystemUI stability | NOT TESTED | NOT TESTED |
 
