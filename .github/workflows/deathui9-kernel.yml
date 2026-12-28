@@ -2,8 +2,8 @@ name: DeathUI 9 kernel
 # The kernel of DeathUI 9 for the Galaxy A55: the tree of the exynos1480 organisation with Google's android14-6.1-lts,
 # merged by tools/kernel_merge.py, built with the settings of the stock kernel less Samsung's kernel protections, and
 # KernelSU Next. Every push that touches it runs the offline tests. A commit message with [kernel], or a manual run,
-# builds it and checks every stock module of the SM-A556B and the SM-A556E against it. It publishes and flashes
-# nothing: the run keeps the zip and the report as artifacts, and no stock file.
+# builds it, checks every stock module of the SM-A556B and the SM-A556E against it, and starts it in an emulated machine
+# with them. It publishes and flashes nothing: the run keeps the zip and the report as artifacts, and no stock file.
 on:
   push:
     branches: [recovery/a55x-test]
@@ -42,7 +42,8 @@ jobs:
           set -euo pipefail
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           sudo apt-get update -q
-          sudo apt-get install -yq bc bison flex libssl-dev libelf-dev cpio lz4 erofs-utils zip unzip jq dwarves
+          sudo apt-get install -yq bc bison flex libssl-dev libelf-dev cpio lz4 erofs-utils zip unzip jq dwarves \
+            qemu-system-arm
           df -h .
       - name: Merge the sources and add the root driver
         run: |
@@ -198,6 +199,21 @@ jobs:
           (cd "$RUNNER_TEMP/drivers/SM-A556B" && zip -q -r -9 "$RUNNER_TEMP/result/our-own-drivers-not-for-flashing.zip" \
             ours from-stock.txt)
           (cd "$RUNNER_TEMP/result" && sha256sum ./* > SHA256SUMS && ls -l)
+      - name: Start it in an emulated machine with the modules of both models
+        run: |
+          set -euo pipefail
+          sets=()
+          for model in SM-A556B SM-A556E; do
+            dlkm=("$RUNNER_TEMP/stock/$model/system_dlkm" "$RUNNER_TEMP/stock/$model/vendor_dlkm")
+            sets+=(--set "$model" "$RUNNER_TEMP/stock/$model/vendor_boot" "${dlkm[@]}")
+            sets+=(--set "$model with the DeathUI recovery" "$RUNNER_TEMP/bank" "${dlkm[@]}")
+            sets+=(--set "$model with our own drivers" "$RUNNER_TEMP/drivers/$model/set" "${dlkm[@]}")
+          done
+          status=0
+          python3 tools/kernel_boot.py "$RUNNER_TEMP/ak3/Image" "$RUNNER_TEMP/ak3/tools/busybox" "${sets[@]}" \
+            --report "$RUNNER_TEMP/boot.md" --logs "$RUNNER_TEMP/boot-logs" || status=$?
+          cat "$RUNNER_TEMP/boot.md" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: deathui9-a55x-kernel
@@ -210,6 +226,8 @@ jobs:
           name: deathui9-a55x-kernel-failure
           path: |
             ${{ runner.temp }}/modules.md
+            ${{ runner.temp }}/boot.md
+            ${{ runner.temp }}/boot-logs/
             ${{ runner.temp }}/build.log
             ${{ runner.temp }}/drivers.log
           if-no-files-found: ignore

@@ -49,6 +49,10 @@ Before the zip is made, `tools/kernel_kmi.py` checks every module of both models
 the stock `vendor_boot` modules for an unknown kernel version. One wrong symbol checksum, missing symbol or refused
 export fails the run.
 
+After it, `tools/kernel_boot.py` starts the kernel of the zip in an emulated ARM machine (QEMU) and loads the same
+modules. The kernel has to reach its first program and may refuse no module, except those that look for a part of the
+phone and those that need one of them.
+
 ## Checked on 27 December 2026
 
 On a build here (Ubuntu's clang 18, not the compiler of the workflow), against the stock BYI1 and BYI4 files:
@@ -62,7 +66,35 @@ On a build here (Ubuntu's clang 18, not the compiler of the workflow), against t
 - The 108 hooks and tracepoints that the modules register have the same parameters as on stock.
 - The set with our own drivers (below) resolves every symbol too, on B and E.
 
+The workflow's own build of 28 December, with the compiler of the stock kernel, has the same checksums.
+
 None of this shows how the code behaves. Only a phone does.
+
+## Started in an emulated machine on 28 December 2026
+
+The first complete build of the workflow passed all of the above and would have left the phone without Bluetooth and
+Wi-Fi. It refused 12 stock modules of `system_dlkm`, and 41 more need those: the check of the symbols takes for granted
+that the kernel knows the stock keys, and it did not (`certs/system_certificates.S` above). Nobody got that zip. It
+fails the new check.
+
+The corrected kernel next to one that runs on phones, in the same machine with the stock modules of BYI1:
+
+| | This kernel | Thanatos 1.2.1 |
+| --- | --- | --- |
+| Starts its first program, the 32-bit busybox of the zip | Yes | Yes |
+| Modules that load, of 324 | 201 | 200 |
+| Modules that find no phone, or need one of those | 120 | 120 |
+| Modules that are not tried, because they stop a machine without the phone's firmware | 3 | 3 |
+| Modules that are refused | None | `sec_debug_ssld_info.ko`, which wants a name of Samsung's kernel |
+
+- The modules of BYI4, the bank of our recoveries and our own drivers give the same counts.
+- With the phone's device tree entries for some of its parts, and a debug module changed for the test, 273 modules load
+  on this kernel and 272 on Thanatos. Both stop at the same ones, first at Samsung's CPU scheduler (`ems.ko`).
+- The zip was flashed into copies of the stock `boot` images with the shell and the programs of our OrangeFox and TWRP,
+  as an SM-A556B on slot A and as an SM-A556E on slot B. Only the kernel in the active slot changed.
+- The stock kernel does not start in this machine, because it calls Samsung's hypervisor.
+
+The machine has no screen, touch, camera, sound, battery or Wi-Fi of the phone, and says nothing about heat or speed.
 
 ## Our own drivers
 
@@ -179,14 +211,15 @@ So the source of this kernel is that branch with the first table done.
 | Structures that those modules use | None changed | 9 got a field in space that was free; nothing moved, no size changed |
 
 It stays close to stock: Samsung's whole source, its compiler and build, its settings, and no module replaced. An older
-line by the same person, 6.1.148, has Google's LTS merged into Samsung's source and replaces only the Image too. DeathUI's
-maintainer says that these kernels always worked, with a newer LTS or without. This kernel follows the same plan.
+line by the same person, 6.1.148, has Google's LTS merged into Samsung's source and replaces only the Image too.
+DeathUI's maintainer says that these kernels always worked, with a newer LTS or without. This kernel follows the same
+plan.
 
 ## Installing and going back
 
 - Flash the zip in the OrangeFox or TWRP of the DeathUI pack. Do not use it with the official OrangeFox: that one stops
   the start of Android on a kernel version it does not know.
-- **Have a way back before you flash.** The recovery starts with the kernel in `boot`: if this kernel does not start, the
-  recovery does not start either. Only Download mode works then. Keep the `boot.img` of your firmware in a `.tar` for
-  Odin's AP slot; flashing only it keeps your data.
+- **Have a way back before you flash.** The recovery starts with the kernel in `boot`: if this kernel does not start,
+  the recovery does not start either. Only Download mode works then. Keep the `boot.img` of your firmware in a `.tar`
+  for Odin's AP slot; flashing only it keeps your data.
 - The first test is only: does the phone start, and do Wi-Fi, Bluetooth, camera, touch, charging, USB and sound work.
