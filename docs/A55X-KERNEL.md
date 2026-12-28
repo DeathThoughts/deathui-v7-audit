@@ -80,6 +80,23 @@ After it, `tools/kernel_boot.py` starts the kernel of each zip in an emulated AR
 modules. The kernel has to reach its first program and may refuse no module, except those that look for a part of the
 phone and those that need one of them. The root driver has to start with the version of the table above.
 
+## The public repository
+
+The maintainer created [DeathThoughts/Deaths-Kernel](https://github.com/DeathThoughts/Deaths-Kernel) on 28 December
+2026, so that everybody can get the source and build it.
+
+- Its source is the merged tree, `final_tree` in `kernel/pins.json`. The device tree and Google's release are one commit
+  each, and every repair of the tables above has a commit of its own.
+- On top of that it has what a build needs: the settings (`deaths_a55x_defconfig`), the two stock certificates, the pins,
+  and the names and checksums of the 2,812 symbols that the stock modules take.
+- `build.sh` makes a zip with one command. The settings and the symbols are the ones of the workflow here. In a clone, the
+  name of the kernel would end in the commit, so the script leaves an empty `.scmversion`.
+- Its workflow *Build* runs by hand and gives each zip a download of its own.
+- The four zips that the script made from a clone here on 28 December 2026 passed the checks above: the emulated start
+  with the modules of both models, the flashing in both recoveries and their choice of modules.
+- A repair of the kernel belongs in both places: as a commit there, and in `kernel/resolutions.py` here.
+- A cloud session cannot publish a release there. The maintainer does that.
+
 ## Checked on 27 December 2026
 
 On a build here (Ubuntu's clang 18, not the compiler of the workflow), against the stock BYI1 and BYI4 files:
