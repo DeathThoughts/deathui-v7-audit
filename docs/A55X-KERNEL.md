@@ -94,6 +94,29 @@ The corrected kernel next to one that runs on phones, in the same machine with t
   as an SM-A556B on slot A and as an SM-A556E on slot B. Only the kernel in the active slot changed.
 - The stock kernel does not start in this machine, because it calls Samsung's hypervisor.
 
+### The finished zip, further on
+
+[Run 52199302749](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/52199302749) made the zip
+from commit 974aeeb. Its kernel gives the counts above with both models. It then went further in the same machine, with
+test programs that are not in this repository:
+
+| Tried | Result |
+| --- | --- |
+| Our OrangeFox and TWRP, handed over as the bootloader does it, for Android and for the recovery | All four times the module selector takes the stock 6.1.93 modules and goes on to the first program |
+| f2fs with the phone's mount options: atomic and direct writes, mapped files, defragmenting, cleaning, pinned files | No wrong byte, and `fsck.f2fs` finds nothing |
+| The same while the system has to swap and keeps file pages in the camera's 400 MiB | The same |
+| A power cut in the middle of writes | All records that were reported as safe are there, and `fsck.f2fs` finds nothing |
+| Every file of the DeathUI 9 system image and of the vendor image of B | The same checksums as on a computer |
+| Encrypted `/data`: `dm-default-key`, file keys of version 2, inline encryption | Thanatos reads what this kernel wrote, and the other way round |
+| Android's own start from the DeathUI 9 image, after the stock modules of B | SELinux enforces, KernelSU Next is active, 55 APEX packages mount, the BPF programs load, `netd` and `zygote` start |
+
+- Android cannot finish its start in this machine: the screen service finds no screen and takes the others down with it.
+  After 210 seconds the kernel stops, when the bug report tool opens a file of Samsung's `sec_debug_dprt.ko`. That
+  module takes the name of a partition from the phone's device tree and crashes without one. Thanatos stops at the same
+  line after 203 seconds, and 99 of the 100 commands of `init` that fail are the same on both.
+- For this start only, the test left out the encryption of `/data` and the steps that wait for the phone's secure chip.
+  The keys that this chip wraps were not tried.
+
 The machine has no screen, touch, camera, sound, battery or Wi-Fi of the phone, and says nothing about heat or speed.
 
 ## Our own drivers
@@ -222,4 +245,6 @@ plan.
 - **Have a way back before you flash.** The recovery starts with the kernel in `boot`: if this kernel does not start,
   the recovery does not start either. Only Download mode works then. Keep the `boot.img` of your firmware in a `.tar`
   for Odin's AP slot; flashing only it keeps your data.
+- Leave SUSFS off in the KernelSU Next app. Its module `susfs_guard_lkm` most probably crashed a phone at three restarts
+  ([the record](A55X-RECOVERY-BUILDS.md#the-recovery-that-did-not-open)), and would hide what comes from this kernel.
 - The first test is only: does the phone start, and do Wi-Fi, Bluetooth, camera, touch, charging, USB and sound work.
