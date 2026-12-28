@@ -74,27 +74,32 @@ class GraftTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, problem):
                 graft.edit('/app/first', new)
 
-    def test_the_files_behind_a_held_place_do_not_depend_on_the_small_ones(self):
-        """BUILD 1 put a small file first. The next one has a longer small file, and the big one still has to be at its place."""
-        big = text(6, 9000)
+    def test_the_files_behind_a_held_place_stay_where_they_are(self):
+        """BUILD 1 put a small file first, and two big ones behind it. In the next one the small file and the first big one are
+        longer. The second one still has to be at its place, and so has the beginning of the first."""
+        big, other = text(6, 9000), text(8, 9000)  # several pieces each
         graft = self.graft()
         graft.replace('/etc/list', b'short\n')
         graft.replace('/app/first', big)
+        graft.replace('/app/second', other)
         graft.remove('/code/old')
         graft.commit()
-        first = self.place('/app/first')
+        first, second, old = self.place('/app/first'), self.place('/app/second'), self.path.read_bytes()
         self.path.write_bytes(self.before)
-        graft, small = self.graft(), text(7, 400)
-        graft.replace('/app/first', big)
+        graft, small, big = self.graft(), text(7, 400), big + text(9, 3000)
+        graft.replace('/app/second', other)
         graft.replace('/etc/list', small)
+        graft.replace('/app/first', big)
         graft.remove('/code/old')
-        graft.commit(hold=2)  # the short text and its inode
-        self.assertEqual(self.place('/app/first'), first)
-        want = {**self.files, '/app/first': big, '/etc/list': small}
-        del want['/code/old']
+        graft.commit(hold=(2, second - first))  # the short text and its inode, and the first big file
+        self.assertEqual((self.place('/app/first'), self.place('/app/second')), (first, second))
+        want = {'/app/first': big, '/app/second': other, '/etc/list': small}
         self.check(want)
-        held = self.path.read_bytes()[(first - 2) * BLOCK:first * BLOCK]
-        self.assertEqual(held, bytes(2 * BLOCK))
+        new = self.path.read_bytes()
+        self.assertEqual(new[(first - 2) * BLOCK:first * BLOCK], bytes(2 * BLOCK))
+        size = erofs.PIECE * BLOCK
+        self.assertEqual(new[first * BLOCK:][:size], old[first * BLOCK:][:size])  # the pieces before the first change are the same
+        self.assertEqual(new[second * BLOCK:][:size], old[second * BLOCK:][:size])
 
 
 if __name__ == '__main__':

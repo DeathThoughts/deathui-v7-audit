@@ -330,17 +330,21 @@ class Graft:
 
     # Files
 
-    def commit(self, map=map, hold=0):
+    def commit(self, map=map, hold=(0, 0)):
         """Write everything, and fill the rest of the freed blocks with zeros. The map of a thread pool compresses faster.
 
-        The files get their places in the order in which they were given. The first ones of the largest place can be held
-        back, for the files behind them to be where an earlier image has them."""
+        The files get their places in the order in which they were given. "hold" keeps the first blocks of the largest place
+        back, for the files behind them to be where an earlier image has them: some stay empty, and the ones after them are
+        for the last file. What does not fit there goes somewhere else."""
         packed = list(map(compress, [data for *_, data in self.files]))
         self.merge()
         self.free.sort(key=lambda run: -run[1])
-        held = [self.take(hold), hold] if hold else [0, 0]
+        empty, room = hold
+        held = self.take(empty + room) if empty + room else 0
         number = self.image.inodes  # new files get numbers after the last one
-        for (record, model, inode_number, data), pieces in zip(self.files, packed):
+        for left, ((record, model, inode_number, data), pieces) in zip(range(len(self.files), 0, -1), zip(self.files, packed)):
+            if left == 1 and room:
+                self.free.insert(0, [held + empty, room])
             if inode_number is None:
                 number += 1
                 inode_number = number
@@ -349,7 +353,7 @@ class Graft:
             self.write_folder(inode, records, subfolders[0])
         for block, piece in self.pieces:
             self.write(block, piece)
-        self.free.append(held)
+        self.free.append([held, empty])
         for start, blocks in self.free:
             for i in range(start, start + blocks, 1024):
                 self.write(i, bytes(min(1024, start + blocks - i) * BLOCK))

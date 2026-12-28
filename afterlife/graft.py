@@ -86,10 +86,11 @@ DEFAULTS = {
     "bluetooth.server.automatic_turn_on": "true",
 }
 
-# BUILD 1 has the two build.prop in the first blocks of the largest free place, and framework.jar right behind them. They need
-# one block more now. So they go in after the big files, and these blocks stay empty. Otherwise every big file moves on by a
-# block, and the update zip from BUILD 1 has to carry all of them: 95 MB instead of 8.
-HOLD = 4
+# BUILD 1 has the two build.prop in the first 4 blocks of the largest free place, framework.jar in the next 6568, and the other
+# big files behind it. Neither fits there any more. So the 4 blocks stay empty, and framework.jar comes last: it fills its old
+# place, and its end goes somewhere else. Otherwise every big file moves on, and the update zip from BUILD 1 or BUILD 2 has to
+# carry all of them: 77 MB instead of about 20.
+HOLD = 4, 6568
 
 
 def new_props(path, text):
@@ -118,13 +119,18 @@ def new_props(path, text):
 def build(image_path, artifacts, keep_precompiled=False):
     g = erofs.Graft(image_path)
 
-    # Each file gets its place in the order of these calls: the big ones first, and in the order of BUILD 1 (see HOLD).
-    for fname, path in REPLACE.items():
+    def replace(fname):
         src = os.path.join(artifacts, fname)
         if not os.path.exists(src):
             raise FileNotFoundError(f"missing artifact {src}")
-        g.replace(path, open(src, "rb").read())
-        print(f"   replace {path}  <- {fname} ({os.path.getsize(src)} bytes)")
+        g.replace(REPLACE[fname], open(src, "rb").read())
+        print(f"   replace {REPLACE[fname]}  <- {fname} ({os.path.getsize(src)} bytes)")
+
+    # Each file gets its place in the order of these calls: the big ones first, in the order of BUILD 1, and framework.jar at
+    # the end (see HOLD).
+    last, *others = REPLACE
+    for fname in others:
+        replace(fname)
     written = {path: new_props(path, g.image.read(path).decode("utf-8")).encode("utf-8") for path in VERSION_LINES}
     written[a55_features.PATH] = a55_features.patch(g.image.read(a55_features.PATH))
     for path, data in written.items():
@@ -138,6 +144,7 @@ def build(image_path, artifacts, keep_precompiled=False):
         g.add(path, data, like)
         written[path] = data
         print(f"   add     {path}")
+    replace(last)
 
     for p in REMOVE_APPS:
         g.remove(p)
