@@ -1,12 +1,14 @@
 from pathlib import Path
 import os
+import re
 import subprocess
 import sys
 import tempfile
 import unittest
 import unittest.mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
 import kernel_merge  # noqa: E402
 
 CONFLICT = 'a\n<<<<<<< ours\nx\n||||||| base\ny\n=======\nz\n>>>>>>> lts\nb\n'
@@ -91,6 +93,25 @@ class Merge(unittest.TestCase):
                 self.assertEqual(kernel_merge.git(work / 'repo', 'show', f'{pins[part]["commit"]}:name').decode(), part)
             # Git's own tidying in the background changes the list of shallow commits under the next fetch.
             self.assertNotRegex(log.read_text(), r'maintenance run|gc --auto')
+
+
+class LockWords(unittest.TestCase):
+    def test_the_kernel_and_the_system_give_a_word_the_same_number(self):
+        """The system of BUILD 2 repairs the same fault (UsbHook), and a phone can have both repairs."""
+        scope = {}
+        exec(kernel_merge.RESOLUTIONS.read_text(), scope)
+        code = ''.join(after for _, after in scope['E']['drivers/base/core.c'])
+        kernel = dict(re.findall(r'\{ "(\w+)", "(\d)" \}', code))
+        java = (ROOT / 'afterlife/java/services/com/deathui/afterlife/hooks/UsbHook.java').read_text()
+        system, words = {}, []
+        for word, number in re.findall(r'case "(\w+)":|return "(\d)";', java):
+            if word:
+                words.append(word)
+            else:
+                system.update(dict.fromkeys(words, number))
+                words = []
+        self.assertEqual(kernel, system)
+        self.assertEqual(len(kernel), 4)
 
 
 if __name__ == '__main__':

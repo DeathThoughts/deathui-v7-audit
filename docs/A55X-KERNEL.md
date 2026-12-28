@@ -25,6 +25,7 @@ few edits that git could not see:
 | `certs/system_certificates.S`: no padding after the kernel's own key | Google pads it to 8 bytes, and the kernel stops reading its keys at the padding. The two stock keys behind it never got in. |
 | `drivers/usb/dwc3/host.c`, `core.c`, `f_rndis.c`: Google's code again | Older Samsung lines had undone Google's fix against errors of the USB controller when the port goes from host back to device. Samsung's newest source has the fix. |
 | `mm/sec_mm/dump_tasks.c`, `fs/f2fs/gc.c`: a lock that is only tried, an error that is reported | Two more leftovers of older source: the list of processes in a panic could wait for good, and resizing a read-only file system said that it had worked. |
+| `drivers/base/core.c`: the state of the screen lock for the USB driver | One UI 9 writes a word to `usb_sl`, and the stock `usb_notify_layer.ko` only takes a number. It refuses the word and lets [no USB device](#on-phones) in. The kernel now gives it the number. |
 | f2fs, device mapper, GPU scheduler, one Wi-Fi test driver | Samsung's lines still used the older upstream forms. |
 
 ## Settings

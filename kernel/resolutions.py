@@ -315,6 +315,53 @@ E['certs/system_certificates.S'] = [('\t.balign 8 /* hack to pad in case of shor
 # The import of Samsung's source put these two files back to 6.1.162. The A55 does not build them (DRM_EXYNOS is off).
 U += ['drivers/gpu/drm/exynos/exynos_drm_drv.h', 'drivers/gpu/drm/exynos/exynos_drm_vidi.c']
 
+# --- What DeathUI 9 needs ---
+# One UI 9 tells the USB driver in words whether the phone is locked. The stock usb_notify_layer module only knows the
+# numbers of older systems: it refuses every word (ENOMEM), stays in the state that it starts with, and there no stick,
+# mouse or keyboard gets through. First seen in the bug report of an SM-A556B, reported again on an SM-A556E with this
+# kernel. A refused word now goes to the driver as its number, so Samsung's block for the lock screen works too.
+# Thanatos 1.2.2 has another repair for the same fault: it unlocks USB once at boot, for ROMs that write nothing.
+E['drivers/base/core.c'] = [
+    ('static ssize_t dev_attr_store(struct kobject *kobj, struct attribute *attr,\n', '''/*
+ * One UI 9 reports the screen lock to the USB driver of the Galaxy A55 in words.
+ * The stock driver, usb_notify_layer.ko, only reads numbers. It refuses the
+ * words and never lets a USB device in. Hand it the number that Samsung's newer
+ * version of the driver has for the word.
+ */
+static ssize_t usb_sl_store_word(struct device *dev,
+				 struct device_attribute *attr,
+				 const char *buf, size_t count)
+{
+	static const struct {
+		const char *word;
+		const char *number;
+	} states[] = {
+		{ "SUNNY_WORK_MODE", "0" },	/* unlocked */
+		{ "CLOUDY_WORK_MODE", "1" },	/* locked, block switched off */
+		{ "RAINY_RESTRICT_MODE", "2" },	/* locked, no new device */
+		{ "STORMY_RESTRICT_MODE", "2" }, /* the same, but Android Auto */
+	};
+	ssize_t ret = -ENOMEM;
+	int i;
+
+	for (i = 0; i < ARRAY_SIZE(states); i++) {
+		if (sysfs_streq(buf, states[i].word)) {
+			ret = attr->store(dev, attr, states[i].number, 1);
+			break;
+		}
+	}
+	return ret < 0 ? ret : count;
+}
+
+static ssize_t dev_attr_store(struct kobject *kobj, struct attribute *attr,
+'''),
+    ('\t\tret = dev_attr->store(dev, dev_attr, buf, count);\n', '''\t\tret = dev_attr->store(dev, dev_attr, buf, count);
+	if (ret == -ENOMEM && !strcmp(attr->name, "usb_sl") &&
+	    dev->class && !strcmp(dev->class->name, "usb_notify"))
+		ret = usb_sl_store_word(dev, dev_attr, buf, count);
+'''),
+]
+
 # --- Samsung's drivers that are built as modules ---
 # Upstream passes the arguments of the GPU scheduler in a structure now. The same values as before.
 E['drivers/gpu/drm/samsung/gpu/sgpu/amdgpu_fence.c'] = [
