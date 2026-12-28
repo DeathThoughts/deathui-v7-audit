@@ -1,8 +1,10 @@
 from pathlib import Path
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 import kernel_merge  # noqa: E402
@@ -68,6 +70,27 @@ class Merge(unittest.TestCase):
             self.assertEqual((out / 'hub.h').read_text(), 'struct s { int x; };\n')
             self.assertFalse((out / 'gone').exists())
             self.assertEqual((out / 'list').read_text(), 'a\n')  # taken back from upstream
+
+    def test_fetch_gets_the_three_commits_and_leaves_nothing_running(self):
+        with tempfile.TemporaryDirectory() as work:
+            work = Path(work)
+            env = {'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@invalid', 'GIT_COMMITTER_NAME': 't',
+                   'GIT_COMMITTER_EMAIL': 't@invalid'}
+            pins = {}
+            for part in ('base', 'device', 'lts'):
+                source = work / part
+                subprocess.run(['git', 'init', '-q', str(source)], check=True)
+                (source / 'name').write_text(part)
+                kernel_merge.git(source, 'add', 'name')
+                kernel_merge.git(source, 'commit', '-q', '-m', 'c', env=env)
+                pins[part] = {'repo': source.as_uri(), 'commit': kernel_merge.rev(source, 'HEAD')}
+            log = work / 'trace'
+            with unittest.mock.patch.dict(os.environ, GIT_TRACE=str(log)):
+                kernel_merge.fetch(work / 'repo', pins)
+            for part in pins:
+                self.assertEqual(kernel_merge.git(work / 'repo', 'show', f'{pins[part]["commit"]}:name').decode(), part)
+            # Git's own tidying in the background changes the list of shallow commits under the next fetch.
+            self.assertNotRegex(log.read_text(), r'maintenance run|gc --auto')
 
 
 if __name__ == '__main__':

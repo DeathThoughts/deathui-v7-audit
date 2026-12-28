@@ -103,7 +103,10 @@ def fetch(repo, pins):
     if not repo.exists():
         subprocess.run(['git', 'init', '-q', '--bare', str(repo)], check=True)
     for part in ('base', 'device', 'lts'):
-        git(repo, 'fetch', '-q', '--depth=1', '--no-tags', pins[part]['repo'], pins[part]['commit'])
+        # After a fetch, git tidies the repository in the background. It rewrites the list of shallow commits then,
+        # and the next fetch stops with "shallow file has changed since we read it".
+        git(repo, 'fetch', '-q', '--no-auto-maintenance', '--depth=1', '--no-tags', pins[part]['repo'],
+            pins[part]['commit'])
 
 
 def merge(repo, pins):
