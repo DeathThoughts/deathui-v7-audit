@@ -10,6 +10,8 @@ on:
       - afterlife/**
       - tests/test_afterlife_*.py
       - pack/afterlife.json
+      - phone/**
+      - tests/test_phone.py
   workflow_dispatch:
 
 permissions:
@@ -27,11 +29,11 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Install the tools for the small image of one test
+      - name: Install the tools for the small images of the tests
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y erofs-utils
+          sudo apt-get install -y erofs-utils lz4
       - name: The offline tests of Afterlife
         run: |
           set -euo pipefail
@@ -40,6 +42,8 @@ jobs:
           # The texts of its pack name the switches and the build number.
           python3 -m unittest tests.test_deathui_pack
           python3 -m unittest tests.test_kernel_merge
+          # The virtual phone of docs/TESTING-WITHOUT-A-PHONE.md. This starts none, it only tries the tools.
+          python3 -m unittest tests.test_phone
           python3 -c "import json; json.load(open('afterlife/toggles.json')); json.load(open('afterlife/pins.json'))"
       - name: The assets are the ones the script makes
         run: |

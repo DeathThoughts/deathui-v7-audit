@@ -1,0 +1,321 @@
+import hashlib
+import json
+from pathlib import Path
+import random
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+import zipfile
+import zlib
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'phone'))
+import disk  # noqa: E402
+import policy  # noqa: E402
+import start  # noqa: E402
+import start_image  # noqa: E402
+import update  # noqa: E402
+
+PHONE = Path(disk.__file__).parent
+
+
+def fields(data):
+    """The fields of a protobuf message as (number, value)."""
+    at, found = 0, []
+
+    def varint():
+        nonlocal at
+        value = shift = 0
+        while True:
+            byte = data[at]
+            at += 1
+            value |= (byte & 127) << shift
+            shift += 7
+            if byte < 128:
+                return value
+
+    while at < len(data):
+        key = varint()
+        if key & 7 == 0:
+            found.append((key >> 3, varint()))
+        else:
+            size = {2: varint, 5: lambda: 4}[key & 7]()
+            found.append((key >> 3, data[at:at + size]))
+            at += size
+    return found
+
+
+class DiskTest(unittest.TestCase):
+    def test_the_table_of_super_has_its_checksums_and_every_partition(self):
+        head = disk.super_table([('system_a', 1, 'group_basic_a', [(2048, 80)]), ('system_b', 1, 'group_basic_b', []),
+                                 ('dyndata', 0, 'default', [(4096, 8), (2200, 8)])])
+        self.assertEqual(len(head), 1 << 20)
+        self.assertEqual(head[4096:8192], head[8192:12288])
+        geometry = head[4096:4096 + 52]
+        self.assertEqual(geometry[8:40], hashlib.sha256(geometry[:8] + bytes(32) + geometry[40:]).digest())
+        size, slots, block = struct.unpack('<3I', geometry[40:])
+        self.assertEqual((size, slots, block), (65536, 3, 4096))
+        copies = [head[12288 + size * number:12288 + size * (number + 1)] for number in range(2 * slots)]
+        self.assertEqual(len(set(copies)), 1)
+        table = copies[0]
+        self.assertEqual(struct.unpack('<IHHI', table[:12]), (0x414C5030, 10, 2, 256))
+        self.assertEqual(table[12:44], hashlib.sha256(table[:12] + bytes(32) + table[44:256]).digest())
+        length, = struct.unpack('<I', table[44:48])
+        tables = table[256:256 + length]
+        self.assertEqual(table[48:80], hashlib.sha256(tables).digest())
+        (rows, count, each), (extents, number, _), *_ = (struct.unpack('<III', table[80 + 12 * n:92 + 12 * n])
+                                                         for n in range(4))
+        partitions = [struct.unpack('<36s4I', tables[rows + each * n:rows + each * (n + 1)]) for n in range(count)]
+        self.assertEqual([(name.rstrip(b'\0'), *rest) for name, *rest in partitions],
+                         [(b'system_a', 1, 0, 1, 1), (b'system_b', 1, 1, 0, 2), (b'dyndata', 0, 1, 2, 0)])
+        places = [struct.unpack('<QIQI', tables[extents + 24 * n:extents + 24 * (n + 1)]) for n in range(number)]
+        self.assertEqual(places, [(80, 0, 2048, 0), (8, 0, 4096, 0), (8, 0, 2200, 0)])
+        self.assertEqual(struct.unpack('<I', table[128:132]), (1,), 'not marked as virtual A/B')
+
+    def test_the_partition_table_is_valid_at_both_ends(self):
+        total = 64 << 20
+        first, last = disk.partition_table([('misc', 1 << 20, 1 << 20), ('slotinfo', 2 << 20, 65536)], total)
+        self.assertEqual(first[510:512], b'\x55\xaa')
+        entries = first[8192:]
+        self.assertEqual(entries, last[:-4096])
+        for header, own, other in ((first[4096:8192], 1, total // 4096 - 1), (last[-4096:], total // 4096 - 1, 1)):
+            self.assertEqual(struct.unpack('<QQ', header[24:40]), (own, other))
+            self.assertEqual(struct.unpack('<I', header[16:20])[0],
+                             zlib.crc32(header[:16] + bytes(4) + header[20:92]))
+            self.assertEqual(struct.unpack('<I', header[88:92])[0], zlib.crc32(entries))
+        names = [entries[128 * n + 56:128 * (n + 1)].decode('utf-16le').rstrip('\0') for n in range(3)]
+        self.assertEqual(names, ['misc', 'slotinfo', ''])
+        self.assertEqual(struct.unpack('<QQ', entries[128 + 32:128 + 48]), (512, 527))
+
+    def test_the_start_script_runs_the_test_and_waits_for_no_key(self):
+        text = 'on post-fs\n' + ''.join(f'    {command}\n' for command in disk.LEFT_OUT) + '    start vold\n'
+        changed = disk.start_script(text)
+        for command in disk.LEFT_OUT:
+            self.assertNotRegex(changed, rf'(?m)^ *{command}$')
+        self.assertIn('on post-fs\n    start phonelog\n', changed)
+        self.assertIn('    start vold\n', changed)
+        self.assertIn('on zygote-start\n    start phonetest\n', changed)
+        with self.assertRaisesRegex(ValueError, 'has no command'):
+            disk.start_script(text.replace('    start zygote\n', ''))
+
+    def test_the_mount_table_keeps_the_partitions(self):
+        text = '\n'.join((
+            '# comment', 'system /system erofs ro slotselect,wait,logical,avb=vbmeta_system,avb_keys=/avb',
+            '/dev/block/by-name/userdata /data f2fs noatime latemount,wait,fileencryption=aes-256-xts',
+            '/dev/block/by-name/prism /prism ext4 ro,barrier=1 slotselect,nofail,avb',
+            '/devices/platform/13200000.usb* auto vfat default voldmanaged=usb:auto',
+            '/dev/block/by-name/slotinfo /slotinfo emmc defaults defaults'))
+        lines = disk.mount_table(text).split('\n')
+        self.assertEqual(lines[:2], ['# comment', 'system /system erofs ro slotselect,wait,logical'])
+        self.assertIn('/data', lines[2])
+        self.assertNotIn('encryption', lines[2])
+        self.assertEqual(lines[3:], ['/dev/block/by-name/slotinfo /slotinfo emmc defaults defaults'])
+
+
+@unittest.skipUnless(shutil.which('openssl'), 'needs openssl')
+class UpdateTest(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.old = random.Random(1).randbytes(64 * 4096)
+        self.image = self.root / 'system.img'
+        self.image.write_bytes(self.old)
+        self.changes = {8 * 4096: b'new ' * 1024, 40 * 4096: random.Random(2).randbytes(3 * 4096)}
+        self.new = bytearray(self.old)
+        for at, data in self.changes.items():
+            self.new[at:at + len(data)] = data
+        self.key, self.certificate = self.root / 'key', self.root / 'certificate'
+        subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-subj', '/CN=test', '-keyout',
+                        self.key, '-out', self.certificate], check=True, capture_output=True)
+
+    def make(self, compression='lz4', **more):
+        return update.package(self.image, self.changes, self.key, compression, 1793750174, '2026-11-05', **more)
+
+    def parse(self, data):
+        magic, version, size, signed = struct.unpack('>4sQQI', data[:24])
+        self.assertEqual((magic, version), (b'CrAU', 2))
+        self.manifest = data[24:24 + size]
+        blobs = data[24 + size + signed:]
+        return dict(fields(self.manifest)), data[:24 + size], data[24 + size:24 + size + signed], blobs
+
+    def verify(self, content, signature):
+        signed = dict(fields(dict(fields(signature))[1]))
+        (self.root / 'signature').write_bytes(signed[2])
+        public = subprocess.run(['openssl', 'x509', '-in', self.certificate, '-noout', '-pubkey'], check=True,
+                                capture_output=True).stdout
+        (self.root / 'public').write_bytes(public)
+        result = subprocess.run(['openssl', 'dgst', '-sha256', '-verify', self.root / 'public', '-signature',
+                                 self.root / 'signature'], input=content, capture_output=True, text=False)
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_the_steps_turn_the_old_image_into_the_new_one(self):
+        data, digest, head_size = self.make()
+        manifest, head, head_signature, blobs = self.parse(data)
+        self.assertEqual(len(head), head_size)
+        self.assertEqual((manifest[3], manifest[16]), (4096, 1), 'no partial update in blocks of 4096 bytes')
+        system = fields(manifest[13])
+        self.assertEqual(dict(system)[1], b'system')
+        built = bytearray(len(self.old))
+        for step in (dict(fields(value)) for name, value in system if name == 8):
+            place = dict(fields(step[6]))
+            at, size = place[1] * 4096, place[2] * 4096
+            if step[1] == update.SOURCE_COPY:
+                source = dict(fields(step[4]))
+                content = self.old[source[1] * 4096:source[1] * 4096 + source[2] * 4096]
+                self.assertEqual(hashlib.sha256(content).digest(), step[9])
+            else:
+                content = blobs[step[2]:step[2] + step[3]]
+                self.assertEqual(hashlib.sha256(content).digest(), step[8])
+                if step[1] == update.REPLACE_BZ:
+                    content = update.bz2.decompress(content)
+            self.assertEqual(len(content), size)
+            built[at:at + size] = content
+        self.assertEqual(built, self.new)
+        self.assertEqual(digest, hashlib.sha256(self.new).digest())
+        pins = {name: dict(fields(value)) for name, value in system if name in (6, 7)}
+        self.assertEqual(pins, {6: {1: len(self.old), 2: hashlib.sha256(self.old).digest()},
+                                7: {1: len(self.new), 2: digest}})
+        self.verify(head, head_signature)
+        self.assertEqual(len(blobs), manifest[4] + manifest[5])
+        self.verify(head + blobs[:manifest[4]], blobs[manifest[4]:])
+
+    def test_the_engine_gets_its_room_only_with_compression(self):
+        for compression, snapuserd in (('lz4', True), ('none', False)):
+            manifest = self.parse(self.make(compression)[0])[0]
+            dynamic = dict(fields(manifest[15]))
+            self.assertEqual(dynamic[2], 1, 'snapshots are off')
+            self.assertEqual((3 in dynamic, 19 in dict(fields(manifest[13]))), (snapuserd, snapuserd))
+
+    def test_a_package_for_another_system_has_other_source_hashes(self):
+        steps = [dict(fields(value)) for name, value in fields(self.parse(self.make(break_base=True)[0])[0][13])
+                 if name == 8]
+        self.assertEqual({step[9] for step in steps if step[1] == update.SOURCE_COPY}, {bytes(32)})
+
+    def test_a_partition_that_is_replaced_as_a_whole(self):
+        content = random.Random(3).randbytes(update.PIECE) + bytes(update.PIECE)
+        image = self.root / 'init_boot.img'
+        image.write_bytes(content)
+        manifest, _, _, blobs = self.parse(self.make(whole={'init_boot': image})[0])
+        # The names repeat in the manifest, so look at the list instead of the dictionary.
+        system, start_image_part = (fields(value) for name, value in fields(self.manifest) if name == 13)
+        self.assertEqual((dict(system)[1], dict(start_image_part)[1]), (b'system', b'init_boot'))
+        self.assertNotIn(6, dict(start_image_part), 'it does not matter what was there before')
+        self.assertNotIn(19, dict(start_image_part), 'it needs no room in super')
+        built = b''
+        for step in (dict(fields(value)) for name, value in start_image_part if name == 8):
+            data = blobs[step[2]:step[2] + step[3]]
+            self.assertEqual(hashlib.sha256(data).digest(), step[8])
+            built += update.bz2.decompress(data) if step[1] == update.REPLACE_BZ else data
+        self.assertEqual(built, content)
+        self.assertEqual(len(blobs), manifest[4] + manifest[5])
+
+    def test_only_whole_blocks(self):
+        with self.assertRaisesRegex(ValueError, 'whole blocks'):
+            update.package(self.image, {5: b'x' * 4096}, self.key, 'lz4', 1, '')
+
+    def test_the_changes_of_a_small_update_zip(self):
+        path = self.root / 'update.zip'
+        with zipfile.ZipFile(path, 'w') as small:
+            small.writestr('system.pieces', b'a' * 4096 + b'b' * 8192)
+            small.writestr('META-INF/com/deathui/install.json', json.dumps({'images': [{
+                'file': 'system.pieces', 'sha256': 'pin', 'pieces': [[0, 4096], [40960, 8192]]}]}))
+        self.assertEqual(update.zip_changes(path), ({0: b'a' * 4096, 40960: b'b' * 8192}, 'pin'))
+
+
+@unittest.skipUnless(shutil.which('lz4'), 'needs lz4')
+class StartImageTest(unittest.TestCase):
+    def image(self, **files):
+        empty = b'ANDROID!' + bytes(4) + struct.pack('<I', 0) + b'the other fields'.ljust(4080, b'.')
+        entries = {name.replace('__', '/'): start.images.CpioEntry(0o100755, data) for name, data in files.items()}
+        return start_image.write(empty.ljust(65536, b'\0'), entries)
+
+    def test_only_the_program_is_new(self):
+        stock = self.image(init=b'first', system__bin__snapuserd_ramdisk=b'old')
+        donor = self.image(init=b'other', system__bin__snapuserd_ramdisk=b'new \0ublk\0')
+        repaired = start_image.repair(stock, donor)
+        self.assertEqual(len(repaired), len(stock))
+        self.assertEqual(repaired[16:4096], stock[16:4096])
+        files = start_image.read(repaired)
+        self.assertEqual({name: entry.data for name, entry in files.items() if entry.data},
+                         {'init': b'first', 'system/bin/snapuserd_ramdisk': b'old', start_image.PLACE: b'new \0ublk\0'})
+        self.assertEqual(oct(files['first_stage_ramdisk/system/bin'].mode), '0o40755')
+        with self.assertRaisesRegex(ValueError, 'does not know the option'):
+            start_image.repair(stock, stock)
+        with self.assertRaisesRegex(ValueError, 'no init_boot'):
+            start_image.read(b'something else'.ljust(8192))
+
+    def test_the_start_image_wins_over_the_recovery(self):
+        entry = start.images.CpioEntry
+        recovery = {'fstab': entry(0o100644, b'recovery'), 'snapuserd': entry(0o100755, b'old'),
+                    'lib/modules/a.ko': entry(0o100644, b'module')}
+        started = self.image(init=b'x\0/system/bin/init\0y', snapuserd=b'new')
+        reader, own = start.images.fragment_files, start.images.Fragment
+        with mock.patch.object(start.images, 'parse_image', return_value=mock.Mock(fragments=[mock.Mock(kind=1)])), \
+                mock.patch.object(start.images, 'fragment_files',
+                                  side_effect=lambda part: reader(part) if isinstance(part, own) else recovery), \
+                tempfile.NamedTemporaryFile() as more:
+            more.write(b'more')
+            more.flush()
+            files = start.images.parse_cpio(start.ramdisk(started, b'', ['fstab'], [('extra', more.name)]))
+        self.assertEqual({name: files[name].data for name in files},
+                         {'init': b'x\0/metadata/stage2\0y', 'snapuserd': b'new', 'extra': b'more'})
+
+
+class StartTest(unittest.TestCase):
+    def test_the_log_lines_that_end_a_run(self):
+        self.assertRegex('@phone end', start.END)
+        self.assertRegex('[   13.121784] [0:           init:    1] reboot: Restarting system', start.END)
+        self.assertNotRegex('switch_slot_on_reboot: true', start.END)
+
+
+class PolicyTest(unittest.TestCase):
+    def test_the_label_depends_on_the_name_of_the_disk(self):
+        with tempfile.TemporaryDirectory() as folder:
+            contexts = Path(folder, 'contexts')
+            contexts.write_text('/dev/block(/.*)?  u:object_r:block_device:s0  # all others\n'
+                                '/dev/block/sd[a-z][0-9]*  -b  u:object_r:root_block_device:s0\n'
+                                '/dev/block/(.*/)?by-name/dtbo_[a-z]*  u:object_r:dtbo_block_device:s0\n'
+                                '/dev/block/platform/.+/by-name/boot_[ab]  u:object_r:boot_block_device:s0\n'
+                                '/dev/block/zram0  --  u:object_r:not_for_devices:s0\n'
+                                '/dev/block/by\\.name/super  u:object_r:super_block_device:s0\n')
+            rules = policy.read_rules([contexts])
+        for wanted, *paths in (
+                ('root', '/dev/block/sda20', '/dev/block/by-name/dtbo_a'),
+                ('dtbo', '/dev/block/nvme0n1p20', '/dev/block/by-name/dtbo_a'),
+                ('boot', '/dev/block/sda21', '/dev/block/platform/1.ufs/by-name/boot_a', '/dev/block/by-name/boot_a'),
+                ('super', '/dev/block/sda50', '/dev/block/by.name/super')):
+            self.assertEqual(policy.label(rules, *paths), f'u:object_r:{wanted}_block_device:s0')
+        self.assertEqual(policy.label(rules, '/dev/block/zram0'), 'u:object_r:block_device:s0')
+        self.assertIsNone(policy.label(rules, '/data'))
+
+    def test_only_the_lines_that_the_compiler_does_not_know_are_left_out(self):
+        self.assertTrue(policy.UNKNOWN.match('(allowx a b (nlmsg netlink_route_socket (0x10)))'))
+        self.assertFalse(policy.UNKNOWN.match('(class netlink_route_socket (nlmsg_read nlmsg ))'))
+        self.assertFalse(policy.UNKNOWN.match('(allow a b (netlink_route_socket (read nlmsg)))'))
+
+
+class ScriptTest(unittest.TestCase):
+    def test_the_scripts_are_valid_and_say_when_they_end(self):
+        functions, script = (PHONE / name for name in ('functions.sh', 'update-test.sh'))
+        for file in (functions, script):
+            subprocess.run(['sh', '-n', file], check=True)
+        self.assertRegex(functions.read_text(), r'(?m)^    echo "@phone end"$')
+        self.assertIn('\n. /metadata/test/functions.sh\n', script.read_text())
+        self.assertRegex(script.read_text().rstrip().splitlines()[-1], '^finish ')
+
+    def test_no_function_has_the_name_of_an_alias_of_mksh(self):
+        # Android's shell would run the alias instead.
+        aliases = {'autoload', 'functions', 'hash', 'history', 'integer', 'local', 'login', 'nameref', 'nohup', 'r',
+                   'source', 'stop', 'suspend', 'type'}
+        for file in PHONE.glob('*.sh'):
+            names = re.findall(r'(?m)^(\w+)\(\)', file.read_text())
+            self.assertFalse(aliases & set(names), file)
+
+
+if __name__ == '__main__':
+    unittest.main()
