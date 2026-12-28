@@ -39,11 +39,38 @@
     "commit": "425c8149f17c8d9914bf690b4d5abe45a13fb993",
     "folder": "clang-r487747c"
   },
-  "kernelsu": {
-    "note": "KernelSU Next v3.4.2, the version of the manager app in the pack. The full history gives its version number.",
-    "repo": "https://github.com/KernelSU-Next/KernelSU-Next",
-    "commit": "4c706b5938665866ebe16944a481a7b91e3396af"
-  },
+  "managers": [
+    {
+      "zip": "KSUNext",
+      "name": "KernelSU Next v3.4.2",
+      "repo": "https://github.com/KernelSU-Next/KernelSU-Next",
+      "commit": "4c706b5938665866ebe16944a481a7b91e3396af",
+      "driver": 33355,
+      "app": "https://github.com/KernelSU-Next/KernelSU-Next/releases/download/v3.4.2/KernelSU_Next_v3.4.2_33355-release.apk"
+    },
+    {
+      "zip": "KernelSU",
+      "name": "KernelSU v3.3.2",
+      "repo": "https://github.com/tiann/KernelSU",
+      "commit": "fdd2012b811825045f757d6dc502707558f140f7",
+      "driver": 32767,
+      "app": "https://github.com/tiann/KernelSU/releases/download/v3.3.2/KernelSU_v3.3.2_32767-release.apk"
+    },
+    {
+      "zip": "SukiSU",
+      "name": "SukiSU Nova v3.0.0",
+      "note": "SukiSU Ultra is called SukiSU Nova since this version. Its build asks GitHub for its version, and the variables give it the one of the published driver.",
+      "repo": "https://github.com/SukiSU-Nova/SukiSU-Nova",
+      "commit": "c60f21b9e00e35e898f8d21e0612465b76b9beec",
+      "make": ["CURL_BIN=true", "KSU_GITHUB_VER=3.0.0", "GITHUB_COMMITS=4001", "KSU_BUILD_REF=release"],
+      "driver": 30000,
+      "app": "https://github.com/SukiSU-Nova/SukiSU-Nova/releases/download/v3.0.0/SukiSU_Nova_v3.0.0_35000-arm64-v8a-release.apk"
+    },
+    {
+      "zip": "NoRoot",
+      "name": "no root"
+    }
+  ],
   "anykernel": {
     "repo": "https://github.com/osm0sis/AnyKernel3",
     "commit": "41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1"

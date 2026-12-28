@@ -6,7 +6,7 @@
 ### AnyKernel setup
 # global properties
 properties() { '
-kernel.string=Death’s Kernel-V2.0 for the Galaxy A55 (SM-A556B, SM-A556E)
+kernel.string=Death’s Kernel-V2.0 for the Galaxy A55 (SM-A556B, SM-A556E), @MANAGER@
 do.devicecheck=1
 do.modules=0
 do.systemless=0

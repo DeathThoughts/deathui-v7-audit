@@ -1,8 +1,8 @@
 # The DeathUI 9 kernel for the Galaxy A55
 
 **Death’s Kernel-V2.0**, for the SM-A556B and the SM-A556E with Android 17: the newest 6.1 long-term release on
-Samsung's source, with root (KernelSU Next) and without Samsung's kernel protections. It started on an SM-A556E for the
-first time on 28 December 2026, and [the search for faults](#on-phones) goes on.
+Samsung's source, without Samsung's kernel protections, with [a root manager to choose](#the-four-zips) or without root.
+It started on an SM-A556E for the first time on 28 December 2026, and [the search for faults](#on-phones) goes on.
 
 ## Sources
 
@@ -34,17 +34,34 @@ few edits that git could not see:
 The settings of the stock kernel (read from the stock boot image), with these changes:
 
 - UH, RKP, KDP, DEFEX, PROCA, FIVE and DSMS off. SELinux stays enforcing.
-- KernelSU Next 3.4.2 (version 33355, the manager app of the pack). Without root hiding.
+- The driver of the root manager, or none. Root hiding (SUSFS) and SukiSU's patches from outside (KPM) stay off.
 - The two certificates that signed the stock `system_dlkm` modules are trusted (BYI1 and BYI4 have different keys), so
   that those modules still count as signed.
 - The debug settings stay as on stock. Without BTF, `struct module` is 64 bytes smaller and no stock module loads.
   All 324 stock modules also carry BTF of their own, which does not fit another kernel. They load because stock allows
   that (`MODULE_ALLOW_BTF_MISMATCH`).
 
+## The four zips
+
+`kernel/pins.json` pins the driver of each manager to the commit of its published version, and names the app. The driver
+only accepts an app with the signature of its own project, and the three published apps have it.
+
+| Zip | Driver | App |
+| --- | --- | --- |
+| `…-KSUNext.zip` | KernelSU Next v3.4.2, version 33355 | The one of the pack |
+| `…-KernelSU.zip` | KernelSU v3.3.2, version 32767 | `KernelSU_v3.3.2_32767-release.apk` |
+| `…-SukiSU.zip` | SukiSU Nova v3.0.0, version 30000. The project was called SukiSU Ultra before. | `SukiSU_Nova_v3.0.0_35000-arm64-v8a-release.apk` |
+| `…-NoRoot.zip` | None | None |
+
+They are the same kernel. Only the driver changes, and `vmlinux.symvers`, the list of all symbols and checksums that a
+module can use, is the same file for all four.
+
 ## Build
 
-The workflow `deathui9-kernel.yml` builds it when a commit message names its tag, or by hand. The run keeps the
-AnyKernel3 zip, the module report and `vmlinux.symvers` as artifacts, and publishes nothing.
+The workflow `deathui9-kernel.yml` builds it when a commit message names its tag, or by hand. `tools/kernel_image.sh`
+builds the kernel for one manager and `tools/kernel_zip.sh` packs it. The first one compiles everything, and the others
+only the driver and what contains it. The run keeps the four AnyKernel3 zips, the module report and `vmlinux.symvers` as
+artifacts, and publishes nothing.
 
 `kernel/pins.json` has the name. The recovery shows it as it is. Settings shows
 `6.1.196-android14-11-Deaths-Kernel-V2.0`, because a space or an apostrophe there breaks the check of the modules or
@@ -59,9 +76,9 @@ Before the zip is made, `tools/kernel_kmi.py` checks every module of both models
 the stock `vendor_boot` modules for an unknown kernel version. One wrong symbol checksum, missing symbol or refused
 export fails the run.
 
-After it, `tools/kernel_boot.py` starts the kernel of the zip in an emulated ARM machine (QEMU) and loads the same
+After it, `tools/kernel_boot.py` starts the kernel of each zip in an emulated ARM machine (QEMU) and loads the same
 modules. The kernel has to reach its first program and may refuse no module, except those that look for a part of the
-phone and those that need one of them.
+phone and those that need one of them. The root driver has to start with the version of the table above.
 
 ## Checked on 27 December 2026
 
@@ -126,9 +143,33 @@ test programs that are not in this repository:
   line after 203 seconds, and 99 of the 100 commands of `init` that fail are the same on both.
 - For this start only, the test left out the encryption of `/data` and the steps that wait for the phone's secure chip.
   The keys that this chip wraps were not tried.
-
 - The zip of run 52326012656 differs by one source file (`drivers/base/core.c`) and the name. The modules of both models,
   the flashing in both recoveries and their choice of modules were tried again with it: the same results.
+
+### The other root managers
+
+The kernels for KernelSU, for SukiSU Nova and without root went through the same checks on 28 December 2026:
+
+| | KernelSU 3.3.2 | SukiSU Nova 3.0.0 | Without root |
+| --- | --- | --- | --- |
+| Symbols and checksums for modules | The same file as with KernelSU Next | The same | The same |
+| Stock modules of both models, and the bank of our recoveries | The counts above, none refused | The same | The same |
+| Version that the driver reports at the start | 32767 | 30000 | No driver |
+| The zip in OrangeFox and TWRP, as an SM-A556B on slot A and an SM-A556E on slot B | Only the kernel in the active slot changes | The same | The same |
+| OrangeFox and TWRP, handed over as the bootloader does it | Both take the stock modules, and their own `init` starts the recovery | The same | Both take the stock modules |
+| Android's own start from the DeathUI 9 image | As far as with KernelSU Next | The same | Not tried |
+| The program of the published app (`ksud`) | Finds the driver, its version and its functions | The same | – |
+| `su` for a program of the shell user | Becomes root (`u:r:ksu:s0`) and reads `/data/adb` | The same | – |
+
+- KernelSU 3.3.2 and SukiSU Nova 3.0.0 have a part that KernelSU Next does not have. They put a small program in the
+  place of the first `init selinux_setup`, and it hands over to the real `init`. So the start of Android and of both
+  recoveries was tried with each of them.
+- For the start of a recovery the phone's modules were left out here, because `init` gives up at the first one that finds
+  no phone.
+- While it compiles, SukiSU asks GitHub for its version. The build names the published version instead, so that the result
+  does not depend on the answer.
+- SukiSU's kernel patches at run time (KPM) are off, and none of the zips has SUSFS.
+- None of these three has run on a phone.
 
 The machine has no screen, touch, camera, sound, battery or Wi-Fi of the phone, and says nothing about heat or speed.
 
@@ -287,6 +328,8 @@ plan.
 - **Have a way back before you flash.** The recovery starts with the kernel in `boot`: if this kernel does not start,
   the recovery does not start either. Only Download mode works then. Keep the `boot.img` of your firmware in a `.tar`
   for Odin's AP slot; flashing only it keeps your data.
-- Leave SUSFS off in the KernelSU Next app. Its module `susfs_guard_lkm` most probably crashed a phone at three restarts
+- Install only the app that belongs to the zip. To change the manager, remove the old app, flash the other zip and
+  install its app.
+- Leave SUSFS off in the root app. Its module `susfs_guard_lkm` most probably crashed a phone at three restarts
   ([the record](A55X-RECOVERY-BUILDS.md#the-recovery-that-did-not-open)), and would hide what comes from this kernel.
 - The first test is only: does the phone start, and do Wi-Fi, Bluetooth, camera, touch, charging, USB and sound work.
