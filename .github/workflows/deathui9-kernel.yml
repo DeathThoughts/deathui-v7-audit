@@ -127,6 +127,9 @@ jobs:
           for o in KSU MODULES MODVERSIONS MODULE_SIG MODULE_SIG_PROTECT DEBUG_INFO_BTF_MODULES MODULE_ALLOW_BTF_MISMATCH; do
             grep -qx "CONFIG_$o=y" "$out/.config"
           done
+          # SELinux stays exactly as on stock, so the kernel enforces it.
+          diff <(grep '^CONFIG_SECURITY_SELINUX' "$RUNNER_TEMP/stock.config" | sort) \
+            <(grep '^CONFIG_SECURITY_SELINUX' "$out/.config" | sort)
           diff <(grep '^CONFIG_' "$RUNNER_TEMP/stock.config" | grep -v SYSTEM_TRUSTED_KEYS | sort) \
             <(grep '^CONFIG_' "$out/.config" | grep -v SYSTEM_TRUSTED_KEYS | sort) | grep '^[<>]' > "$RUNNER_TEMP/settings-changed.txt" || true
       - name: Build the Image
