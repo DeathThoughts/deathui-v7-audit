@@ -181,9 +181,14 @@ class Library:
                 continue
             if w & 0x3b000000 == 0x39000000 and rn in base:                       # ldr or str, [rn, #low]
                 width = (w >> 30) if not (w >> 26 & 1 and w >> 23 & 1) else 4
-                slot = self.slots.get(base[rn] + ((w >> 10 & 0xfff) << width))
+                place = base[rn] + ((w >> 10 & 0xfff) << width)
+                slot = self.slots.get(place)
                 if slot:
                     used.append(slot)
+                elif w >> 26 & 1:                                                  # a short text is copied in one piece
+                    t = self.text(place)
+                    if t is not None and len(t) > 7:
+                        texts.append(t)
                 shape += struct.pack('<I', w & 0xffc00000)
                 if w >> 22 & 3 and not w >> 26 & 1:
                     base.pop(rd, None)
