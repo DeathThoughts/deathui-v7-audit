@@ -138,9 +138,15 @@ class BootTest(unittest.TestCase):
         command = [str(self.root / 'Image'), str(self.root / 'busybox'), '--set', 'SM-A556B: stock', str(folder),
                    '--report', str(self.root / 'boot.md'), '--logs', str(self.root / 'logs')]
         good = console(UP, '@try a.ko', '@done a.ko 0 ', '@end')
-        for text, status, word in ((good, 0, '- No problem.'), (console('Booting'), 1, 'The kernel does not start.')):
+        rooted = good.replace('@try', '@root KernelSU version 32767\n[    9.000001] @try')
+        for text, options, status, word in (
+                (good, [], 0, 'no root driver'), (good, ['--root', '0'], 0, '- No problem.'),
+                (rooted, ['--root', '32767'], 0, 'root driver 32767'),
+                (rooted, ['--root', '0'], 1, 'the root driver is version 32767 and not 0'),
+                (good, ['--root', '32767'], 1, 'the root driver is version 0 and not 32767'),
+                (console('Booting'), ['--root', '32767'], 1, 'The kernel does not start.')):
             with mock.patch.object(kernel_boot, 'run', return_value=text), contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(kernel_boot.main(command), status)
+                self.assertEqual(kernel_boot.main([*command, *options]), status)
             self.assertIn(word, (self.root / 'boot.md').read_text())
             self.assertEqual((self.root / 'logs' / 'SM-A556B-stock-1.log').read_text(), text)
 

@@ -3,7 +3,8 @@
 
 tools/kernel_kmi.py compares symbols and checksums. This one runs the kernel: it has to reach its first program, know
 the keys that signed the stock modules and take the modules one after the other. Its first program is the 32-bit
-busybox of the flashable zip, because the installer of a kernel zip needs that to run in the recovery.
+busybox of the flashable zip, because the installer of a kernel zip needs that to run in the recovery. The root driver
+has to start too, with the version that belongs to the manager app of the zip.
 
 The machine is no Galaxy A55. A module that finds nothing of the phone gives up, and what needs that module cannot load
 either. The report counts them; every other refusal is an error.
@@ -39,6 +40,7 @@ CRASH = re.compile(r'Unable to handle kernel|kernel BUG|BUG: |WARNING: CPU|CFI f
 INIT = '''#!/busybox sh
 /busybox mount -t proc proc /proc
 echo "<5>@up $(/busybox cat /proc/version)" > /dev/kmsg
+echo "<5>@root $(/busybox dmesg | /busybox grep -o 'KernelSU version [0-9]*')" > /dev/kmsg
 while read -r module; do
   echo "<5>@try $module" > /dev/kmsg
   message=$(/busybox insmod "/modules/$module" 2>&1)
@@ -204,6 +206,12 @@ def judge(console, modules, left_out=frozenset(NOT_TRIED)):
     return result
 
 
+def root_driver(console):
+    """The version that the root driver of the kernel gives at its start, or 0 without one."""
+    found = re.search(r'\] @root KernelSU version (\d+)', console)
+    return int(found[1]) if found else 0
+
+
 def examine(start, modules, tries=5):
     """Judge a start. If a module stops the machine, start again without it, so that one run names every problem."""
     left_out, problems, consoles = set(NOT_TRIED), [], []
@@ -218,9 +226,10 @@ def examine(start, modules, tries=5):
     return result, consoles
 
 
-def markdown(name, version, modules, result):
+def markdown(name, version, root, modules, result):
     not_tried = sum(module.name in NOT_TRIED for module in modules)
-    lines = [f'## {name}', '', f'`{version}`' if version else 'The kernel does not start.', '',
+    driver = f'root driver {root}' if root else 'no root driver'
+    lines = [f'## {name}', '', f'`{version}`, {driver}' if version else 'The kernel does not start.', '',
              f'{len(modules)} modules: {len(result.loaded)} load, {len(result.gave_up)} find no phone, '
              f'{len(result.waiting)} need one that is not there, {not_tried} are not tried.', '',
              *(f'- {problem}' for problem in result.problems or ['No problem.']), '']
@@ -233,6 +242,8 @@ def main(argv=None):
     parser.add_argument('busybox', type=Path, help='a static ARM busybox, for example the one of AnyKernel3')
     parser.add_argument('--set', nargs='+', action='append', required=True, metavar=('NAME', 'FOLDER'),
                         help='modules that load together, in this order of folders')
+    parser.add_argument('--root', type=int, metavar='VERSION',
+                        help='the version that the root driver must give, or 0 for a kernel without one')
     parser.add_argument('--report', type=Path, required=True)
     parser.add_argument('--logs', type=Path, required=True, help='a folder for the console of every start')
     args = parser.parse_args(argv)
@@ -246,8 +257,10 @@ def main(argv=None):
         result, consoles = examine(lambda tried: run(args.image, initial_files(busybox, tried)), modules)
         for number, console in enumerate(consoles, 1):
             (args.logs / f'{re.sub(r"[^A-Za-z0-9-]+", "-", name)}-{number}.log').write_text(console)
-        version = re.search(r'\] @up (Linux version \S+)', consoles[0])
-        report.append(markdown(name, version and version[1], modules, result))
+        version, root = re.search(r'\] @up (Linux version \S+)', consoles[0]), root_driver(consoles[0])
+        if version and args.root is not None and root != args.root:
+            result.problems.append(f'the root driver is version {root} and not {args.root}')
+        report.append(markdown(name, version and version[1], root, modules, result))
         print(report[-1], flush=True)
         failed |= bool(result.problems)
     args.report.write_text('\n'.join(report))
