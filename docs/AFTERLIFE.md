@@ -23,6 +23,7 @@ computer. Until a tester reports what a switch did, treat it as *compiled and ch
 | 26 December 2026 | SM-A556E and SM-A556B | The public release, BUILD 1 | The maintainer: everything works on both, except that Bluetooth headphones need *Disable Bluetooth A2DP hardware offload* in Developer options. [Why](#bluetooth-headphones) |
 | 26 December 2026 | Not named | Not named | Two logs: the kernel blocks a USB device that is plugged in, and Android notes `USB HOST is BLOCKED by UNKNOWN`. [Why](#usb-devices-otg) |
 | 26 December 2026 | Not named | Not named | A tester's screenshot: the ring in which One UI shows the face stays black while a face is registered, at 0%. The cause is [not known](RUNTIME-TEST-MATRIX.md#registering-a-face-stays-black) |
+| 28 December 2026 | Not named | Not named | A tester's photo: the black area around the front camera is larger than the hole and cut off at its bottom. The cause is not known yet. |
 
 Not reported in any of them: what the other switches do, how long a start takes, how the pack was installed, and the
 recovery and kernel in use.
