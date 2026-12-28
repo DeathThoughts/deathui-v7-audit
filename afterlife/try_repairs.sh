@@ -17,14 +17,14 @@ OFF=persist.bluetooth.a2dp_offload.disabled
 NODE=/sys/class/usb_notify/usb_control/usb_sl
 
 die() { echo "STOPPED: $*"; exit 1; }
-hash() { sha256sum "$1" | cut -d ' ' -f 1; }
+sum_of() { sha256sum "$1" | cut -d ' ' -f 1; }
 put() { printf "$2" | dd of="$COPY" bs=1 seek="$1" conv=notrunc 2> /dev/null; }
 
 [ "$(id -u)" = 0 ] || die "this needs root. Put it between the quotes of su -c '...'"
 
 case "${1:-}" in
 bluetooth)
-    case "$(hash $LIB)" in
+    case "$(sum_of $LIB)" in
     "$AFTER") echo "The changed library is there already." ;;
     "$BEFORE")
         cp $LIB $COPY || die "could not copy the library"
@@ -33,7 +33,7 @@ bluetooth)
         put 247200 'l_deathui=1;connect=128;format'
         put 247232 'l_a2dp_format'
         put 402268 '\041\022\355\020\041\024\023\213'
-        [ "$(hash $COPY)" = $AFTER ] || die "the copy did not come out right, and nothing was changed"
+        [ "$(sum_of $COPY)" = $AFTER ] || die "the copy did not come out right, and nothing was changed"
         chown 0:0 $COPY && chmod 644 $COPY && chcon u:object_r:system_lib_file:s0 $COPY || die "could not prepare the copy"
         nsenter -t 1 -m -- mount -o bind $COPY $LIB || die "could not put the copy in place"
         ;;
@@ -55,7 +55,7 @@ bluetooth)
         sleep 1
         new=$(pidof audioserver) && [ "$new" != "$old" ] && break
     done
-    [ "$(hash "/proc/$(pidof audioserver)/root$LIB")" = $AFTER ] || die "the audio server does not see the copy. Restart the phone"
+    [ "$(sum_of "/proc/$(pidof audioserver)/root$LIB")" = $AFTER ] || die "the audio server does not see the copy. Restart the phone"
     svc bluetooth disable
     sleep 3
     svc bluetooth enable

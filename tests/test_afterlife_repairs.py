@@ -89,6 +89,14 @@ class TryTests(unittest.TestCase):
         self.assertNotRegex(text, r'remount|/dev/block|by-name|/data/adb/modules')
         self.assertIn('-n $OFF false', text)
 
+    def test_no_function_takes_a_name_of_the_phones_shell(self):
+        """Android's shell is mksh, which reads these words as aliases. A function "hash" became "alias -t" there."""
+        aliases = {'autoload', 'functions', 'hash', 'history', 'integer', 'local', 'login', 'nameref', 'nohup', 'r',
+                   'source', 'stop', 'suspend', 'type'}
+        names = set(re.findall(r'(?m)^([A-Za-z_]\w*)\(\)', self.SCRIPT.read_text()))
+        self.assertTrue(names)
+        self.assertEqual(names & aliases, set())
+
     @unittest.skipUnless(shutil.which('sh'), 'needs a shell')
     def test_it_is_valid(self):
         checks = [['sh', '-n']] + [['shellcheck', '-s', 'sh', '-S', 'warning', '-e', 'SC2059']] * bool(shutil.which('shellcheck'))

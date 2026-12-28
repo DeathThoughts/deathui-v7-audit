@@ -498,8 +498,10 @@ these files belong to another framework and deletes them at the first start (tri
 
 ### The two repairs of BUILD 2, on BUILD 1
 
-[`try_repairs.sh`](../afterlife/try_repairs.sh) puts them into a running phone for a test. It needs root, writes to no partition, and a
-restart takes everything back. Copy it to the Download folder of the phone, then:
+[`try_repairs.sh`](../afterlife/try_repairs.sh) puts them into a running phone for a test. It needs root, writes to no
+partition, and a restart takes everything back. A copy from before 28 December 2026 stops on every phone and says that
+the system is not BUILD 1, because Android's shell takes one of its names. Copy it to the Download folder of the
+phone, then:
 
 ```
 adb shell su -c 'sh /sdcard/Download/try_repairs.sh bluetooth'
