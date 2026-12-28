@@ -57,9 +57,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir "$RUNNER_TEMP/clang"
-          curl --proto '=https' -fsSL --retry 3 --max-time 1800 \
-            "$(jq -er .clang.repo kernel/pins.json)/+archive/$(jq -er .clang.commit kernel/pins.json)/$(jq -er .clang.folder kernel/pins.json).tar.gz" \
-            | tar -xz -C "$RUNNER_TEMP/clang"
+          archive=$(jq -er '.clang | "\(.repo)/+archive/\(.commit)/\(.folder).tar.gz"' kernel/pins.json)
+          curl --proto '=https' -fsSL --retry 3 --max-time 1800 "$archive" | tar -xz -C "$RUNNER_TEMP/clang"
           "$RUNNER_TEMP/clang/bin/clang" --version | grep -F "$(jq -er .stock.clang kernel/pins.json)"
       - name: The stock boot image and modules of both models
         env:
@@ -125,14 +124,16 @@ jobs:
           for o in $protections; do
             if grep -qE "^CONFIG_$o=" "$out/.config"; then echo "::error::CONFIG_$o is still on"; exit 1; fi
           done
-          for o in KSU MODULES MODVERSIONS MODULE_SIG MODULE_SIG_PROTECT DEBUG_INFO_BTF_MODULES MODULE_ALLOW_BTF_MISMATCH; do
+          for o in KSU MODULES MODVERSIONS MODULE_SIG MODULE_SIG_PROTECT DEBUG_INFO_BTF_MODULES \
+              MODULE_ALLOW_BTF_MISMATCH; do
             grep -qx "CONFIG_$o=y" "$out/.config"
           done
           # SELinux stays exactly as on stock, so the kernel enforces it.
           diff <(grep '^CONFIG_SECURITY_SELINUX' "$RUNNER_TEMP/stock.config" | sort) \
             <(grep '^CONFIG_SECURITY_SELINUX' "$out/.config" | sort)
           diff <(grep '^CONFIG_' "$RUNNER_TEMP/stock.config" | grep -v SYSTEM_TRUSTED_KEYS | sort) \
-            <(grep '^CONFIG_' "$out/.config" | grep -v SYSTEM_TRUSTED_KEYS | sort) | grep '^[<>]' > "$RUNNER_TEMP/settings-changed.txt" || true
+            <(grep '^CONFIG_' "$out/.config" | grep -v SYSTEM_TRUSTED_KEYS | sort) \
+            | grep '^[<>]' > "$RUNNER_TEMP/settings-changed.txt" || true
       - name: Build the Image
         run: |
           set -euo pipefail
@@ -191,14 +192,15 @@ jobs:
           git -C "$RUNNER_TEMP/ak3" checkout -q "$(jq -er .anykernel.commit kernel/pins.json)"
           cp kernel/anykernel.sh "$RUNNER_TEMP/ak3/anykernel.sh"
           cp "$RUNNER_TEMP/out/arch/arm64/boot/Image" "$RUNNER_TEMP/ak3/Image"
-          mkdir "$RUNNER_TEMP/result"
-          (cd "$RUNNER_TEMP/ak3" && zip -q -r -9 "$RUNNER_TEMP/result/DeathUI9-A55x-kernel-$(jq -er .lts_version "$GITHUB_WORKSPACE/kernel/pins.json")-KSUNext.zip" \
+          result="$RUNNER_TEMP/result" version=$(jq -er .lts_version kernel/pins.json)
+          mkdir "$result"
+          (cd "$RUNNER_TEMP/ak3" && zip -q -r -9 "$result/DeathUI9-A55x-kernel-$version-KSUNext.zip" \
             META-INF tools anykernel.sh Image LICENSE)
-          cp "$RUNNER_TEMP/modules.md" "$RUNNER_TEMP/settings-changed.txt" "$RUNNER_TEMP/out/vmlinux.symvers" "$RUNNER_TEMP/result/"
+          cp "$RUNNER_TEMP/modules.md" "$RUNNER_TEMP/settings-changed.txt" "$RUNNER_TEMP/out/vmlinux.symvers" "$result/"
           # Only what we built: the stock modules of the set stay out.
-          (cd "$RUNNER_TEMP/drivers/SM-A556B" && zip -q -r -9 "$RUNNER_TEMP/result/our-own-drivers-not-for-flashing.zip" \
+          (cd "$RUNNER_TEMP/drivers/SM-A556B" && zip -q -r -9 "$result/our-own-drivers-not-for-flashing.zip" \
             ours from-stock.txt)
-          (cd "$RUNNER_TEMP/result" && sha256sum ./* > SHA256SUMS && ls -l)
+          (cd "$result" && sha256sum ./* > SHA256SUMS && ls -l)
       - name: Start it in an emulated machine with the modules of both models
         run: |
           set -euo pipefail
