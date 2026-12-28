@@ -261,6 +261,38 @@ On 23 December 2026 the second tester sent a bug report of the SM-A556B and the 
 
 **Fix.** [BUILD 3 of the public release](AFTERLIFE.md#bluetooth-headphones) sends the driver the names that it knows, like the A55's own One UI 9, and needs no switch. No phone has shown it yet. Whoever has turned *Disable Bluetooth A2DP hardware offload* on has to turn it off first, because the phone keeps it. With BUILD 1 or BUILD 2 and root, [a script](AFTERLIFE.md#three-repairs-of-build-3-on-build-1-or-build-2) tries the same. Beta 1 stays as it is.
 
+## The front camera
+
+Looked up on 28 December 2026, after the maintainer asked whether it works in every app. The logs and photos that were
+already here show that it does take pictures. Nobody has tested it for its own sake yet.
+
+| Use | What shows it |
+| --- | --- |
+| Samsung's function that keeps the screen on while someone looks at it | Works. A bug report of an SM-A556B, 22 and 23 December: opened 11 times for about a second each. The last time 3 pictures came before it was closed again. |
+| Another app | Works. The same report: open for 3 minutes and 11 seconds. |
+| A photo by a tester, 28 December | It shows the phone itself in a mirror, and a second, smaller reflection of half the size (0.52). A camera sees that when it is as far from the mirror as the phone. So the front camera of that phone most likely took it. |
+| Camera app: selfie, video, portrait, night mode | Not in any log. In that report the app only opened the back cameras. |
+| Registering a face | [Stays black](#registering-a-face-stays-black) |
+
+- The camera service has no error, refusal or crash in its list for these two days, for any camera.
+- The service itself is the one of the A55's own One UI 9: 7218 of 7380 functions are the same, and none of the others is
+  about the front camera.
+- **4K with 60 pictures a second is not in the driver's list**, neither at the front nor at the back. It ends at 30. The
+  camera app offers 60 all the same, because `camera-feature.xml` has the two entries of DeathUI V7 (`2f35a88`), which no
+  One UI of the A55 has. A tester's video from before the release stayed blurred in that mode.
+
+**Test.** Clear the log first with `adb logcat -c`.
+
+1. Camera app, front camera: a photo, a portrait and a night photo.
+2. A video with the front camera of 10 seconds in FHD 30, in UHD 30 and, if the app offers it, in UHD 60. Then play them.
+3. The front camera in another app, such as a video call.
+4. Register a face: hold the phone in front of your face for 40 seconds. Is there a picture in the ring? Does the percentage move?
+5. This writes down which camera was opened and what the driver said, without the names of other apps:
+
+```sh
+adb shell "dumpsys media.camera | grep -E ' : (CONNECT|DISCONNECT|ERROR|REJECT|DIED) ' | sed -E 's/package [a-z.]*(smartface|app.camera)/\1/; s/package [^ ]+/another app/'; logcat -d -b all | grep -E 'sec_fr_|BSS_Face|SemFace|FaceEnrollClient|CameraService *: .*([Ee]rror|[Rr]eject|denied)|Camera3-[A-Za-z]+ *: .*([Ee]rror|Creating new stream|FpsStats)|CameraDeviceClient *: .*rror'" > front.txt
+```
+
 ## Registering a face stays black
 
 On 26 December 2026 a tester sent a screenshot of One UI's face registration: the ring that should show the face is black, and the progress stays at 0%. Model, build and kernel are not named, and there is no log. **The cause is not known.**
@@ -272,16 +304,11 @@ What was read, in the system and in both vendor images, without finding a fault:
 - **The camera.** By its bug report of 23 December, the SM-A556B uses the front camera for Samsung's function that keeps the screen on while someone looks at it. So the camera itself works for a system service.
 - **The way to the camera.** The HAL reaches the camera through the system's camera service. That one still offers the interface and still takes the kind of window that the HAL sends, and SELinux allows the calls in both directions.
 - **A patch of another ROM does not fit.** A fork of UN1CA repairs a black face preview on phones whose face HAL (HIDL, version 3.0) sends its pictures through the system. The HAL of the A55 draws them itself.
+- **The system's side is the A55's own.** In the A55's One UI 9 `FaceService.apk` is the same, and so are 8600 of the 8610 functions of the registration screen. The face service differs only in how bright the screen gets while it looks for a face to unlock. So what differs is the face HAL: ours is the one of One UI 7. The newer one can also fit a picture to a window of another size (`resizeAndFillBuffer`). Whether ours needs that is not known.
+- **The old way to hand over a window.** The HAL needs the service `android.hidl.token`, which the newer system can leave out. It is registered on the SM-A556B of the bug report.
+- **What the screenshot does not say.** The screen draws the 0% and the light at the bottom of the ring by itself, before the HAL has answered anything.
 
-**What would show it.** A log of the failure, and with it: the model, the kernel, whether the percentage moves with a face in front of the camera, whether an error appears after 30 seconds, whether the camera app can take a selfie, and whether *Camera access* is on in the quick settings.
-
-```
-adb logcat -b all -c
-# open the face registration and look into the camera for 40 seconds
-adb logcat -b all -d > face.txt
-```
-
-The log stays private: it can have names, numbers and addresses in it.
+**What would show it.** Step 4 and 5 of [the test of the front camera](#the-front-camera), and with it: the model, the kernel, whether an error appears after 30 seconds, and whether *Camera access* is on in the quick settings. `sec_fr_` is the HAL itself. It names the step that fails: the choice of the camera, its opening, the window, or the secure part of the phone.
 
 ## The heat limits are the A55's own
 
