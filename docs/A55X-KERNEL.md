@@ -48,7 +48,11 @@ AnyKernel3 zip, the module report and `vmlinux.symvers` as artifacts, and publis
 
 `kernel/pins.json` has the name. The recovery shows it as it is. Settings shows
 `6.1.196-android14-11-Deaths-Kernel-V2.0`, because a space or an apostrophe there breaks the check of the modules or
-the build. The first zip, of run 52199302749, was still called DeathUI.
+the build.
+
+The newest zip is the one of [run 52326012656](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/52326012656), from commit b59f42a of 28 December 2026. It is the first with
+this name and with the repair for USB devices, and no phone has run it yet. The one before it, of run 52199302749, was
+still called DeathUI.
 
 Before the zip is made, `tools/kernel_kmi.py` checks every module of both models against the kernel: the stock
 `vendor_boot`, `vendor_dlkm` and `system_dlkm` modules, and the module bank that our recoveries put in place of
@@ -123,6 +127,9 @@ test programs that are not in this repository:
 - For this start only, the test left out the encryption of `/data` and the steps that wait for the phone's secure chip.
   The keys that this chip wraps were not tried.
 
+- The zip of run 52326012656 differs by one source file (`drivers/base/core.c`) and the name. The modules of both models,
+  the flashing in both recoveries and their choice of modules were tried again with it: the same results.
+
 The machine has no screen, touch, camera, sound, battery or Wi-Fi of the phone, and says nothing about heat or speed.
 
 ## On phones
@@ -138,7 +145,7 @@ Most probably this is [the fault of DeathUI 9 up to BUILD 1](AFTERLIFE.md#usb-de
 The log of the phone has to confirm it. In the emulated machine, with the stock `usb_notify_layer.ko` and a small test
 module in place of the phone's USB port:
 
-| Tried | Zip of run 52199302749 | Thanatos 1.2.1 | This source with the repair |
+| Tried | Zip of run 52199302749 | Thanatos 1.2.1 | Zip of run 52326012656, with the repair |
 | --- | --- | --- | --- |
 | A stick on an emulated port, without the module | Found, 24 MiB written and read back | The same | The same |
 | The words that DeathUI 9 writes to `usb_sl` | Refused, the module stays in its first state | The same | Taken as 0, 1 and 2 |
