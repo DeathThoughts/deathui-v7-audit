@@ -1,4 +1,4 @@
-"""The two repairs that have no switch, without an image: Bluetooth over the audio chip, and USB devices."""
+"""The repairs that have no switch, without an image: Bluetooth over the audio chip, USB devices, and the hole of the camera."""
 import hashlib
 import re
 import shutil
@@ -149,6 +149,33 @@ class UsbTests(unittest.TestCase):
             'true SUNNY_WORK_MODE [SUNNY_WORK_MODE]', 'true CLOUDY_WORK_MODE [CLOUDY_WORK_MODE]',
             'true RAINY_RESTRICT_MODE [RAINY_RESTRICT_MODE]', 'true STORMY_RESTRICT_MODE [STORMY_RESTRICT_MODE]',
             'true SKY_DEFAULT [SKY_DEFAULT]'])
+
+
+HOLE = ('M 0,8.177777777777778 a 11.73333333333333,11.73333333333333 0 1,0 0,23.46666666666667 '
+        'a 11.73333333333333,11.73333333333333 0 1,0 0,-23.46666666666667 Z ')  # the A55's, without "@dp"
+STUBS = {
+    'android/graphics/Path.java': 'package android.graphics; public class Path { public String shape; }',
+    'android/util/PathParser.java': """package android.util; import android.graphics.Path;
+public class PathParser { public static Path createPathFromPathData(String s) { Path p = new Path(); p.shape = s; return p; } }""",
+    'Try.java': """public class Try { public static void main(String[] shapes) {
+        for (String s : shapes) System.out.println(com.deathui.afterlife.hooks.CutoutHook.createPathFromPathData(s).shape); } }""",
+}
+
+
+@unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'needs a JDK')
+class CutoutTests(unittest.TestCase):
+    def test_the_first_point_of_the_hole_is_kept(self):
+        shapes = ['M 0,0 ' + HOLE, HOLE, 'M 0,0 L -48,0 L -44.3940446283,36.0595537175 Z', '']
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            for name, text in STUBS.items():
+                (folder / name).parent.mkdir(parents=True, exist_ok=True)
+                (folder / name).write_text(text)
+            hook = AF / 'java/framework/com/deathui/afterlife/hooks/CutoutHook.java'
+            subprocess.run(['javac', '-d', folder, *(folder / name for name in STUBS), hook], check=True, capture_output=True)
+            result = subprocess.run(['java', '-cp', folder, 'Try', *shapes], check=True, capture_output=True, text=True)
+        # Only a move that another move follows is changed. The emulated holes of the developer options draw from their first point.
+        self.assertEqual(result.stdout.split('\n')[:4], ['M 0,0 L 0,0 ' + HOLE, *shapes[1:]])
 
 
 if __name__ == '__main__':

@@ -9,9 +9,9 @@
 #   open  CLASS or MEMBER                    other classes may use it
 #
 # Every hook reads the toggle first; with the toggle off it returns the real value, so a
-# build with all toggles off behaves exactly like Beta 1. Two hooks have no toggle, because they
-# repair something: Knox Guard, which never starts, and the state of the USB lock, which the A55's
-# kernel did not understand. No Samsung code is in this repo:
+# build with all toggles off behaves exactly like Beta 1. Three hooks have no toggle, because they
+# repair something: Knox Guard, which never starts, the state of the USB lock, which the A55's
+# kernel did not understand, and the hole of the front camera. No Samsung code is in this repo:
 # these lines only name the methods of the image's own files to change.
 #
 # This file covers the toggles that live in framework.jar, services.jar and knoxsdk.jar. The ones
@@ -35,6 +35,9 @@ open  Lcom/samsung/android/app/SemDualAppManager;->DUAL_APP_WHITELIST_PACKAGES:[
 
 # --- Several users (MultiUserSupportsHelper reads ro.build.characteristics once, at class load) ---
 call  Lcom/samsung/android/core/pm/multiuser/MultiUserSupportsHelper;-><clinit>()V  Landroid/os/SystemProperties;->get(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;  1  com.deathui.afterlife.hooks.MultiUserHook
+
+# --- The hole of the front camera, and no toggle for it: the only place that reads how a phone describes its hole ---
+call  Landroid/view/CutoutSpecification$Parser;->parseSvgPathSpec(Landroid/graphics/Region;Ljava/lang/String;)V  Landroid/util/PathParser;->createPathFromPathData(Ljava/lang/String;)Landroid/graphics/Path;  1  com.deathui.afterlife.hooks.CutoutHook
 
 [services.jar]
 

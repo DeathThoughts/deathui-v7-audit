@@ -23,7 +23,7 @@ computer. Until a tester reports what a switch did, treat it as *compiled and ch
 | 26 December 2026 | SM-A556E and SM-A556B | The public release, BUILD 1 | The maintainer: everything works on both, except that Bluetooth headphones need *Disable Bluetooth A2DP hardware offload* in Developer options. [Why](#bluetooth-headphones) |
 | 26 December 2026 | Not named | Not named | Two logs: the kernel blocks a USB device that is plugged in, and Android notes `USB HOST is BLOCKED by UNKNOWN`. [Why](#usb-devices-otg) |
 | 26 December 2026 | Not named | Not named | A tester's screenshot: the ring in which One UI shows the face stays black while a face is registered, at 0%. The cause is [not known](RUNTIME-TEST-MATRIX.md#registering-a-face-stays-black) |
-| 28 December 2026 | Not named | Not named | A tester's photo: the black area around the front camera is larger than the hole and cut off at its bottom. The cause is not known yet. |
+| 28 December 2026 | Not named | Not named | A tester's photo: the black area around the front camera is larger than the hole and cut off at its bottom. [Why](#the-ring-around-the-front-camera) |
 
 Not reported in any of them: what the other switches do, how long a start takes, how the pack was installed, and the
 recovery and kernel in use.
@@ -161,6 +161,30 @@ Sticks, mice and keyboards get power and nothing else, in every build from Beta 
 - **Checked on a computer:** the hook ran in the image's own runtime, on a kernel file that refuses words like this driver does
   (`oom_score_adj`), and each state arrived as its number. The rules for the numbers come from the code of both driver modules, the one of
   the vendor and the one of the recovery. No phone has run it yet.
+
+## The ring around the front camera
+
+While an app uses the front camera, One UI for the A55 draws a black ring around its hole. In DeathUI 9 the ring is cut off straight at
+the bottom, and the hole sticks out below it. The same happens with the phone on its side.
+
+- **Why.** The A55 describes its hole as `M 0,0 M 0,8.17…`: a circle, with one more move before it. That move draws nothing. It only
+  stretches the rectangle of the hole up to the edge of the screen. The drawing library of Android 16
+  [keeps such a move](https://android.googlesource.com/platform/external/skia/+/refs/heads/android16-release/src/core/SkPath.cpp), and the
+  one of Android 17 [forgets a move that another one follows](https://android.googlesource.com/platform/external/skia/+/refs/heads/android17-release/src/core/SkPathBuilder.cpp).
+  So the rectangle begins 23 pixels below the edge. System UI makes the window of the ring as high as the rectangle and half a ring, which
+  is 80 pixels, and the ring needs 103.
+- **Seen on a phone.** The bug report of an SM-A556B from 23 December 2026 has both numbers: `Rect(507, 23 - 573, 89)` for the hole and
+  `0,0-1080,80` for the window. It also shows the ring switched on when an app opened the front camera, and off again three minutes later.
+- **Nothing is missing from the phone's own files.** The A55's One UI 9 describes the hole and the ring with the same values as its
+  One UI 7. They turn the ring on: System UI by itself has none. Between the two versions of One UI 9, the class that draws this
+  window is one of the few in System UI whose code differs.
+- **The repair** has no switch (`CutoutHook`). It is in the one place of `framework.jar` that reads the description. A line from the first
+  point to itself keeps the point, and draws nothing either. The rectangle is the one of One UI 7 again, for System UI and for every app.
+  By its code, the status bar also keeps clear of the hole again when the phone is on its side: it only does so for a hole that
+  touches the edge.
+- **Checked on a computer.** The image's own framework read the A55's description in an emulator and drew the ring into a window of that
+  size. Without the repair it gave the numbers of the phone and the shape in the photo. With it the ring is whole, in all four positions
+  of the phone. No phone has shown it yet.
 
 ## What the system knows about the phone
 

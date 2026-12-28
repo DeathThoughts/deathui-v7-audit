@@ -345,6 +345,14 @@ If Wi-Fi does not come on, please send `adb bugreport` before anything else. Fla
 2. With the Smart View Wallet, the clock shows in the window while the cover is closed, and a call can be taken there.
 3. Without any cover, and with a plain one with a magnet: nothing should be different from BUILD 1, also in a pocket and near a speaker.
 
+## The ring around the front camera
+
+[The next image repairs it](AFTERLIFE.md#the-ring-around-the-front-camera). BUILD 1 and BUILD 2 cut the ring off.
+
+1. Open the camera app and change to the front camera. A black ring grows around the hole. It should be a whole circle.
+2. Turn the phone on its side, both ways, and look again.
+3. Close the camera app. The ring should go away.
+
 ## Files over Bluetooth
 
 [BUILD 2 turns this on again](AFTERLIFE.md#files-over-bluetooth). On BUILD 1 the share menu should have no Bluetooth entry, which is worth a look first.
