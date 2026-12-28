@@ -307,6 +307,11 @@ E['drivers/usb/gadget/udc/core.c'] = [
 # The device tree deleted these lists, which lets any unsigned module stand in for a protected GKI one. They stay;
 # the build trusts the certificate of the stock modules instead.
 U += ['android/abi_gki_protected_exports_aarch64', 'android/abi_gki_protected_exports_x86_64']
+# Google pads the certificate of the kernel's own key to 8 bytes, "in case of short serial number". The reader of the
+# list takes the padding for a certificate and stops there, so the stock keys that follow it never get in, and the
+# kernel refuses every stock GKI module that exports a protected symbol: rfkill, and with it Bluetooth and Wi-Fi.
+# Upstream has no padding.
+E['certs/system_certificates.S'] = [('\t.balign 8 /* hack to pad in case of short serial number */\n', '')]
 # The import of Samsung's source put these two files back to 6.1.162. The A55 does not build them (DRM_EXYNOS is off).
 U += ['drivers/gpu/drm/exynos/exynos_drm_drv.h', 'drivers/gpu/drm/exynos/exynos_drm_vidi.c']
 

@@ -22,6 +22,7 @@ few edits that git could not see:
 | `block/bio.c`: two limits of 1 MiB for a block request | Samsung has three of them, the device tree had one. |
 | `struct usb_hub`, `struct usb_udc`: the new fields at the end | Upstream added them in the middle. Samsung's USB modules have the old layout, and no checksum covers these two. |
 | Protected export lists from upstream | The device tree had deleted them. |
+| `certs/system_certificates.S`: no padding after the kernel's own key | Google pads it to 8 bytes, and the kernel stops reading its keys at the padding. The two stock keys behind it never got in. |
 | `drivers/usb/dwc3/host.c`, `core.c`, `f_rndis.c`: Google's code again | Older Samsung lines had undone Google's fix against errors of the USB controller when the port goes from host back to device. Samsung's newest source has the fix. |
 | `mm/sec_mm/dump_tasks.c`, `fs/f2fs/gc.c`: a lock that is only tried, an error that is reported | Two more leftovers of older source: the list of processes in a panic could wait for good, and resizing a read-only file system said that it had worked. |
 | f2fs, device mapper, GPU scheduler, one Wi-Fi test driver | Samsung's lines still used the older upstream forms. |
