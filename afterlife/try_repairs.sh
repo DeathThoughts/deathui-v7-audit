@@ -69,7 +69,7 @@ bluetooth)
     ;;
 log)
     echo "$OFF=$(getprop $OFF)"
-    logcat -b all -d | grep -E 'l_deathui=|audio_hw_a2dp_proxy' | sed -E 's/([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}/(address)/g' | tail -n 60
+    logcat -b all -d | grep -E 'l_deathui=|audio_hw_(a2dp|bt)_' | sed -E 's/([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}/(address)/g' | tail -n 60
     ;;
 ring)
     echo "before: $(hole)"
