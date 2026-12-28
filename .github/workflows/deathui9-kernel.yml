@@ -138,7 +138,8 @@ jobs:
         run: |
           set -euo pipefail
           suffix=$(jq -er .release_suffix kernel/pins.json)
-          if ! make -C "$RUNNER_TEMP/src" O="$RUNNER_TEMP/out" ARCH=arm64 LLVM="$RUNNER_TEMP/clang/bin/" \
+          # -k: go on after an error, so that one run names all of them.
+          if ! make -k -C "$RUNNER_TEMP/src" O="$RUNNER_TEMP/out" ARCH=arm64 LLVM="$RUNNER_TEMP/clang/bin/" \
               LOCALVERSION="$suffix" -j"$(nproc)" Image > "$RUNNER_TEMP/build.log" 2>&1; then
             grep -nE -A3 '(^|[^a-z_])error:|undefined symbol|Error [0-9]' "$RUNNER_TEMP/build.log" | head -n 120
             exit 1
@@ -154,7 +155,7 @@ jobs:
           sha256sum "$out/arch/arm64/boot/Image" "$out/vmlinux.symvers" > "$RUNNER_TEMP/image.sha256"
           # Without debug information, which takes gigabytes. Then there is nothing to make their type data (BTF) from;
           # a module may go without it.
-          if ! make -C "$RUNNER_TEMP/src" O="$out" ARCH=arm64 LLVM="$RUNNER_TEMP/clang/bin/" LOCALVERSION="$suffix" \
+          if ! make -k -C "$RUNNER_TEMP/src" O="$out" ARCH=arm64 LLVM="$RUNNER_TEMP/clang/bin/" LOCALVERSION="$suffix" \
               CFLAGS_MODULE=-g0 cmd_btf_ko=true -j"$(nproc)" modules > "$RUNNER_TEMP/drivers.log" 2>&1; then
             grep -nE -A3 '(^|[^a-z_])error:|undefined!|Error [0-9]' "$RUNNER_TEMP/drivers.log" | head -n 120
             exit 1
