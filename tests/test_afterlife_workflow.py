@@ -105,7 +105,8 @@ class ReaderTests(unittest.TestCase):
 
 class StartTests(unittest.TestCase):
     def test_a_push_to_the_branch_or_a_manual_run_starts_it(self):
-        paths = ['.github/workflows/deathui9-afterlife.yml', 'afterlife/**', 'tests/test_afterlife_*.py', 'pack/afterlife.json']
+        paths = ['.github/workflows/deathui9-afterlife.yml', 'afterlife/**', 'tests/test_afterlife_*.py', 'pack/afterlife.json',
+                 'phone/**', 'tests/test_phone.py']
         self.assertEqual(AFTERLIFE['on'], {'push': {'branches': ['recovery/a55x-test'], 'paths': paths}, 'workflow_dispatch': ''})
 
     def test_such_a_push_does_not_start_the_recovery_build(self):
