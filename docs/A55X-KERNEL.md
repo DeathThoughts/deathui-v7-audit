@@ -98,7 +98,8 @@ The maintainer created [DeathThoughts/Deaths-Kernel](https://github.com/DeathTho
   testers from commit 9ce94ba0f, on 28 December 2026. Downloaded again, they passed the checks above: the emulated start
   with the modules of both models, the flashing in both recoveries and their choice of modules.
 - A repair of the kernel belongs in both places: as a commit there, and in `kernel/resolutions.py` here.
-- A cloud session cannot publish a release there. The maintainer does that.
+- The maintainer published these four zips as [release v2.0](https://github.com/DeathThoughts/Deaths-Kernel/releases/tag/v2.0)
+  on 28 December 2026. Its text says that this is a test version. A cloud session cannot publish or edit a release there.
 
 ## Checked on 27 December 2026
 
