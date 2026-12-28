@@ -57,7 +57,8 @@ class KmiTest(unittest.TestCase):
     def check(self, *folders, **kwargs):
         kernel = kernel_kmi.read_symvers(self.root / 'Module.symvers')
         signed = kwargs.pop('signed', ())
-        return [(p.kind, p.symbol) for p in kernel_kmi.check(kernel, kernel_kmi.read_modules(folders, signed), **kwargs)]
+        modules = kernel_kmi.read_modules(folders, signed)
+        return [(p.kind, p.symbol) for p in kernel_kmi.check(kernel, modules, **kwargs)]
 
     def test_a_module_of_the_set_provides_symbols_and_the_kernel_others(self):
         folder = self.write('vendor', 'a.ko', imports={'printk': 0x11111111, 'module_layout': 0x22222222},

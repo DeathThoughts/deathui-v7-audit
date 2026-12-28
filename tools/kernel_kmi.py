@@ -85,11 +85,13 @@ def check(kernel, modules, unprotected=frozenset(), protected=frozenset()):
         # The kernel enforces the two GKI rules only when it was built with KMI symbol lists.
         if unprotected and not module.signed:
             for symbol in sorted(set(module.exports) & protected):
-                problems.append(Problem('protected export', module.name, symbol, 'a signed GKI module has to export it'))
+                problems.append(Problem('protected export', module.name, symbol,
+                                        'a signed GKI module has to export it'))
         for symbol, crc in sorted(module.imports.items()):
             if symbol in kernel:
                 if kernel[symbol] != crc:
-                    problems.append(Problem('crc', module.name, symbol, f'wants {crc:#010x}, kernel has {kernel[symbol]:#010x}'))
+                    detail = f'wants {crc:#010x}, kernel has {kernel[symbol]:#010x}'
+                    problems.append(Problem('crc', module.name, symbol, detail))
                 continue
             found = providers.get(symbol)
             if not found:

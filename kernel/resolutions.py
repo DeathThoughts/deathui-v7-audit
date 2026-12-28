@@ -47,7 +47,9 @@ R['fs/f2fs/file.c'] = ['''
 ''']
 # The merge that brought android14-6.1 into the device tree doubled these two lines: the second one unlocks
 # a lock that nothing holds.
-E['fs/f2fs/file.c'] = [('\n\t\tf2fs_allocate_new_section(sbi, CURSEG_COLD_DATA_PINNED, false);\n\t\tf2fs_unlock_op(sbi, &lc);\n', '')]
+E['fs/f2fs/file.c'] = [
+    ('\n\t\tf2fs_allocate_new_section(sbi, CURSEG_COLD_DATA_PINNED, false);\n\t\tf2fs_unlock_op(sbi, &lc);\n', ''),
+]
 # Upstream moved the extent trees behind these checks. Samsung's dumps stay with each check.
 R['fs/f2fs/inode.c'] = ['''
 	if (!sanity_check_extent_cache(inode, node_page)) {
@@ -78,8 +80,10 @@ R['fs/f2fs/gc.c'] = [
 E['fs/f2fs/gc.c'] = [
     ('\tunsigned int freed_secs = 0;\n\tint gc_mode, gc_type;\n\tunsigned int freed_secs = 0;\n',
      '\tunsigned int freed_secs = 0;\n\tint gc_mode, gc_type;\n'),
-    ('\tfor (segno = MAIN_SECS(sbi); segno <= end_secno; segno++) {\n\t\tif (!test_bit(segno, FREE_I(sbi)->free_secmap))\n',
-     '\tfor (secno = MAIN_SECS(sbi); secno <= end_secno; secno++) {\n\t\tif (!test_bit(secno, FREE_I(sbi)->free_secmap))\n'),
+    ('\tfor (segno = MAIN_SECS(sbi); segno <= end_secno; segno++) {\n'
+     '\t\tif (!test_bit(segno, FREE_I(sbi)->free_secmap))\n',
+     '\tfor (secno = MAIN_SECS(sbi); secno <= end_secno; secno++) {\n'
+     '\t\tif (!test_bit(secno, FREE_I(sbi)->free_secmap))\n'),
     # upstream's error code; `err` is 0 here, so a read-only file system would report that it was resized
     ('\tif (f2fs_readonly(sbi->sb)) {\n\t\tthaw_super(sbi->sb);\n\t\treturn err;\n',
      '\tif (f2fs_readonly(sbi->sb)) {\n\t\tthaw_super(sbi->sb);\n\t\treturn -EROFS;\n'),
@@ -141,7 +145,8 @@ allocate:
 ]
 E['fs/f2fs/segment.c'] = [
     ('\t\tmax_secno = min(sbi->pinned_area_max_secno, MAIN_SECS(sbi));\n\t\thint = 0;\n',
-     '\t\tmax_secno = min(sbi->pinned_area_max_secno, MAIN_SECS(sbi));\n\t\ttotal_secs = min(total_secs, max_secno);\n\t\thint = 0;\n'),
+     '\t\tmax_secno = min(sbi->pinned_area_max_secno, MAIN_SECS(sbi));\n'
+     '\t\ttotal_secs = min(total_secs, max_secno);\n\t\thint = 0;\n'),
     # change_curseg() returns an int upstream now. Samsung's shutdown workaround after the check of sum_page can
     # never run (that check returns on the same error) and has a bare return.
     ('\t/* W/A - prevent panic while shutdown */\n\tif (unlikely(ignore_fs_panic && IS_ERR(sum_page))) {\n'
@@ -154,7 +159,8 @@ R['fs/f2fs/f2fs.h'] = ['both']  # the device tree's statistics types, then the g
 # mark, no file of /data gets into it. The fault that was repaired there was a shortcut in f2fs_vm_page_mkwrite(), and
 # that stays out.
 E['fs/f2fs/data.c'] = [
-    ('\t\tblock_nr = map->m_pblk + block_in_file - map->m_lblk;\n\n\t\tif (!PageUptodate(page) && (!PageSwapCache(page) &&',
+    ('\t\tblock_nr = map->m_pblk + block_in_file - map->m_lblk;\n\n'
+     '\t\tif (!PageUptodate(page) && (!PageSwapCache(page) &&',
      '\t\tblock_nr = map->m_pblk + block_in_file - map->m_lblk;\n\t\tSetPageMappedToDisk(page);\n\n'
      '\t\tif (!PageUptodate(page) && (!PageSwapCache(page) &&'),
 ]
