@@ -175,6 +175,8 @@ The script checks neither the firmware nor the copy. This read-only command comp
 cd /dev/block/by-name; for a in *_a; do p=${a%_a}; case $p in boot|dtbo|init_boot|vbmeta|vbmeta_system|vendor_boot) continue;; esac; cmp -s $a ${p}_b && echo $p same || echo $p DIFFERENT; done
 ```
 
+Both recoveries also bring an old `snapuserd`, of Android 12.1, in `first_stage_ramdisk/system/bin`. It does nothing in normal use. After an update of Android's own kind the phone's start image would take it, and the kernel stops with a panic: seen with both on the [virtual phone](TESTING-WITHOUT-A-PHONE.md#the-virtual-phone). The recoveries can stay as they are, because a package for such an update can bring a newer one that wins over it. See [updates](OTA.md#the-repair-that-the-package-brings).
+
 The slot buttons of our OrangeFox and TWRP copy the firmware by themselves. Both images have the slot service of the pinned device tree (`boot_control/` at `55a10875`). Before it selects the other slot, it compares the same partitions, copies the ones that differ and reads them back, and it stops if the other slot's bootloader has a higher binary revision. `/vendor/bin/hw/android.hardware.boot@1.2-service.a55x --audit` only compares them. This was read in the source and never run. Android still starts only from the slot that DeathUI was installed in.
 
 ## Compare existing images offline
