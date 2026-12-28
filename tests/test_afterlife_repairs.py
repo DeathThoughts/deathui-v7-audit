@@ -84,6 +84,9 @@ class TryTests(unittest.TestCase):
             theirs[int(place):int(place) + len(own)] = own
         self.assertEqual(ours, theirs)
 
+    def test_it_describes_the_hole_like_the_hook(self):
+        self.assertEqual(re.findall(r"(?m)^HOLE='(.*)'$", self.SCRIPT.read_text()), [f'M 0,0 L 0,0 {HOLE}@dp'])
+
     def test_it_changes_nothing_for_good(self):
         text = self.SCRIPT.read_text()
         self.assertNotRegex(text, r'remount|/dev/block|by-name|/data/adb/modules')
