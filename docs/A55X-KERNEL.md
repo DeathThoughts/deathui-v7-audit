@@ -94,7 +94,8 @@ The maintainer created [DeathThoughts/Deaths-Kernel](https://github.com/DeathTho
 - `build.sh` makes a zip with one command. The settings and the symbols are the ones of the workflow here. In a clone, the
   name of the kernel would end in the commit, so the script leaves an empty `.scmversion`.
 - Its workflow *Build* runs by hand and gives each zip a download of its own.
-- The four zips that the script made from a clone here on 28 December 2026 passed the checks above: the emulated start
+  [Run 52384216776](https://github.com/DeathThoughts/Deaths-Kernel/actions/runs/52384216776) made the four zips for the
+  testers from commit 9ce94ba0f, on 28 December 2026. Downloaded again, they passed the checks above: the emulated start
   with the modules of both models, the flashing in both recoveries and their choice of modules.
 - A repair of the kernel belongs in both places: as a commit there, and in `kernel/resolutions.py` here.
 - A cloud session cannot publish a release there. The maintainer does that.
