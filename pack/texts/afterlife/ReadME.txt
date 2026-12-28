@@ -3,7 +3,7 @@ One UI 9 and Android 17 for the Galaxy A55 5G, SM-A556B and SM-A556E.
 
 This is the public release. It has Afterlife, a page in Settings with switches for things that Samsung hides or does not allow. All switches are off at first.
 
-What was tried on phones: BUILD 1 runs on both models. This is BUILD 2. It repairs Bluetooth headphones and USB devices, and it gives One UI and the Wi-Fi the settings of the A55 instead of those of the Galaxy S26 FE. No phone has run it yet. If the installer or anything else gives you trouble, tell us what it says.
+What was tried on phones: BUILD 1 runs on both models. This is BUILD 3. It repairs Bluetooth headphones, USB devices and the black ring around the front camera, and it gives One UI and the Wi-Fi the settings of the A55 instead of those of the Galaxy S26 FE. No phone has run it yet. If the installer or anything else gives you trouble, tell us what it says.
 
 If the phone has DeathUI 9 now, go to UPDATE. The next two parts are for a phone with the stock firmware or another ROM.
 
@@ -31,7 +31,7 @@ INSTALL
 
 UPDATE
 
-From BUILD 1 you do not need this zip. There is a small one of about 8 MB, DeathUI-9-Revived-Update-BUILD-1-to-2.zip. If the phone has root, turn off SUSFS first and restart once. Then flash the small zip in the recovery and restart to the system. Do not choose Format Data. The first start takes longer than usual, as in step 7 of INSTALL. This happens only once.
+From BUILD 1 or BUILD 2 you do not need this zip. There is a small one of about 19 MB, DeathUI-9-Revived-Update-to-BUILD-3.zip. If the phone has root, turn off SUSFS first and restart once. Then flash the small zip in the recovery and restart to the system. Do not choose Format Data. The first start takes longer than usual, as in step 7 of INSTALL. This happens only once.
 
 From Beta 1 or an Experimental version:
 
@@ -67,11 +67,11 @@ OPTIONAL
 
 GOOD TO KNOW
 
-- The build number of this version is DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 2].
+- The build number of this version is DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 3].
 - If the phone does not start any more, choose Format Data in the recovery. That erases the phone. If it still does not start, go back to stock.
 - To go back to stock, flash the same stock firmware in Odin. This erases the phone again.
-- Bluetooth headphones: the processor encodes the sound for them, because they stayed silent when the audio chip of the phone did it. In Developer options this is the switch Disable Bluetooth A2DP hardware offload, and it is on from the start. If your headphones are silent, look there: the phone keeps what you chose before this version. The way over the chip has a fix now, but nobody has heard it on a phone yet. To help, turn the switch off, play music, and tell us if you hear it.
-- When you turn Developer options off, Android wants to restart the phone because of that switch. The switch stays on, and the headphones keep working.
+- Bluetooth headphones: the audio chip of the phone encodes the sound for them, as in Samsung's own system. In BUILD 1 they stayed silent like that. This has a fix now, but nobody has heard it on a phone yet. If your headphones are silent, turn on Disable Bluetooth A2DP hardware offload in Developer options, restart, and tell us which headphones they are. The processor does the work then.
+- Did you turn that switch on before this version? The phone keeps it, and your headphones play as before. Turn it off to help us test the fix.
 - USB devices: Samsung's protection works again. After a restart, unlock the phone once before you use USB, also with a PC. Plug in new devices while the phone is unlocked: with a locked screen they get power and nothing else.
 - Knox Guard is out. It is Samsung's remote lock for phones that are paid in instalments, and it could not run here: the A55 does not have the part that this version of it needs.
 - There are no updates over the air. The updater is switched off, so Settings has no Software update. New versions have to be flashed by hand.

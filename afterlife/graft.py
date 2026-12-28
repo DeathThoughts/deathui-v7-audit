@@ -19,8 +19,7 @@ Everything in the image stays byte-for-byte the same except:
     phone recompiles the changed code from its new dexes on first boot. The freed blocks take the
     bigger new files, so the image keeps its exact size (erofs.Graft, proven in grafttest);
   * the two apps of Knox Guard, removed. One dies at every start on the A55, the other only watches
-    over it, and hooks.txt keeps their service from starting;
-  * the placeholder of that AI model, removed. The Galaxy Store put 1.5 GB in its place, for nothing.
+    over it, and hooks.txt keeps their service from starting.
 
 This touches the boot path, so it refuses if any expected file or string is missing rather than
 guess. It does not flash anything; it writes a new image file for the pack to install.
@@ -53,11 +52,11 @@ REMOVE_DIRS = [SYS + "/framework/arm64", SYS + "/framework/oat", SYS + "/priv-ap
                SYS + "/priv-app/MultiSoundSetting/oat"]
 REMOVE_APPS = [SYS + "/priv-app/KnoxGuard", SYS + "/priv-app/SIAAgent"]
 
-DISPLAY_ID = "DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 2]"
+DISPLAY_ID = "DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 3]"
 DONOR = "S741BXXS3AZK1"
 # Goes up with every build that changes an app or the framework, or a phone with the build before keeps what it read from
 # that one.
-REVIVED = DONOR + ".rev4"
+REVIVED = DONOR + ".rev5"
 # The lines that make it an update. The package manager compares the fingerprints and reads the apps again, and the search
 # of Settings compares the incremental and indexes the new page. init makes ro.build.fingerprint out of the incremental.
 # ro.build.PDA has the same text and stays: Knox, DualDAR and the themes take that one apart like a Samsung version.
@@ -65,11 +64,6 @@ VERSION_LINES = {
     SYS + "/build.prop": ["ro.system.build.fingerprint", "ro.system.build.version.incremental", "ro.build.version.incremental"],
     SYS + "/system_ext/etc/build.prop": ["ro.system_ext.build.fingerprint", "ro.system_ext.build.version.incremental"],
 }
-# Bluetooth headphones stay silent on both models when the audio chip encodes for them, and the Bluetooth app chooses the
-# chip for SBC, aptX and SSC. This is the switch "Disable Bluetooth A2DP hardware offload" of the developer options, turned
-# on: the app and its native library read it and then encode everything themselves, as they always do for AAC. It is only a
-# default. Whoever used the switch keeps their own value, and it still works in both directions.
-#
 # With the motion smoothness on Adaptive the screen changes between 60 and 120 Hz. On this kind of panel the eye can see that
 # in the dark, so One UI stays at 120 Hz below a brightness or a light around the phone, and again in bright sun. The limits
 # are built into framework.jar, and ours has those of the donor's screen (89,91 and 260,2500). It asks these two properties
@@ -79,7 +73,6 @@ VERSION_LINES = {
 # version that the phone tells other devices has another name, and the option to turn Bluetooth on again the next day did not
 # exist, so Settings hides it. Both values are from EZJ1's product partition.
 DEFAULTS = {
-    "persist.bluetooth.a2dp_offload.disabled": "true",
     "persist.dm.passive.display_brightness": "84,84",
     "persist.dm.passive.ambient_brightness": "200,3500",
     "bluetooth.device_id.version": "0x0201",

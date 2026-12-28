@@ -8,9 +8,11 @@ the box**, and as long as all are off the system answers like Beta 1, but
 for the whole phone and not for one user.
 
 The public release runs on [both models](#on-a-phone), as the maintainer reported on 26 December 2026. That is
-BUILD 1. **BUILD 2 is [built as a pack](#the-pack)** since 27 December 2026, and no phone has run it yet. It repairs [Bluetooth headphones](#bluetooth-headphones) and [USB devices](#usb-devices-otg), it
+BUILD 1. **BUILD 2 is [built as a pack](#the-pack)** since 27 December 2026. It repairs [Bluetooth headphones](#bluetooth-headphones) and [USB devices](#usb-devices-otg), it
 [describes the A55 to the system](#what-the-system-knows-about-the-phone), and it brings the A55's
-[Wi-Fi settings](#wi-fi-settings), [flip covers](#flip-covers) and [files over Bluetooth](#files-over-bluetooth) back. No phone has shown any of this. Of the switches
+[Wi-Fi settings](#wi-fi-settings), [flip covers](#flip-covers) and [files over Bluetooth](#files-over-bluetooth) back. **BUILD 3** is a
+[small update zip](#the-pack) since 28 December 2026. It repairs [the ring around the front camera](#the-ring-around-the-front-camera) too,
+and Bluetooth headphones need no switch any more. No phone has run either of them yet, or shown any of this. Of the switches
 only *Network speed* has been seen working: the rest of this file was read from the image or built and checked on a
 computer. Until a tester reports what a switch did, treat it as *compiled and checked offline, not tested on a phone*.
 
@@ -112,36 +114,35 @@ vendor the type of the device and the format that the chip has to encode. One UI
 driver of the A55 looks for its own names, finds neither, and never opens the path from the chip to the headphones. It is the
 same file in the vendors of both models.
 
-BUILD 2 has two answers:
+**The repair** has no switch (`afterlife/bt_audio.py`). 52 bytes of `libaudiopolicymanagerdefault.so` change. When headphones
+connect, the format goes out under the name `l_deathui=1;connect=128;format`. The library does not look into a name, so the driver
+finds both of its own next to the new ones. Every other message is the same as before.
 
-1. **The chip's path, as on the stock system** (`afterlife/bt_audio.py`). 52 bytes of `libaudiopolicymanagerdefault.so` change. When
-   headphones connect, the format goes out under the name `l_deathui=1;connect=128;format`. The library does not look into a name,
-   so the driver finds both of its own next to the new ones. Every other message is the same as before.
-2. **Encoding by the processor, as the default** until a phone has shown that the first answer works. It is a new last line in the
-   system's `build.prop`, `persist.bluetooth.a2dp_offload.disabled=true`, which does the same as the switch in Developer options.
+BUILD 2 was careful: it had the repair, but let the processor encode as the default. The maintainer does not want that in a ROM that
+calls itself stable (28 December 2026), so BUILD 3 leaves the choice to the Bluetooth app again, as on the stock system. The switch in
+Developer options still works. The phone keeps it for whoever turned it on, and has to forget it before the chip gets anything to do.
 
-The maintainer would rather have the chip do it, as on the stock system. If testers hear music over it on both models, the
-default goes out again before the pack is built.
-
-- **Tried on a computer, not on a phone.** The functions of the library and of the A55's driver ran in an emulator. The old message
-  never opens the path. The new one opens it when headphones connect. It closes when they leave and opens again after a change of
-  the codec. While the processor encodes, it stays closed.
+- **Samsung does the same.** On 28 December 2026 every function of our system was compared with the A55's own One UI 9 (EZJ1, a
+  reference only), in [run 52359627013](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/52359627013). The
+  policy library of the A55 builds this message from `connect`, `disconnect` and `format`, the old names.
+- **The rest of the way is the same as there.** The class of the Bluetooth app that chooses between the chip and the processor
+  (`A2dpServiceHelper`) has no difference. One method next to it, `setActiveDevice`, has a small one that the comparison does not name. It
+  only reads the choice. The function that tells the radio to begin has another, a debug log for the radio of another maker, and it does
+  nothing while the phone's debug level is low, as it is on the SM-A556B. The library between the Bluetooth app and the driver is the same file,
+  and the driver reads the codec from it with the same code.
+- **Tried on a computer, not on a phone.** The functions of the library and of the A55's driver ran in an emulator. The message of
+  BUILD 1 never opens the path. Ours and the one of the A55's own One UI 9 open it when headphones connect. It closes when they leave
+  and opens again after a change of the codec. The second message without a format, which the system sends right after the first, does not
+  close it. While the processor encodes, the path stays closed.
 - **What it does not cover.** Two pairs of headphones at the same time: when one leaves, the driver closes the path, and the other
   one could stay silent until it connects again.
-- **Who reads the property.** Three programs in the image, and none in the two vendor images: the Bluetooth app at every connection and
-  codec change, its native library when Bluetooth starts, and Settings. With `true` the first two encode every codec
-  themselves. The app only ever gave SBC, aptX and SSC to the chip. AAC and LDAC never went there, and calls do not use this path.
-- **It is a default.** The phone keeps a value that was chosen before, and that one wins. For whoever has the switch on nothing changes.
-  Whoever turned it on and off again has the chip.
+- **Who reads the property** behind the switch, `persist.bluetooth.a2dp_offload.disabled`. Three programs in the image, and none in the
+  two vendor images: the Bluetooth app at every connection and codec change, its native library when Bluetooth starts, and Settings. With
+  `true` the first two encode every codec themselves. The app only ever gave SBC, aptX and SSC to the chip. AAC and LDAC never
+  went there, and calls do not use this path.
 - **No patched Bluetooth module.** `com.android.bt.apex` stays as Samsung signed it, because the message is not made there. UN1CA does
   rebuild that module, but for other things: feature flags of its phones and VaultKeeper. For the Galaxy A53 it takes the whole audio
   service, with this library, from the phone's own firmware. Its fork for the Galaxy S20+ had the same silence and used the property.
-- **The price of the default.** The processor has a little more to do while music plays. And while the switch is on, Android restarts
-  the phone when someone turns Developer options off. It asks first, and the switch stays on.
-
-**To see the default on a phone** that has used the switch, the stored value has to go first. With root:
-`adb shell su -c "resetprop -p -d persist.bluetooth.a2dp_offload.disabled"`, then restart. After that
-`adb shell getprop persist.bluetooth.a2dp_offload.disabled` prints `true` on BUILD 2 and nothing on BUILD 1.
 
 ## USB devices (OTG)
 
@@ -177,7 +178,8 @@ the bottom, and the hole sticks out below it. The same happens with the phone on
   `0,0-1080,80` for the window. It also shows the ring switched on when an app opened the front camera, and off again three minutes later.
 - **Nothing is missing from the phone's own files.** The A55's One UI 9 describes the hole and the ring with the same values as its
   One UI 7. They turn the ring on: System UI by itself has none. Between the two versions of One UI 9, the class that draws this
-  window is one of the few in System UI whose code differs.
+  window is one of the few in System UI whose code differs, in the two methods that set its size (`updateCutout`). So Samsung had to
+  do something about it for the A55 too.
 - **The repair** has no switch (`CutoutHook`). It is in the one place of `framework.jar` that reads the description. A line from the first
   point to itself keeps the point, and draws nothing either. The rectangle is the one of One UI 7 again, for System UI and for every app.
   By its code, the status bar also keeps clear of the hole again when the phone is on its side: it only does so for a hole that
@@ -375,7 +377,7 @@ screen, phone, Recovery, Download and Fastboot.
 3. `afterlife/check_art.py` compiles both with the image's own tools, compares them, and makes the two
    compile profiles again.
 4. `afterlife/graft.py` puts everything into the image and takes the two apps of Knox Guard out →
-   **`9abd7f75…`** (`corrected_system`, what the pack ships). The images before it were `4b72cb7a…` (BUILD 1),
+   **`b374f0a7…`** (`corrected_system`, BUILD 3). The images before it were `9abd7f75…` (BUILD 2), `4b72cb7a…` (BUILD 1),
    `af94077a…` (Experimental 2) and `09220064…` (Experimental 1).
 
 Eleven files change: `framework.jar`, `services.jar`, `knoxsdk.jar`, `SecSettings.apk`,
@@ -385,18 +387,18 @@ for [Wi-Fi](#wi-fi-settings), [covers](#flip-covers) and [files over Bluetooth](
 so are the [two apps of Knox Guard](#no-knox-guard) (6 files). Every other file stays the same, and so does the size,
 **6,429,159,424 bytes**, so it still flashes for anyone who wrote Beta 1 from a PC.
 
-Build number: `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 2]`. The fingerprints and
-the *incremental* get a `.rev4` as well (`.rev3` in BUILD 1). That is what makes the phone treat the image as an update:
+Build number: `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 3]`. The fingerprints and
+the *incremental* get a `.rev5` as well (`.rev3` in BUILD 1). That is what makes the phone treat the image as an update:
 Android reads the apps again, and the search of Settings finds the new page, without a wipe. So this
 number has to go up with every build that changes an app or the framework. `ro.build.PDA` keeps the firmware's own text, because Knox and the themes take it apart.
 
 ### Checks that ran (computer only)
 
 - The image's **own `dex2oat64`** verified every changed file, class by class: framework
-  43506→43512 (6 new), services 18924→18937 (13 new), knoxsdk 1043 (0 new), SecSettings 36336→36360
+  43506→43513 (7 new), services 18924→18937 (13 new), knoxsdk 1043 (0 new), SecSettings 36336→36360
   (24 new), MultiSoundSetting 7491→7492 (1 new). **No class got worse, and all of ours are fully
   verified.**
-- The image's **own runtime** loaded our 19 classes in the three jars, each from the right
+- The image's **own runtime** loaded our 19 classes of BUILD 2 in the three jars, each from the right
   place, and ran the guard: it counts, turns the switches off on the third start, and cannot take
   Android down with it. 2,843 answers of the changed classes in `framework.jar` were compared with
   Beta 1: never touched and turned off give the same answers, and turned on changes only what the
@@ -409,8 +411,10 @@ number has to go up with every build that changes an app or the framework. `ro.b
   full check that an installation makes refused a changed app.
 - `fsck.erofs` is clean. The kernel mounts the image, and a comparison of every file with the Beta 1
   image shows only the changes above.
-- Made twice from empty folders, the image is the same byte for byte.
-- The whole test suite passes (350 tests on 27 December 2026).
+- BUILD 1 and BUILD 2 are the same byte for byte, made here and in Actions. BUILD 3 was made here only.
+- Four files of BUILD 3 differ from BUILD 2, out of 6,933 entries compared: `framework.jar` with [one more hook](#the-ring-around-the-front-camera), its
+  profile, and the two `build.prop` with the new number and without the default for Bluetooth.
+- The whole test suite passes (385 tests on 28 December 2026).
 
 ### The first start is slower, once
 
@@ -459,6 +463,14 @@ copy was not compared with the one above yet.
 
 That is BUILD 1, and it is the one that the maintainer has given to people.
 
+**BUILD 3**, for testers, is a small zip for a phone with BUILD 1 or BUILD 2, without Format Data:
+`DeathUI-9-Revived-Update-to-BUILD-3.zip`, 18,809,147 bytes, SHA-256
+`13ce524145d1f6ddda66e44c16921b0797dfc139a416fb49e574b18eeda3d005`. `pack/make_update.py` made it on a computer that has the three
+images. The installer writes only what differs, and first compares the whole partition, with the new blocks in it, with the hash of
+BUILD 3. So one zip is enough for both builds. It was tried with the installer's own code over the real images of BUILD 1 and BUILD 2:
+one changed byte is refused, both become BUILD 3 with the pinned hash, and a second run is harmless. It stays that small only as long as
+the big files stay where BUILD 1 has them, see `HOLD` in `afterlife/graft.py`. The whole pack of BUILD 3 is not built yet.
+
 **BUILD 2**, for testers until one of them reports it:
 
 [`DeathUI-9-Revived.zip`](https://nightly.link/neguinmaisbrabo-design/deathui-v7-audits/actions/artifacts/17980007919.zip),
@@ -469,10 +481,8 @@ That is BUILD 1, and it is the one that the maintainer has given to people.
 
 A phone with BUILD 1 does not need the 7 GB: `DeathUI-9-Revived-Update-BUILD-1-to-2.zip` (7,388,808 bytes, SHA-256
 `cbeca81656e05cc94c19d73adb46e8221d7cad7324463e6b69603d88eb398c92`) changes BUILD 1 into BUILD 2 without Format Data. It
-was made on a computer and is not in the run: 1,894 of the 1.57 million blocks differ from BUILD 1. That works only as long as the big files stay where BUILD 1 has them, see `HOLD` in
-`afterlife/graft.py`. `pack/make_update.py` makes it on a computer that has both images. It was tried with
-the installer's own code over the real image of BUILD 1. One changed byte is refused, BUILD 1 becomes BUILD 2 with the pinned hash,
-and a second run is harmless. In Actions the installer also updates a small sample from both recoveries.
+was made on a computer and is not in the run: 1,894 of the 1.57 million blocks differ from BUILD 1. It was tried like the one of
+BUILD 3. In Actions the installer also updates a small sample from both recoveries.
 
 [Run 51668930626](https://github.com/neguinmaisbrabo-design/deathui-v7-audits/actions/runs/51668930626) on 24 December
 2026, commit 3bd4784, made it. The image came out with the pinned hash. The real zip was then installed over the stock
@@ -521,21 +531,25 @@ these files belong to another framework and deletes them at the first start (tri
 
 ## For a tester (English)
 
-### The two repairs of BUILD 2, on BUILD 1
+### Three repairs of BUILD 3, on BUILD 1 or BUILD 2
 
-[`try_repairs.sh`](../afterlife/try_repairs.sh) puts them into a running phone for a test. It needs root, writes to no
-partition, and a restart takes everything back. A copy from before 28 December 2026 stops on every phone and says that
+[`try_repairs.sh`](../afterlife/try_repairs.sh) puts them into a running phone for a test. It needs root and writes to no
+partition. A restart takes everything back but `ring`. A copy from before 28 December 2026 stops on every phone and says that
 the system is not BUILD 1, because Android's shell takes one of its names. Copy it to the Download folder of the
 phone, then:
 
 ```
 adb shell su -c 'sh /sdcard/Download/try_repairs.sh bluetooth'
 adb shell su -c 'sh /sdcard/Download/try_repairs.sh log'
+adb shell su -c 'sh /sdcard/Download/try_repairs.sh ring'
 adb shell su -c 'sh /sdcard/Download/try_repairs.sh usb'
 ```
 
 - `bluetooth`: connect the headphones, choose SBC, aptX or SSC in Developer options, and play music for a minute. AAC says nothing,
   because the chip never encodes it. Is there sound? Then run `log` and send what it prints. It takes the Bluetooth addresses out.
+- `ring`: open the camera app and change to the front camera. The black ring around the hole should be a whole circle. It prints the
+  hole before and after, `Rect(507, 23 - 573, 89)` and `Rect(507, 0 - 573, 89)`. It is an overlay with the A55's description and the line
+  that the repair adds, and it stays until `try_repairs.sh ring off`. BUILD 3 does not need it, and does not mind it.
 - `usb`: unlock the phone, run it, and plug in a stick or a mouse. Run it in a terminal app on the phone if the PC and the device need
   the same port.
 

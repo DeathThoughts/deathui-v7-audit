@@ -58,7 +58,7 @@ Left out of the DeathUI 8 list:
 | DeathUI 8 Elite V7 | `DeathUI-ELITE [A55X] [S731BXXS5AZBB] [STABLE - BUILD 7]` |
 | Frozen DeathUI 9 | `DeathUI 9 [A55X]` |
 | DeathUI 9 of this pack | `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [BETA - BUILD 1]` |
-| The public release of DeathUI 9 | `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 1]`, then `BUILD 2` |
+| The public release of DeathUI 9 | `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 1]`, then `BUILD 2` and `BUILD 3` |
 
 The second bracket is the firmware that the ROM was ported from, not the firmware of the phone. A later version needs a new `BUILD_NUMBER` in the script. `ro.hdeath.rom.version` stays at 1.0.5.
 

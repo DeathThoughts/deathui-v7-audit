@@ -72,9 +72,9 @@ def sample_update(pack, lock, inputs, installer, output, hole=0):
             file.write(random.Random(start).randbytes(length))
         file.seek(0)
         system = {'bytes': size, 'sha256': hashlib.file_digest(file, 'sha256').hexdigest()}
-    update = {'name': f'{pack["name"]} - Update', 'file': 'Update.zip', 'from': {'name': pack['name'], **pack['corrected_system']}}
+    update = {'name': f'{pack["name"]} - Update', 'file': 'Update.zip', 'from': [{'name': 'BUILD 1', **pack['corrected_system']}]}
     pack = pack | {'corrected_system': system, 'update': update}
-    make_update.build(pack, lock, inputs / update['from']['sha256'], path, installer, output / update['file'])
+    make_update.build(pack, lock, [inputs / update['from'][0]['sha256']], path, installer, output / update['file'])
     return pack
 
 

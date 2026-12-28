@@ -29,7 +29,7 @@ A fourth fault came with a tester's logs the same day and is **not fixed in Beta
 - **Evidence.** On the SM-A556B the earbuds' own log shows no opened stream in 27 minutes of SSC over the chip, and 12 in 31 minutes of SSC in software. The [record](RUNTIME-TEST-MATRIX.md#ssc-over-the-audio-chip-is-silent) has the numbers, the limits and a test without root.
 - **Until then.** Choose AAC in the developer options. The switch *Disable Bluetooth A2DP hardware offload* there brings the sound back on both models, as the maintainer reported on 26 December 2026.
 - **Cause.** The donor's system announces the headphones to the audio driver with names that the driver of the A55 does not know.
-- **Fix.** [BUILD 2 of the public release](AFTERLIFE.md#bluetooth-headphones) sends the old names too, and has that switch on by default. For Beta 1 it would mean a new system image.
+- **Fix.** [BUILD 3 of the public release](AFTERLIFE.md#bluetooth-headphones) sends the old names too. For Beta 1 it would mean a new system image.
 
 A fifth fault is in the same bug report and is **not fixed** in Beta 1 or in Experimental 1: every start waits 75 seconds for a Knox Guard service that the A55 does not have. [Experimental 2](AFTERLIFE.md#no-knox-guard) does not start Knox Guard any more, and [an SM-A556E](AFTERLIFE.md#on-a-phone) has shown that the service is gone.
 

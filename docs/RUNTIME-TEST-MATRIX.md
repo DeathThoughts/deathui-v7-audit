@@ -259,7 +259,7 @@ On 23 December 2026 the second tester sent a bug report of the SM-A556B and the 
 
 **Result.** The maintainer's report of 26 December 2026 is that this switch brings the sound back on both models. What SBC and aptX do over the chip was not reported by itself.
 
-**Fix.** [BUILD 2 of the public release](AFTERLIFE.md#bluetooth-headphones) sends the driver the names that it knows, and so far keeps the switch on by default. No phone has shown either yet. With BUILD 1 and root, [a script](AFTERLIFE.md#the-two-repairs-of-build-2-on-build-1) tries the first one. Beta 1 stays as it is.
+**Fix.** [BUILD 3 of the public release](AFTERLIFE.md#bluetooth-headphones) sends the driver the names that it knows, like the A55's own One UI 9, and needs no switch. No phone has shown it yet. Whoever has turned *Disable Bluetooth A2DP hardware offload* on has to turn it off first, because the phone keeps it. With BUILD 1 or BUILD 2 and root, [a script](AFTERLIFE.md#three-repairs-of-build-3-on-build-1-or-build-2) tries the same. Beta 1 stays as it is.
 
 ## Registering a face stays black
 
@@ -347,7 +347,8 @@ If Wi-Fi does not come on, please send `adb bugreport` before anything else. Fla
 
 ## The ring around the front camera
 
-[The next image repairs it](AFTERLIFE.md#the-ring-around-the-front-camera). BUILD 1 and BUILD 2 cut the ring off.
+[BUILD 3 repairs it](AFTERLIFE.md#the-ring-around-the-front-camera). BUILD 1 and BUILD 2 cut the ring off. With root,
+[a script](AFTERLIFE.md#three-repairs-of-build-3-on-build-1-or-build-2) shows the repair on them.
 
 1. Open the camera app and change to the front camera. A black ring grows around the hole. It should be a whole circle.
 2. Turn the phone on its side, both ways, and look again.
