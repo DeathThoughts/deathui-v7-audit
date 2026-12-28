@@ -39,6 +39,7 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_afterlife_*.py'
           # The texts of its pack name the switches and the build number.
           python3 -m unittest tests.test_deathui_pack
+          python3 -m unittest tests.test_kernel_merge
           python3 -c "import json; json.load(open('afterlife/toggles.json')); json.load(open('afterlife/pins.json'))"
       - name: The assets are the ones the script makes
         run: |
