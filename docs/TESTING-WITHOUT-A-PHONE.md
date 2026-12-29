@@ -15,6 +15,7 @@ answer about [updates](OTA.md) that was only reasoned had three faults, and each
 | May this program do that? Which label does a device get? | [The compiled SELinux policy](#selinux), seconds |
 | Does a kernel start, and does it take the stock modules? | `tools/kernel_boot.py`, about a minute for each model ([kernel](A55X-KERNEL.md)) |
 | Does Android start? Does an update install? What does the ROM's own code do? | [The virtual phone](#the-virtual-phone), two minutes until the test runs |
+| How does a page of Settings look, and what do its buttons do? | [`page.py`](#the-page-for-updates) in a virtual phone that stays on, 20 seconds for each try |
 | Does a zip install in our recoveries? | `pack/try_install.py`, on an arm64 machine such as a runner of Actions |
 | Does changed Java code pass the phone's compiler? | `afterlife/check_art.py`, ten minutes |
 | Will a workflow pass? | Its steps, run here one after the other in a fresh clone. Collect every error, repair them together, push once |
@@ -109,28 +110,77 @@ phone/start.py b --disk work/disk --kernel work/Image --from a --slot b        #
 
 `update.py --trial` makes up a change for any system image, and `--wrong-base` makes a package that has to be refused.
 
-### Updates over a network, without root
+### A phone that stays on
 
-This is how people would get them. A small program asks the engine in the rights of Settings, `over_the_air.py` serves
-the packages as GitHub Releases does, and init starts the step that the ROM needs after an update. The second update
-goes back to the first slot:
+Each start takes one to two minutes. For many small tries the phone can stay on, and `shell.py` is a root shell in it:
+
+```sh
+mkdir work/shell && cp libksud.so work/shell/ksud
+phone/disk.py --system BUILD-4.img --vendor work/vendor.img --stock work/stock --recovery work/orangefox.img \
+    --script phone/shell.sh --files work/shell --data 1536 --output work/shell-disk
+phone/start.py one --disk work/shell-disk --kernel work/Image --shell --seconds 20000 > work/one.txt &
+echo 'getprop ro.boot.slot_suffix; dmctl list devices' | phone/shell.py run
+phone/shell.py off
+```
+
+It is ready when `work/one.txt` says so. `libksud.so` comes out of the app of the kernel's root. With it a script can take
+the rights of an app, as SELinux sees them: `/data/adb/ksu/bin/su -Z u:r:system_app:s0 1000 -c '...'`. A second phone can run
+at the same time with another port: `--shell 5556`, and `PHONE_PORT=5556` in front of `shell.py` and `page.py`.
+
+### The page for updates
+
+`page.py` opens a page of the Settings app in that phone, presses its buttons and draws it into pictures. The framework, the
+app, its resources and the fonts are the ROM's own, and the page runs in the rights of Settings. There is no system server and
+no window, so a dialog does not show. It leaves `InputChannel is not initialized` in the output.
+
+This makes a build with a throwaway key, a made-up next one, and the packages for the way there and back. `BUILD-4.img` is at
+first a copy of the Beta 1 image, from `pack/fetch.sh` or `pack/patch_system.py`:
 
 ```sh
 openssl req -x509 -newkey rsa:2048 -nodes -sha256 -subj '/CN=Throwaway test key' -keyout test.key -out test.crt
-phone/update.py BUILD-1.img --zip DeathUI-9-Revived-Update-to-BUILD-3.zip --whole init_boot=init_boot.img \
-    --key test.key --certificate test.crt --output updates/build3
-phone/update.py BUILD-3.img --trial --date 1793750234 --key test.key --certificate test.crt --output updates/trial
-phone/over_the_air.py --packages updates prepare --system BUILD-1.img --root-app libksud.so --r8 r8.jar \
-    --output work/over-the-air
-phone/disk.py --system BUILD-1.img --vendor work/vendor.img --stock work/stock --recovery work/orangefox.img \
-    --script phone/over-the-air.sh --files work/over-the-air --data 1536 --output work/air-disk
-phone/over_the_air.py --packages updates serve &
-phone/start.py one --disk work/air-disk --kernel work/Image --network --argument build3
-phone/start.py two --disk work/air-disk --kernel work/Image --network --argument trial --from one --slot b
-phone/start.py three --disk work/air-disk --kernel work/Image --argument none --from two
+pack/build_image.sh BUILD-4.img work/build-4 test.crt        # a quarter of an hour
+cp --sparse=always BUILD-4.img BUILD-5.img
+phone/next_build.py BUILD-5.img experimental
+echo 'en A made-up change' > notes.txt
+for way in '4 5' '5 4'; do
+    set -- $way
+    python3 pack/make_channel.py --old BUILD-$1.img --new BUILD-$2.img --key test.key --certificate test.crt \
+        --start-image SM-A556B=init_boot-b.img SM-A556E=init_boot-e.img --notes notes.txt \
+        --page https://github.com/DeathThoughts --packages https://10.0.2.2:8443/releases/download --output work/to-$2
+done
+mkdir work/server && mv work/to-*/* work/server/
+phone/over_the_air.py work/server &
 ```
 
-`libksud.so` comes out of the app of the kernel's root. Only the test needs it, to take the rights of Settings.
+Then the page can go from BUILD 4 to BUILD 5 in a phone that stays on:
+
+```sh
+cat > install.txt <<'END'
+tap Experimental
+until OFFER 60
+draw offer
+tap Download and install
+until READY|FAILED 1200
+draw ready
+END
+phone/page.py install.txt --server work/server --pictures work/pictures --seconds 1300 \
+    --build work/build-4/out --tools work/build-4/jars --core work/build-4/core
+phone/shell.py off
+phone/start.py two --disk work/shell-disk --kernel work/Image --shell --seconds 20000 --from one --slot b > work/two.txt &
+```
+
+With `--new` the page and `afterlife/update.sh` of the working copy lie over those in the ROM, after
+`afterlife/build.py --page` has made them (30 seconds). So a change shows without a new image. `height=3200` makes the screen
+longer, because `tap` only finds what is on it. `night=1`, `lang=pt-BR` and `font=1.3` change the look, and `show state=FAILED
+trouble=NO_ROOM` puts the page into a state that is hard to reach.
+
+Other pages work as well, the main screen of Settings among them: `--page com.android.settings.homepage.TopLevelSettings`. On 29
+December 2026 its picture showed that our row there had no place for the dot of a new update. Nothing before had shown that. The
+test says of every app that it is installed, so rows show there that a phone would hide.
+
+`leave` goes away from the page and counts the animations before and after. One that goes on costs battery, and the first
+version of the updates page had one. Notifications and jobs are printed. `background started`, `background daily` and `background follow` run what the updates do
+without their page, for example with `--page com.deathui.afterlife.settings.AfterlifeFragment`.
 
 ### A file for a tester
 
@@ -156,8 +206,8 @@ The other words that it takes stand at its top: phones that have to be refused, 
 - `disk.py --grown` lets the files of `/data` also lie in the part that the ROM borrows from `super`.
 - With the program of a root app in the folder of `--files`, as `ksud`, the script starts like the tester's command: the
   shell user asks for root with `su`. The kernel has to have the same root.
-- `start.py --boot NAME=VALUE` changes what the bootloader says: the other model with `em.model=SM-A556E` and
-  `bootloader=A556EXXSABYI4`, a phone with a disabled vbmeta with `veritymode=`, `vbmeta.device_state=` and
+- `start.py --boot NAME=VALUE` changes what the bootloader says: a phone that does not fit with `em.model=SM-A556E` on a disk of
+  the other model, a phone with a disabled vbmeta with `veritymode=`, `vbmeta.device_state=` and
   `vbmeta.avb_version=`.
 - `start.py --recovery SCRIPT` starts the recovery of the slot instead of Android and runs the script there.
   `phone/recovery-slot.sh` presses the slot button like that. TWRP has no `bootctl`: take the one of OrangeFox and add
@@ -183,7 +233,7 @@ needs `lz4`, `gcc-aarch64-linux-gnu` and `qemu-user-static`. What it found is in
 
 The whole log is in `NAME.log` beside the disk.
 
-- `--level 7` also logs what `init` does. Without it a start that hangs looks silent.
+- `--level 7` also logs what `init` does and what SELinux denies. Without it a start that hangs looks silent.
 - `--without FILE` and `--with FILE=PATH` change the first files that the kernel gets. They show whether a file is the
   cause before anything is built: this is how the old `snapuserd` of the recoveries was found.
 - `--from NAME` starts with the disk of an earlier run, so a slow first part runs only once.
@@ -213,10 +263,17 @@ Each of these took time once:
 
 - **Android's shell is mksh.** It has aliases such as `hash`, `type`, `stop` and `login`, and a function with one of
   these names never runs. A test in `tests/test_phone.py` looks for them.
+- **Its numbers have 32 bits.** `$((818688 * 4096))`, the bytes of a `/data` of 3 GB, is negative there, and a check of
+  ours said yes to a phone that it has to refuse. The tests passed, because `bash` has 64 bits. They use `mksh` now where
+  it is installed. Count in KiB or in blocks.
 - **Its tools are toybox and not GNU.** `nsenter`, for example, needs `--` before the command, or it takes the options
   of the command for its own.
 - **A check that has never failed proves nothing.** Toybox's `diff` writes `+line` and not `> line`, so a check that
   looked for `>` called every slot unchanged. Let a check see a change once before you believe it.
+- **No denial of SELinux in `dmesg` proves nothing either.** `keystore2` fails again and again on the virtual phone, and
+  its messages push the older ones out of the kernel log within a minute. An update that seemed to have no denial had
+  only lost them. Count them in `NAME.log` after a start with `--level 7`, and provoke one first, for example with
+  `/data/adb/ksu/bin/su -Z u:r:system_app:s0 1000 -c 'ls /data/vendor'`.
 - **A copy brings its state along.** The engine copies the bootloader from slot A byte for byte, and that was the
   fault: the copy says that it has started before, so the bootloader does not watch over it. Ask what a copied part
   knows about itself.

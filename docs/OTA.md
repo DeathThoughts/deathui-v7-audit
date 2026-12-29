@@ -1,18 +1,103 @@
 # Updates over the air for DeathUI 9
 
-On 28 December 2026 the maintainer asked for a way to send changes to phones without the 7 GB download. **Nothing of it
-is built into the ROM yet, and no phone has tried it.** The next step is [a file for one
-tester](#the-file-for-one-tester). The first version of this page, from the same day, called Android's own update
-impossible here and had a command for testers. Both were wrong, see [below](#what-the-first-version-got-wrong).
+On 28 December 2026 the maintainer asked for a way to send changes to phones without the 7 GB download, and on 29
+December for a page in the style of One UI with the look of DeathUI, where people choose between stable and
+experimental builds. **BUILD 4 has that page.** It is not published: no phone has tried it, the packages have no key and
+no home yet, see [what is still missing](#what-is-still-missing).
 
-**Result:** Android's own update works with DeathUI 9 on the
-[virtual phone](TESTING-WITHOUT-A-PHONE.md#the-virtual-phone). A package of 22 MB turned BUILD 1 into BUILD 3 there, on
-both models. Android installs it into the other slot while it runs, the next start takes that slot, and the old system
-stays until the new one has started. Nobody opens the recovery or flashes anything. The package has to bring a repaired
-start image, or the new slot does not start.
+An update is the ordinary kind of Android, the same that Samsung uses for the A55
+[since March 2024](https://www.gsmarena.com/samsung_galaxy_a55_march_2024_update_seamless_updates-news-62111.php). The
+update engine of the ROM installs it into the other slot while the phone is in use, the next start takes that slot, and
+the old system stays until the new one has started. Nobody needs root, opens the recovery or flashes anything. A package
+holds only what differs: 22 MB from BUILD 1 to BUILD 3, 3 MB for a change of a few lines.
 
-Samsung updates the A55 itself in this way [since March 2024](https://www.gsmarena.com/samsung_galaxy_a55_march_2024_update_seamless_updates-news-62111.php).
-So its bootloader starts the second slot in normal use, and most of what is needed is in the ROM already.
+## The page
+
+*Settings > Software update* is back, in Samsung's own place and with Samsung's own name, and opens it. So do the page of
+[Afterlife](AFTERLIFE.md) and the search of Settings. Only the owner of the phone has it.
+
+| The card shows | When |
+| --- | --- |
+| BUILD 5 is here | There is a newer build and a package for this phone. The button installs it |
+| BUILD 5 is here, get the zip | There is a newer build, but no package from the running one |
+| Go back to BUILD 4 | The person changed to a channel with an older build, and there is a package for the way back |
+| Installing BUILD 5 | The halo around the ghost is the progress. The person may leave the page, a notification goes on |
+| Restart to finish | It is installed. The other slot starts next, or the person takes the update back |
+| BUILD 5 didn't start | The phone came back to the old slot by itself |
+| You're up to date | The build of the channel is the running one, or an older one without a way back |
+| That didn't work | With the reason in plain words |
+
+Before it installs, the page wants 40 % battery (20 % while charging), asks before it uses mobile data, and lets
+[the ROM's own step](#what-the-rom-does-itself) look at the phone. Once a day a job reads the list and tells about a new
+build once. The switch for that is on the page.
+
+The code is in `afterlife/java/settings/com/deathui/afterlife/settings/`: `Updates` (what is going on), `UpdateList` (the
+list), `UpdatesFragment`, `UpdateCard` and `Ghost` (what one sees), `UpdateText` (all words), `UpdateJob` and
+`UpdateNews` (the background). Android needs a service in the app's manifest for background work, and Samsung's manifest
+stays as it is. So the job runs in one that is there already and does nothing on an A55, the one of the button for
+satellites (`UpdateHook`).
+
+## Channels and builds
+
+There are two channels, **Stable** and **Experimental**. A phone begins on the channel of its own build, and the page
+changes it. Both channels share one count: a build number stands for one image only. When an experimental build turns out
+well, it becomes the next stable one under a new number. Phones on the experimental channel look at both lists and take
+the newer build, so a stable build needs no second entry.
+
+Each channel is one text file, `stable.txt` or `experimental.txt`, which a person can read and write:
+
+```
+deathui-updates 1
+build 5
+page https://github.com/…/releases/tag/build-5
+note en Bluetooth headphones connect faster after a restart
+note pt Fones Bluetooth conectam mais rápido depois de reiniciar
+package from=4 model=SM-A556B firmware=A556BXXSABYI1 size=23068672 url=https://…/DeathUI-9-BUILD-4-to-5-SM-A556B.bin FILE_HASH=… FILE_SIZE=… METADATA_HASH=… METADATA_SIZE=…
+```
+
+- The first line says which kind of list it is. The page leaves out lines that it does not know and refuses a list
+  without a build or with an address that is not `https`.
+- `note` is one thing that is new, in one language. Phones in another language get the English ones.
+- `package` is for one build, one model and one firmware, because it brings a start image.
+
+The list is not signed and needs no trust: the texts are only shown, and the engine takes no package without our
+signature and none that was made for another system. The page reads the lists from the address in `Updates.java`. Root can
+set `persist.sys.afterlife.server` to another one, for a test or a mirror.
+
+## A new build, from here to the phones
+
+1. Give the image its number, its channel and a higher `REVIVED` in `afterlife/graft.py`, and build it. Its size must
+   not change: the ROM lends the room behind `system` to `/data`.
+2. Make the packages and the list, from every build that phones may have:
+
+   ```sh
+   python3 pack/make_channel.py --new BUILD-5.img --old BUILD-4.img \
+       --start-image SM-A556B=init_boot-b.img SM-A556E=init_boot-e.img \
+       --key key.pem --certificate afterlife/updates.x509.pem --notes notes.txt \
+       --page https://github.com/…/releases/tag/build-5 --packages https://github.com/…/releases/download/build-5 \
+       --output build-5
+   ```
+
+   The start images come from `phone/start_image.py`. The program reads build, channel and date from the images and stops
+   when phones would refuse the result, for example with another key or an image of another size.
+3. Try it on the [virtual phone](TESTING-WITHOUT-A-PHONE.md#the-page-for-updates), with a throwaway key.
+4. Put the packages into a release and the list into the main branch of the place that `Updates.java` names. Phones find
+   it within a day.
+
+Whoever changed `system`, or has a build without the page, needs the zip of `pack/make_update.py` or the pack. BUILD 4
+itself still has to be installed by hand.
+
+## What the ROM does itself
+
+`afterlife/update.sh` is in the image as `/system/bin/afterlife-update`. Init starts it (`afterlife/update.rc`), and it has
+the label of the update engine's program, so it runs in the engine's rights and the SELinux policy stays as it is.
+
+- **Before an update** the page asks it whether the phone fits. It says no when the first start of the other slot could
+  [make `/data` larger](#how-the-phone-differs-from-the-first-virtual-one), and when the first stage of the bootloader
+  does not look as we know it. When `init_boot` is not one that we know, there is probably root in it, and the page
+  explains how to keep it: *Install to Inactive Slot* in the root app, before the restart.
+- **After an update** it empties [the mark of the bootloader](#what-the-bootloader-does-with-slot-b) in the other slot. The
+  page offers the restart only when that worked, and takes the update back if not.
 
 ## What was tried
 
@@ -23,6 +108,8 @@ a test update that changes 20 MB of `system`, the last ones [the file for a test
 | --- | --- |
 | Update without compression | Refused: `kInstallDeviceOpenError`. The engine falls back to an older kind of snapshots and does not get them open |
 | Update for another system | Refused at the first block. The old slot stays active |
+| A package with another key | Refused after 3 seconds, before anything is written: `kDownloadMetadataSignatureMismatch` |
+| A certificate made with [the command for the maintainer](#what-is-still-missing), valid until 2056 | The engine takes packages of its key |
 | Compressed update (`lz4`) | `kSuccess`. The other slot is active with 7 tries, the old one stays bootable |
 | Partitions that the update does not name | The engine copied all of them to the other slot and compared them, with the bootloader, the modem, the kernel and the recovery |
 | Start of the new slot with our OrangeFox or TWRP | **Fails**, see [the repair](#the-repair-that-the-package-brings) |
@@ -44,7 +131,18 @@ a test update that changes 20 MB of `system`, the last ones [the file for a test
 | The slot record of these updates in the code of the A55's own bootloader | It takes slot B, and goes back to slot A after 7 tries, see [below](#what-the-bootloader-does-with-slot-b) |
 | The mark of the bootloader cannot be emptied after the installation | The tester's file takes the update back: slot A is active again, and the engine is idle |
 | **Without root and over a network:** a program in the rights of Settings (`system_app`) gives the engine an address. The server answers like GitHub Releases, over https with a redirect | The engine follows the redirect and installs while it downloads. `/data` holds no copy of the package |
+| GitHub's own certificates. Read, not tried: the virtual phone has no way to the internet | The engine trusts all 145 roots in `/system/etc/security/cacerts`. The one of `raw.githubusercontent.com` (ISRG Root X1) is among them, and those of Sectigo and DigiCert, which GitHub has used as well. Settings has the same list |
 | Our own step after such an update, started by init | It empties the mark of the bootloader in the new slot, in the rights of the engine and with SELinux enforcing |
+| **The page of BUILD 4,** used by its buttons in the rights of Settings, see [the guide](TESTING-WITHOUT-A-PHONE.md#the-page-for-updates) | The image of BUILD 4 as it is, with nothing laid over it. SM-A556B that got DeathUI from a PC, with OrangeFox, and SM-A556E that got it by the zip, with TWRP: *Experimental*, *Download and install*, start of slot B with BUILD 5, *Stable*, *Go back to BUILD 4*, start of slot A. `system` has the expected hash after each start, and the mark in the new slot is empty after each installation |
+| The same installation and start of slot B again, SM-A556B, with every denial of SELinux in the log | Nothing that the page, the engine or our step needs is refused. The step asked for all mounted file systems then, and was refused the ones that are none of its business. It asks for `/data` alone now |
+| That changed step, started by init, on an ordinary phone and on one whose `/data` could grow | `ok` and `data`, and nothing is refused |
+| *Stop* while the engine works | The old build stays, and the offer is there again. The next try goes on where the engine stopped |
+| The page is closed while the engine works | The engine goes on. The page finds its place again when it opens, and a notification shows each percent until then |
+| *Don't install this update* before the restart | The running slot is active again |
+| The new build does not start | The bootloader's code goes back after 7 tries. The page says *BUILD 4 didn't start* there, and the next try works |
+| Something else in `init_boot` | The step of the ROM answers `root`, and the page asks before it installs. The dialog itself needs a window, so it was not seen |
+| A `/data` that could grow | The step answers `data`, and the page leads to the zip |
+| The daily look | A notification for a new build, once. Another one says that the new build runs, after its first start |
 | **Two updates in a row,** from slot A to B and then from B to A. SM-A556B that got DeathUI by the zip, with OrangeFox, and SM-A556E that got it from a PC, with TWRP | Both slots start, both images have the expected hash, and the files in `/data` are whole. The second package brings no start image: the engine copies the repaired one |
 
 The other slot needs no preparation. The engine copies the firmware by itself, which is also what
@@ -108,38 +206,6 @@ because the engine then copies it to the other slot like the rest.
 
 Whoever has root in `init_boot` (Magisk, or KernelSU as a module) loses it with such a package, as with any other
 system update. The kernels of the pack have root in `boot`, which the engine copies.
-
-## How it could work
-
-1. A page *Updates* in [Afterlife](AFTERLIFE.md) reads a list on the Internet and shows what is new.
-2. It gives the address of the package to `update_engine`, which downloads and installs it while the phone is in use.
-   The SELinux policy lets Settings talk to the engine, and lets the engine use the network. Nobody needs root.
-3. The engine accepts only packages that are signed with a key in `/system/etc/security/otacerts.zip`. Today that file
-   has only Samsung's certificate, so ours has to go into the image.
-4. When the engine has chosen the new slot, it sets `ota.warm_reset`. On that, init starts `phone/after-update.sh`, which
-   empties [the mark of the bootloader](#what-the-bootloader-does-with-slot-b). The page offers the restart only when
-   the script says that this worked, and takes the update back if not.
-5. A restart takes the new slot. When Android has started there, the engine merges the update.
-
-Steps 2 to 5 were tried on the virtual phone, with a small program in place of the page and a certificate laid over the
-one of the system. The page itself, its list and a way to announce an update do not exist yet.
-
-GitHub Releases fit as the place for the packages. The release of Death's Kernel answers as the engine needs it: a
-redirect, then the part of the file that was asked for (`302`, `206`, tried on 29 December 2026). The root certificates
-in the ROM include the ones that GitHub uses.
-
-Limits:
-
-- The first build with the page and the certificate still has to be installed by hand, with the zip of
-  `pack/make_update.py`.
-- A package fits one build, because the engine checks the installed blocks. Whoever changed `system` gets no update and
-  needs the pack. `phone/update.py` turns a small update zip into such a package, one for each build and model.
-- The changes need room in `super` until the merge: 75 MB for BUILD 1 to BUILD 3. After `fastboot` 1.65 GB are free
-  there, after the zip 1.08 GB. In `/metadata` the update took 40 KB, and that phone had 12 MB free.
-- After the zip, a package for everybody has to keep `system` at its size, or the page has to refuse the phones whose
-  `/data` could grow in slot B, as the tester's file does.
-- Such an update makes `system` as large as the image, as `fastboot` does. So a later pack with a larger image does not
-  fit in the recovery any more, see [the pack](DEATHUI9-PACK.md).
 
 ## What the bootloader does with slot B
 
@@ -219,6 +285,18 @@ of Samsung's files: it goes to the tester and never into this repository or an a
   both slots.
 - What Odin and Download mode do while slot B is active.
 - How the hardware services start from slot B. The virtual phone has none.
+- That Android runs the daily look and the notifications. Their code ran here, but without Android's job service.
+
+## Limits
+
+- BUILD 4, the first build with the page and the certificate, has to be installed by hand, with the small zip of
+  `pack/make_update.py`.
+- A package fits one build, because the engine checks the installed blocks. Whoever changed `system` gets no small update:
+  the page says so and leads to the zip.
+- The changes need room in `super` until the merge: 75 MB for BUILD 1 to BUILD 3. After `fastboot` 1.65 GB are free
+  there, after the zip 1.08 GB. In `/metadata` the update took 40 KB, and that phone had 12 MB free.
+- Such an update makes `system` as large as the image, as `fastboot` does. So a later pack with a larger image does not
+  fit in the recovery any more, see [the pack](DEATHUI9-PACK.md).
 
 ## Plan B: through the recovery
 
@@ -240,9 +318,22 @@ again, because it also fits a phone where it stopped halfway.
 - *The command for testers.* It put the request into `/cache/recovery/command`. TWRP and OrangeFox delete that file
   without reading it, so the phone only opens the recovery. It does no harm.
 
-## What the maintainer has to decide
+## What is still missing
 
-- Whether to build the page, once a tester has started from slot B.
-- A key for the packages, made by the maintainer, its private part only in the secrets of GitHub Actions.
-- Where the packages are kept. They hold changed blocks of Samsung's files, so beside the ROM and not in this
-  repository.
+- **A phone that has started from slot B.** Nothing goes to people before that. [The file for one
+  tester](#the-file-for-one-tester) shows it.
+- **The key.** The maintainer makes it on their own computer and keeps a copy: phones with BUILD 4 take packages of this
+  key only, so without it nobody could update them over the air any more. The certificate goes into this repository as
+  `afterlife/updates.x509.pem`, the key into the secrets of GitHub Actions and nowhere else.
+
+  ```sh
+  openssl req -x509 -newkey rsa:2048 -sha256 -nodes -days 10950 -subj "/CN=DeathUI updates" \
+      -keyout deathui-updates.key.pem -out deathui-updates.x509.pem
+  ```
+
+  In Git Bash on Windows `MSYS_NO_PATHCONV=1` goes in front of it.
+- **The place.** The packages hold changed blocks of Samsung's files, so they belong beside the ROM and not in this
+  repository. A public repository of its own fits: releases for the packages, and the two lists in its main branch.
+  `Updates.java` names `DeathThoughts/DeathUI-Updates`, which does not exist yet.
+- **BUILD 4 with that certificate.** The one that was tried here had a throwaway key, and the step from before its last change.
+  So the final image goes from BUILD 4 to a made-up one and back once more, on both models.

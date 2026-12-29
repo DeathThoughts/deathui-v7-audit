@@ -58,11 +58,11 @@ Left out of the DeathUI 8 list:
 | DeathUI 8 Elite V7 | `DeathUI-ELITE [A55X] [S731BXXS5AZBB] [STABLE - BUILD 7]` |
 | Frozen DeathUI 9 | `DeathUI 9 [A55X]` |
 | DeathUI 9 of this pack | `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [BETA - BUILD 1]` |
-| The public release of DeathUI 9 | `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 1]`, then `BUILD 2` and `BUILD 3` |
+| The public release of DeathUI 9 | `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 1]`, then `BUILD 2`, `BUILD 3` and `BUILD 4` |
 
 The second bracket is the firmware that the ROM was ported from, not the firmware of the phone. A later version needs a new `BUILD_NUMBER` in the script. `ro.hdeath.rom.version` stays at 1.0.5.
 
-**No updater.** The maintainer does not plan updates over the air and had [the updater of the frozen image](BETA1-RELEASE-DRAFT.md#ota-design-review-only) disabled on 22 December 2026. (On 28 December they asked for [a look at updates](OTA.md) after all.) `FotaAgent.apk` is called `FotaAgent.off` now, and Android passes over an app folder without an `.apk`. On the SM-A556B above the updater was gone after an install without a format. The rest was read in the code of the system image:
+**No updater.** The maintainer does not plan updates over the air and had [the updater of the frozen image](BETA1-RELEASE-DRAFT.md#ota-design-review-only) disabled on 22 December 2026. (On 28 December they asked for [updates](OTA.md) after all. Those use Android's own update engine, and Samsung's updater stays off.) `FotaAgent.apk` is called `FotaAgent.off` now, and Android passes over an app folder without an `.apk`. On the SM-A556B above the updater was gone after an install without a format. The rest was read in the code of the system image:
 
 - A clean install logs "Missing base APK" for the folder and goes on. `/system/priv-app/SamsungCoreServices` is already a folder without an `.apk`, and phones run with it.
 - After an install without a format, Android can take an app from the cache of its last start. It reads the folder again if the folder is newer than the cache, so the folder has the date 1 January 2035. If Android used the cache all the same, it would find no signature and drop the app. In both cases it deletes the data of the app.

@@ -12,7 +12,9 @@ BUILD 1. **BUILD 2 is [built as a pack](#the-pack)** since 27 December 2026. It 
 [describes the A55 to the system](#what-the-system-knows-about-the-phone), and it brings the A55's
 [Wi-Fi settings](#wi-fi-settings), [flip covers](#flip-covers) and [files over Bluetooth](#files-over-bluetooth) back. **BUILD 3** is a
 [small update zip](#the-pack) since 28 December 2026. It repairs [the ring around the front camera](#the-ring-around-the-front-camera) too,
-and Bluetooth headphones need no switch any more. No phone has run either of them yet, or shown any of this. Of the switches
+and Bluetooth headphones need no switch any more. **BUILD 4** brings [updates over the air](OTA.md) with a page of their own,
+*Software update*. It was made on 29 December 2026 and is not released: it waits for the maintainer's key and for a phone that has
+started from its second slot. No phone has run any of the three yet, or shown any of this. Of the switches
 only *Network speed* has been seen working: the rest of this file was read from the image or built and checked on a
 computer. Until a tester reports what a switch did, treat it as *compiled and checked offline, not tested on a phone*.
 
@@ -37,6 +39,7 @@ recovery and kernel in use.
   name (`afterlife/hooks.txt`, `afterlife/apphooks.txt`), applied at build time.
 - `afterlife/toggles.json` — the one table of switches: key, category, which file carries it, and
   the lightest restart it needs. The tests hold the page, the hooks and the guard to this table.
+- `afterlife/update.sh` and `update.rc` — what the ROM itself does for [an update over the air](OTA.md#what-the-rom-does-itself).
 - `pack/afterlife.json` — the public release, the edition of the pack with Afterlife (same recoveries, kernels,
   modules and installer as Beta 1, with texts of its own in `pack/texts/afterlife`).
 
@@ -370,33 +373,38 @@ screen, phone, Recovery, Download and Fastboot.
 
 ## How the image is made
 
+Step 1 is in `pack/fetch.sh`, and `pack/build_image.sh` does the others.
+
 1. Frozen system → `pack/patch_system.py` (the two Beta 1 fixes, the DeathUI-8-style build number,
-   the updater off) → the Beta 1 image, **`0e0e57d0…`** (`base_system`).
+   Samsung's updater off) → the Beta 1 image, **`0e0e57d0…`** (`base_system`).
 2. `afterlife/extract.py` takes the five original files out of it, and `afterlife/build.py` makes the
    changed ones.
 3. `afterlife/check_art.py` compiles both with the image's own tools, compares them, and makes the two
    compile profiles again.
-4. `afterlife/graft.py` puts everything into the image and takes the two apps of Knox Guard out →
-   **`b374f0a7…`** (`corrected_system`, BUILD 3). The images before it were `9abd7f75…` (BUILD 2), `4b72cb7a…` (BUILD 1),
-   `af94077a…` (Experimental 2) and `09220064…` (Experimental 1).
+4. `afterlife/graft.py` puts everything into the image and takes the two apps of Knox Guard out → BUILD 4
+   (`corrected_system`). It has no hash yet, because the [certificate of the update packages](OTA.md#what-is-still-missing)
+   goes into the image and does not exist yet. Until then `build_image.sh` stops, unless it gets another certificate for a try.
+   The images before it are `b374f0a7…` (BUILD 3), `9abd7f75…` (BUILD 2), `4b72cb7a…` (BUILD 1), `af94077a…` (Experimental 2)
+   and `09220064…` (Experimental 1).
 
-Eleven files change: `framework.jar`, `services.jar`, `knoxsdk.jar`, `SecSettings.apk`,
+Twelve files change: `framework.jar`, `services.jar`, `knoxsdk.jar`, `SecSettings.apk`,
 `MultiSoundSetting.apk`, the profiles `boot-image.prof` and `services.jar.prof`, the audio policy library
-([Bluetooth](#bluetooth-headphones)), the [feature list](#what-the-system-knows-about-the-phone), and the two `build.prop`. Three are new,
-for [Wi-Fi](#wi-fi-settings), [covers](#flip-covers) and [files over Bluetooth](#files-over-bluetooth). The compiled code that belonged to the old files is taken out (552 files), and
+([Bluetooth](#bluetooth-headphones)), the [feature list](#what-the-system-knows-about-the-phone), the list of the
+[certificates for updates](OTA.md), and the two `build.prop`. Five are new, for [Wi-Fi](#wi-fi-settings), [covers](#flip-covers) and
+[files over Bluetooth](#files-over-bluetooth), and two for [updates](OTA.md#what-the-rom-does-itself). The compiled code that belonged to the old files is taken out (552 files), and
 so are the [two apps of Knox Guard](#no-knox-guard) (6 files). Every other file stays the same, and so does the size,
 **6,429,159,424 bytes**, so it still flashes for anyone who wrote Beta 1 from a PC.
 
-Build number: `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 3]`. The fingerprints and
-the *incremental* get a `.rev5` as well (`.rev3` in BUILD 1). That is what makes the phone treat the image as an update:
+Build number: `DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 4]`. The fingerprints and
+the *incremental* get a `.rev6` as well (`.rev3` in BUILD 1). That is what makes the phone treat the image as an update:
 Android reads the apps again, and the search of Settings finds the new page, without a wipe. So this
 number has to go up with every build that changes an app or the framework. `ro.build.PDA` keeps the firmware's own text, because Knox and the themes take it apart.
 
 ### Checks that ran (computer only)
 
 - The image's **own `dex2oat64`** verified every changed file, class by class: framework
-  43506→43513 (7 new), services 18924→18937 (13 new), knoxsdk 1043 (0 new), SecSettings 36336→36360
-  (24 new), MultiSoundSetting 7491→7492 (1 new). **No class got worse, and all of ours are fully
+  43506→43513 (7 new), services 18924→18937 (13 new), knoxsdk 1043 (0 new), SecSettings 36336→36406
+  (70 new), MultiSoundSetting 7491→7492 (1 new). **No class got worse, and all of ours are fully
   verified.**
 - The image's **own runtime** loaded our 19 classes of BUILD 2 in the three jars, each from the right
   place, and ran the guard: it counts, turns the switches off on the third start, and cannot take
@@ -414,7 +422,11 @@ number has to go up with every build that changes an app or the framework. `ro.b
 - BUILD 1 and BUILD 2 are the same byte for byte, made here and in Actions. BUILD 3 was made here only.
 - Four files of BUILD 3 differ from BUILD 2, out of 6,933 entries compared: `framework.jar` with [one more hook](#the-ring-around-the-front-camera), its
   profile, and the two `build.prop` with the new number and without the default for Bluetooth.
-- The whole test suite passes (385 tests on 28 December 2026).
+- Four files of BUILD 4 differ from BUILD 3: `SecSettings.apk`, `otacerts.zip` and the two `build.prop`. `afterlife-update` and its
+  `afterlife-update.rc` are new. The image was made here from a fresh clone, with a throwaway key.
+- The page of BUILD 4 and its row in the main screen of Settings were used and drawn on the
+  [virtual phone](TESTING-WITHOUT-A-PHONE.md#the-page-for-updates), with the image as it is.
+- The whole test suite passes (435 tests on 29 December 2026).
 
 ### The first start is slower, once
 
