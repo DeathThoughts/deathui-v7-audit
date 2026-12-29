@@ -134,7 +134,8 @@ The other words that it takes stand at its top: phones that have to be refused, 
   `vbmeta.avb_version=`.
 - `start.py --recovery SCRIPT` starts the recovery of the slot instead of Android and runs the script there.
   `phone/recovery-slot.sh` presses the slot button like that. TWRP has no `bootctl`: take the one of OrangeFox and add
-  `--with system/bin/bootctl=FILE`.
+  `--with system/bin/bootctl=FILE`. `phone/recovery-zip.sh` with `--with phonetest/test.zip=FILE` installs a zip and
+  compares the firmware of both slots before and after it.
 
 ### When something fails
 

@@ -34,11 +34,15 @@ a test update that changes 20 MB of `system`, the last ones [the file for a test
 | The script dies while the engine works | The engine goes on, and the next run of the script follows it to the end |
 | A power cut while the engine works | Slot A starts. The next run of the script goes on where the engine stopped, and slot B starts with BUILD 3 |
 | The slot button of OrangeFox and TWRP before slot B has started | Slot A is active again and starts, and Android drops the update. The button copies `optics` and `prism` back from slot B, which changes one byte in each, see below |
+| copy-partitions first, as the release tells everybody, then the tester's file. SM-A556B with OrangeFox and SM-A556E with TWRP | The zip makes the firmware of both slots equal. The update and the start of slot B go as without it |
+| copy-partitions between the update and the restart, SM-A556B | The zip copies `optics` and `prism` back, the rest is equal already. Slot B starts, and the update is finished |
 | Phones that do not fit | The tester's file stops before it changes anything |
 
 The other slot needs no preparation. The engine copies the firmware by itself, which is also what
 [copy-partitions](A55X-RECOVERY-BUILDS.md#the-other-slot) does. AOSP copies only the partitions that are listed in
 `ro.vendor.build.ab_ota_partitions`. Samsung's engine takes every partition that exists as `_a` and `_b`, 21 here.
+So copy-partitions is not needed for such an update, and it does no harm before or after it. In most of these tries
+slot B held only made-up data before the update.
 
 On the virtual phone the copies of `optics` and `prism` differ from the originals in one byte each. Android has these
 two mounted, and the engine reads them with what the kernel has changed in memory only. Both slots mount either version.

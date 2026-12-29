@@ -167,7 +167,7 @@ LineageOS's [`copy-partitions-20261011-signed.zip`](https://mirrorbits.lineageos
 
 - By the partition list of an SM-A556B it copies 15 partitions: `bootloader`, `cp_debug`, `drm_plugin`, `fld`, `harx`, `keystorage`, `ldfw`, `optics`, `prism`, `radio`, `sld`, `tzar`, `tzsw`, `uh` and `up_param`. The SM-A556E's list was not read.
 - It leaves `boot`, `dtbo`, `init_boot`, `vbmeta`, `vbmeta_system`, `vendor_boot` and the logical partitions alone, so the other slot still has no working Android.
-- Run in emulation by the unified OrangeFox and TWRP on made-up partitions, it made the 15 pairs equal from either slot and changed nothing else. It has not been tried on a phone with these recoveries.
+- Run in emulation by the unified OrangeFox and TWRP on made-up partitions, it made the 15 pairs equal from either slot and changed nothing else. On 29 December 2026 the recoveries themselves ran it on the [virtual phone](TESTING-WITHOUT-A-PHONE.md#a-file-for-a-tester), with the same result, before and after an [Android update](OTA.md). It has not been tried on a phone with these recoveries.
 
 The script checks neither the firmware nor the copy. This read-only command compares the slots, in the recovery's `adb shell` or in a root shell on Android, and prints `same` or `DIFFERENT` for each partition:
 
