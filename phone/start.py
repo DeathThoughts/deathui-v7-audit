@@ -8,7 +8,11 @@ own, an Image with KernelSU, whose rights the test needs. No module of Samsung i
 What the bootloader does besides is missing: it reads in slotinfo which slot to take, counts the failed starts and goes
 back to the other slot. Here --slot decides.
 
-Everything that Android writes goes to NAME.qcow2 beside the disk. --from starts with the state of an earlier run.
+Everything that Android writes goes to NAME.qcow2 and two small files beside the disk. --from starts with the state of
+an earlier run.
+
+With --recovery the slot's recovery starts instead of Android and runs the given script. It finds no screen here, so
+its own program ends again and again, but its services work.
 """
 import argparse
 import json
@@ -18,22 +22,53 @@ import sys
 import time
 from pathlib import Path
 
-sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / 'tools')]
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent / 'tools')]
 import a55x_vendor_boot as images  # noqa: E402
 import kernel_boot  # noqa: E402
 import start_image  # noqa: E402
 
 FIRST_STAGE_TARGET, HOOK = b'\0/system/bin/init\0', b'\0/metadata/stage2\0'
-ARGUMENTS = '''console=ttyAMA0 printk.devkmsg=on rdinit=/init panic=-1 kernelsu.allow_shell=1
-androidboot.hardware=s5e8845 androidboot.verifiedbootstate=orange androidboot.vbmeta.device_state=unlocked
-androidboot.veritymode=enforcing androidboot.flash.locked=0 androidboot.force_normal_boot=1
-androidboot.dynamic_partitions=true androidboot.serialno=VIRTUAL androidboot.boot_devices=4010000000.pcie'''
+ARGUMENTS = 'console=ttyAMA0 printk.devkmsg=on rdinit=/init panic=-1 kernelsu.allow_shell=1'
+# What the bootloader tells Android, as in the logs of the phones. With a vbmeta that switches the verification off, a
+# phone does not have veritymode and the two about vbmeta.
+BOOT = {'hardware': 's5e8845', 'em.model': 'SM-A556B', 'bootloader': 'A556BXXSABYI1', 'serialno': 'VIRTUAL',
+        'verifiedbootstate': 'orange', 'vbmeta.device_state': 'unlocked', 'vbmeta.avb_version': '1.1',
+        'veritymode': 'enforcing', 'flash.locked': '0', 'force_normal_boot': '1', 'dynamic_partitions': 'true',
+        'boot_devices': '4010000000.pcie'}
 # As a USB disk it is called sda, like the storage of the phone. The SELinux labels of the partitions depend on that.
 MACHINE = '''qemu-system-aarch64 -M virt,gic-version=3 -cpu cortex-a76 -smp 4 -m 3072M -nographic -no-reboot -nic none
--device qemu-xhci -device usb-uas,id=uas
--device scsi-hd,bus=uas.0,drive=disk,serial=phone,logical_block_size=4096,physical_block_size=4096'''
+-device qemu-xhci -device usb-uas,id=uas'''
+# The disks in the order of the phone: sda with the partitions, sdb and sdc with the first stage of the bootloader.
+DISKS = {'': 'phone.vmdk', '.fld_a': 'fld_a.img', '.fld_b': 'fld_b.img'}
+# What the recovery's init gets, to run a script there.
+RECOVERY_SERVICE = '''on boot
+    start phonetest
+
+service phonetest /system/bin/sh /phonetest/test.sh
+    user root
+    group root system
+    seclabel u:r:recovery:s0
+    disabled
+    oneshot
+'''
 END = re.compile(r'@phone end|Kernel panic - not syncing|\] reboot: |no user-space daemon')
 SHOWN = re.compile(END.pattern + '|@phone|Could not connect to first-stage')
+
+
+def lay_over(folder, name, parent):
+    """New files for everything that this run writes, and what QEMU has to know about them."""
+    options = []
+    for number, (suffix, image) in enumerate(DISKS.items()):
+        overlay = folder / f'{name}{suffix}.qcow2'
+        base, form = (f'{parent}{suffix}.qcow2', 'qcow2') if parent else (image, Path(image).suffix[1:])
+        overlay.unlink(missing_ok=True)
+        subprocess.run(['qemu-img', 'create', '-q', '-f', 'qcow2', '-b', base, '-F', form.replace('img', 'raw'),
+                        overlay], check=True)
+        options += ['-drive', f'file={overlay},if=none,id=disk{number},format=qcow2,cache=unsafe,discard=unmap',
+                    '-device', f'scsi-hd,bus=uas.0,lun={number},drive=disk{number},serial=phone{number},'
+                               'logical_block_size=4096,physical_block_size=4096']
+    return options
 
 
 def partition(folder, overlay, name):
@@ -48,12 +83,12 @@ def partition(folder, overlay, name):
     return data
 
 
-def ramdisk(init_boot, vendor_boot, without, extra):
+def ramdisk(init_boot, vendor_boot, without, extra, script=None):
     """What the bootloader and the kernel make of the two images: the files of init_boot win."""
     files = {}
     for fragment in images.parse_image(vendor_boot).fragments:
         # Kind 2 is the recovery itself. The modules are for the phone's hardware.
-        if fragment.kind != 2:
+        if fragment.kind != 2 or script:
             files |= {name: entry for name, entry in images.fragment_files(fragment).items()
                       if not re.match(r'(first_stage_ramdisk/)?(lib|vendor)/(modules|firmware)', name)}
     files |= start_image.read(init_boot)
@@ -64,7 +99,14 @@ def ramdisk(init_boot, vendor_boot, without, extra):
     init = files['init']
     if init.data.count(FIRST_STAGE_TARGET) != 1:
         raise ValueError('the first start stage does not look as expected')
-    files['init'] = images.CpioEntry(init.mode, init.data.replace(FIRST_STAGE_TARGET, HOOK))
+    if script:
+        functions = (HERE / 'functions.sh').read_bytes()
+        files |= {'phonetest': images.CpioEntry(0o040755, b''),
+                  'phonetest/test.sh': images.CpioEntry(0o100755, script.read_bytes()),
+                  'phonetest/functions.sh': images.CpioEntry(0o100644, functions),
+                  'system/etc/init/phonetest.rc': images.CpioEntry(0o100644, RECOVERY_SERVICE.encode())}
+    else:
+        files['init'] = images.CpioEntry(init.mode, init.data.replace(FIRST_STAGE_TARGET, HOOK))
     return kernel_boot.archive([(name, entry.mode, entry.data, (0, 0)) for name, entry in sorted(files.items())])
 
 
@@ -80,20 +122,23 @@ def main():
     parser.add_argument('--without', action='append', default=[], metavar='FILE', help='leave out of the ramdisk')
     parser.add_argument('--with', dest='extra', action='append', default=[], metavar='FILE=PATH',
                         type=lambda text: text.split('=', 1), help='put into the ramdisk')
+    parser.add_argument('--boot', action='append', default=[], metavar='NAME=VALUE',
+                        type=lambda text: text.split('=', 1), help='another value from the bootloader, or none at all')
+    parser.add_argument('--recovery', type=Path, metavar='SCRIPT', help='start the recovery and run this script there')
     parser.add_argument('--seconds', type=int, default=900)
     parser.add_argument('--level', type=int, default=5, help='kernel messages to log, 7 shows those of init')
     args = parser.parse_args()
 
     overlay, log, initrd = (args.disk / f'{args.name}.{kind}' for kind in ('qcow2', 'log', 'ramdisk'))
-    parent, form = (f'{args.parent}.qcow2', 'qcow2') if args.parent else ('phone.vmdk', 'vmdk')
-    overlay.unlink(missing_ok=True)
-    subprocess.run(['qemu-img', 'create', '-q', '-f', 'qcow2', '-b', parent, '-F', form, overlay], check=True)
+    disks = lay_over(args.disk, args.name, args.parent)
     start_files = (partition(args.disk, overlay, f'{name}_{args.slot}') for name in ('init_boot', 'vendor_boot'))
-    initrd.write_bytes(ramdisk(*start_files, args.without, args.extra))
-    command_line = ' '.join([*ARGUMENTS.split(), f'loglevel={args.level}', f'androidboot.slot_suffix=_{args.slot}',
-                             f'androidboot.phonetest={args.argument or "none"}'])
-    machine = [*MACHINE.split(), '-kernel', args.kernel, '-initrd', initrd, '-append', command_line,
-               '-drive', f'file={overlay},if=none,id=disk,format=qcow2,cache=unsafe,discard=unmap']
+    initrd.write_bytes(ramdisk(*start_files, args.without, args.extra, args.recovery))
+    boot = {**BOOT, 'slot_suffix': f'_{args.slot}', 'phonetest': args.argument or 'none', **dict(args.boot)}
+    if args.recovery:
+        del boot['force_normal_boot']
+    command_line = ' '.join([ARGUMENTS, f'loglevel={args.level}',
+                             *(f'androidboot.{name}={value}' for name, value in boot.items() if value)])
+    machine = [*MACHINE.split(), *disks, '-kernel', args.kernel, '-initrd', initrd, '-append', command_line]
     began, shown = time.monotonic(), 0
     with log.open('wb') as output:
         process = subprocess.Popen(machine, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT)

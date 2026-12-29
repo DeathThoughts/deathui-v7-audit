@@ -24,16 +24,6 @@ compare_slots() {
     say "$1: same in both slots:${same:- none}; different:${other:- none}"
 }
 
-# What Android does when a start is complete. Without it the engine waits.
-complete_start() {
-    start update_verifier
-    setprop sys.boot_completed 1
-    sleep 3
-    vdc checkpoint commitChanges > /dev/null 2>&1
-    start update_engine
-    within 40 there_is android.os.UpdateEngineService || finish "the engine does not answer"
-}
-
 system_runs_from() { say "system runs from: $(dmctl table system_b | tail -n +2 | tr '\n' ' ')"; }
 
 say "slot $slot, update $argument, SELinux $(getenforce), slot service $(getprop init.svc.vendor.boot-default)"

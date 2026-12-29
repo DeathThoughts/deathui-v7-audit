@@ -105,15 +105,18 @@ class DiskTest(unittest.TestCase):
     def test_the_mount_table_keeps_the_partitions(self):
         text = '\n'.join((
             '# comment', 'system /system erofs ro slotselect,wait,logical,avb=vbmeta_system,avb_keys=/avb',
-            '/dev/block/by-name/userdata /data f2fs noatime latemount,wait,fileencryption=aes-256-xts',
-            '/dev/block/by-name/prism /prism ext4 ro,barrier=1 slotselect,nofail,avb',
+            '/dev/block/by-name/userdata /data f2fs noatime,inlinecrypt latemount,wait,quota,ddp,'
+            'fileencryption=aes-256-xts:v2+a,metadata_encryption=aes-256-xts:b,keydirectory=/metadata/vold',
+            '/dev/block/by-name/prism /prism ext4 ro,barrier=1 slotselect,nofail,avb,first_stage_mount',
             '/devices/platform/13200000.usb* auto vfat default voldmanaged=usb:auto',
             '/dev/block/by-name/slotinfo /slotinfo emmc defaults defaults'))
         lines = disk.mount_table(text).split('\n')
         self.assertEqual(lines[:2], ['# comment', 'system /system erofs ro slotselect,wait,logical'])
-        self.assertIn('/data', lines[2])
-        self.assertNotIn('encryption', lines[2])
-        self.assertEqual(lines[3:], ['/dev/block/by-name/slotinfo /slotinfo emmc defaults defaults'])
+        # With ddp, /data gets the free end of super, as on the phone.
+        self.assertEqual(lines[2:], [
+            '/dev/block/by-name/userdata /data f2fs noatime latemount,wait,quota,ddp',
+            '/dev/block/by-name/prism /prism ext4 ro,barrier=1 slotselect,nofail,first_stage_mount',
+            '/dev/block/by-name/slotinfo /slotinfo emmc defaults defaults'])
 
 
 @unittest.skipUnless(shutil.which('openssl'), 'needs openssl')
@@ -281,6 +284,25 @@ class StartImageTest(unittest.TestCase):
             files = start.images.parse_cpio(start.ramdisk(started, b'', ['fstab'], [('extra', more.name)]))
         self.assertEqual({name: files[name].data for name in files},
                          {'init': b'x\0/metadata/stage2\0y', 'snapuserd': b'new', 'extra': b'more'})
+
+    def test_the_recovery_starts_only_with_a_script(self):
+        entry, own, reader = start.images.CpioEntry, start.images.Fragment, start.images.fragment_files
+        parts = [mock.Mock(kind=1, files={'fstab': entry(0o100644, b'fstab')}),
+                 mock.Mock(kind=2, files={'system/bin/recovery': entry(0o100755, b'recovery')})]
+        started = self.image(init=b'x\0/system/bin/init\0y')
+        with mock.patch.object(start.images, 'parse_image', return_value=mock.Mock(fragments=parts)), \
+                mock.patch.object(start.images, 'fragment_files',
+                                  side_effect=lambda part: reader(part) if isinstance(part, own) else part.files), \
+                tempfile.NamedTemporaryFile() as script:
+            script.write(b'finish')
+            script.flush()
+            android, recovery = (start.images.parse_cpio(start.ramdisk(started, b'', [], [], path))
+                                 for path in (None, Path(script.name)))
+        self.assertEqual(sorted(android), ['fstab', 'init'])
+        self.assertEqual(recovery['init'].data, b'x\0/system/bin/init\0y', 'the recovery has its own second stage')
+        self.assertEqual(recovery['system/bin/recovery'].data, b'recovery')
+        self.assertEqual(recovery['phonetest/test.sh'].data, b'finish')
+        self.assertIn(b'/phonetest/test.sh', recovery['system/etc/init/phonetest.rc'].data)
 
 
 class StartTest(unittest.TestCase):

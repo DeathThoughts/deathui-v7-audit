@@ -29,3 +29,12 @@ within() {
 }
 
 there_is() { service check "$1" 2>&1 | grep -q ': found'; }
+
+# What Android does by itself when a start is complete: it marks the slot as good. Without it the update engine waits.
+complete_start() {
+    setprop sys.boot_completed 1
+    sleep 3
+    vdc checkpoint commitChanges > /dev/null 2>&1
+    start update_engine
+    within 40 there_is android.os.UpdateEngineService || finish "the engine does not answer"
+}

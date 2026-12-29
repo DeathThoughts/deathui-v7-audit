@@ -38,13 +38,18 @@ GROUPS = [('default', 0), ('group_basic_a', 13417578496), ('group_basic_b', 1341
 # First sector (512 bytes) of each logical partition, from the lpdump of an SM-A556B.
 PLACES = {'system': 2048, 'odm': 14088192, 'product': 14092288, 'system_dlkm': 17776640, 'vendor': 17801216,
           'vendor_dlkm': 20695040}
-# Samsung gives the free end of super to /data.
-DYNDATA = [(25952256 - 262144 * number, 262144) for number in range(21)]
+# The ROM lends the free end of super to /data. So much was it on that phone, and so much is it here.
+BORROWED = 5505024 * 512
 # Every partition that exists twice and that we have no image of, with a size for the test.
-FIRMWARE = {'bootloader': 4 * MIB, 'cp_debug': MIB, 'drm_plugin': MIB, 'fld': MIB, 'harx': MIB, 'keystorage': MIB,
-            'ldfw': 6 * MIB, 'optics': 28 * MIB, 'prism': 32 * MIB, 'radio': 40 * MIB, 'sld': MIB, 'tzar': 8 * MIB,
-            'tzsw': 8 * MIB, 'uh': 2 * MIB, 'up_param': 8 * MIB, 'dtbo': 8 * MIB, 'vbmeta': 65536,
-            'vbmeta_system': 65536}
+FIRMWARE = {'bootloader': 4 * MIB, 'cp_debug': MIB, 'drm_plugin': MIB, 'harx': MIB, 'keystorage': MIB,
+            'ldfw': 6 * MIB, 'radio': 40 * MIB, 'sld': MIB, 'tzar': 8 * MIB, 'tzsw': 8 * MIB, 'uh': 2 * MIB,
+            'up_param': 8 * MIB, 'dtbo': 8 * MIB, 'vbmeta': 65536, 'vbmeta_system': 65536}
+# The first stage of the bootloader is not in the partition table: it has two disks of its own, sdb and sdc.
+FIRST_STAGE = ('fld_a.img', 'fld_b.img')
+# The slot service of our recoveries looks for the version of the running bootloader in its partition.
+VERSIONS = b'\0A556BXXSABYI1\0A556EXXSABYI4\0'
+# The two with the settings of the operators, and the label of their files.
+OPERATOR = {'prism': (32 * MIB, 'system_file'), 'optics': (28 * MIB, 'vendor_file')}
 SLOT_SERVICE = 'bin/hw/android.hardware.boot-service.exynos'
 VENDOR_START_FILES = {'android.hardware.boot-service.exynos.rc', 'init.s5e8845.rc'}
 # Commands of init.rc that wait for key hardware, start the apps or take the labels of the test's files away.
@@ -152,18 +157,13 @@ def start_script(text):
 
 
 def mount_table(text):
-    """The vendor's fstab without encryption, verity and what the disk does not have."""
-    lines = []
-    for line in text.split('\n'):
-        fields = line.split()
-        if len(fields) > 4 and not line.startswith('#'):
-            if fields[1] in ('/prism', '/optics') or fields[0].startswith('/devices/'):
-                continue
-            if fields[1] == '/data':
-                line = ('/dev/block/by-name/userdata /data f2fs noatime,nosuid,nodev,discard '
-                        'latemount,wait,check,formattable,checkpoint=fs')
-        lines.append(re.sub(r',avb(_keys)?(=[^,\s]*)?', '', line))
-    return '\n'.join(lines)
+    """The vendor's fstab without encryption, verity and what the disk does not have.
+
+    The ddp flag of /data stays: with it the ROM lends the free end of super to /data, as on the phone.
+    """
+    left_out = 'avb|avb_keys|inlinecrypt|fileencryption|metadata_encryption|keydirectory'
+    lines = [line for line in text.split('\n') if not line.startswith('/devices/')]
+    return re.sub(rf',({left_out})(=[^,\s]*)?(?=[,\s]|$)', '', '\n'.join(lines))
 
 
 @contextlib.contextmanager
@@ -227,9 +227,24 @@ def small_partitions(work, args):
     for name, size in (('efs', 16 * MIB), ('cpefs', 16 * MIB), ('cache', 36200 * 1024)):
         run('truncate', '-s', size, work / name)
         run('mke2fs', '-q', '-t', 'ext4', '-b', 4096, '-O', '^metadata_csum,^orphan_file', work / name)
-    run('truncate', '-s', 6144 * MIB, work / 'userdata')
+    for name, (size, label) in OPERATOR.items():
+        content = work / f'content-of-{name}'
+        content.mkdir()
+        (content / 'name').write_text(f'{name} of slot A\n')
+        for path in (content, content / 'name'):
+            os.setxattr(path, 'security.selinux', f'u:object_r:{label}:s0\0'.encode())
+        run('truncate', '-s', size, work / name)
+        run('mke2fs', '-q', '-t', 'ext4', '-b', 4096, '-O', '^metadata_csum,^orphan_file', '-d', content, work / name)
+    # A file system that is larger than its partition: the ROM adds the borrowed part before it mounts it.
+    run('truncate', '-s', args.data * MIB + (BORROWED if args.grown else 0), work / 'userdata')
     run('mkfs.f2fs', '-q', '-f', '-g', 'android', '-w', 4096, '-O',
-        'extra_attr,project_quota,compression,casefold', '-C', 'utf8', work / 'userdata')
+        'encrypt,quota,verity,extra_attr,project_quota,compression,casefold', '-C', 'utf8', work / 'userdata')
+    with open(work / 'userdata', 'r+b') as data:
+        data.seek(args.data * MIB)
+        while block := data.read(MIB):
+            if block.strip(b'\0'):
+                raise ValueError('mkfs.f2fs wrote behind the end of the partition')
+        data.truncate(args.data * MIB)
     files = work / 'files'
     (files / 'test').mkdir(parents=True)
     run('aarch64-linux-gnu-gcc', '-static', '-O2', '-Wall', '-o', files / 'stage2', HERE / 'stage2.c')
@@ -276,8 +291,12 @@ def build(args):
         twice['boot'] = padded((args.stock / 'boot.img').read_bytes(), 64 * MIB)
         twice['init_boot'] = padded((args.stock / 'init_boot.img').read_bytes(), 16 * MIB)
         twice['vendor_boot'] = padded(vendor_boot(args.recovery), 64 * MIB)
+        twice |= {name: (work / name).read_bytes() for name in OPERATOR}
         for name, data in twice.items():
             content |= {f'{name}_a': data, f'{name}_b': noise(len(data))}
+        content['bootloader_a'] = VERSIONS + content['bootloader_a'][len(VERSIONS):]
+        for name in FIRST_STAGE:
+            (output / name).write_bytes(noise(4 * MIB))
         content |= {'super': SUPER_SIZE, 'userdata': work / 'userdata'}
 
         partitions, at = [], MIB
@@ -292,7 +311,6 @@ def build(args):
             sectors = round_up(image.stat().st_size, 4096) // 512
             rows.append((f'{name}_a', 1, 'group_basic_a', [(PLACES[name], sectors)]))
             rows.append((f'{name}_b', 1, 'group_basic_b', []))
-        rows.append(('dyndata', 0, 'default', DYNDATA))
         base, first_of_super = output / 'base.img', places['super'][0]
         with open(base, 'wb') as disk:
             disk.truncate(total)
@@ -347,6 +365,9 @@ def main():
     parser.add_argument('--script', type=Path, default=HERE / 'update-test.sh', help='what runs inside Android')
     parser.add_argument('--files', type=Path, help='folder with more files for the script, up to about 200 MiB; it '
                                                    'finds them in /metadata/test')
+    parser.add_argument('--data', type=int, default=6144, help='size of the partition userdata in MiB')
+    parser.add_argument('--grown', action='store_true', help='let the file system of /data also cover the part that '
+                                                             'the ROM borrows from super, which some phones may have')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     if args.files and args.output.resolve().is_relative_to(args.files.resolve()):
