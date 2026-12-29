@@ -31,9 +31,10 @@ For all of them:
 
 ## The virtual phone
 
-An emulated ARM machine with a disk like the A55's: both slots, `super` with the partitions in their real places, our
-recovery, the stock start files, the ROM's `system`. The phone's own first start stage finds and mounts it all. After
-that Android runs with its real services and SELinux enforcing, and a script of ours tests something in it.
+An emulated ARM machine with a disk like the A55's: both slots, `super` with the partitions in their real places and
+its end lent to `/data`, the bootloader's first stage on disks of its own, our recovery, the stock start files, the
+ROM's `system`. The phone's own first start stage finds and mounts it all. After that Android runs with its real
+services and SELinux enforcing, and a script of ours tests something in it.
 
 Setup, as root on Ubuntu 24.04. The files need 16 GB of space while they unpack, and the token of `gh` has to reach
 this repository and the private `DeathThoughts/deathui-a55-integration`:
@@ -108,6 +109,33 @@ phone/start.py b --disk work/disk --kernel work/Image --from a --slot b        #
 
 `update.py --trial` makes up a change for any system image, and `--wrong-base` makes a package that has to be refused.
 
+### A file for a tester
+
+What goes to a tester runs here first, in the same words. `phone/slot-test-check.sh` is the example: it starts the
+script of the [update test](OTA.md#the-file-for-one-tester) as a tester does, before and after the restart, and checks
+that no file of `/data` changed.
+
+```sh
+mkdir -p tester
+phone/make_slot_test.py BUILD-1.img DeathUI-9-Revived-Update-to-BUILD-3.zip work/lineage-init_boot.img \
+    --stock SM-A556B=work/stock --stock SM-A556E=work-e/stock --output tester/DeathUI-9-Slot-Test.sh
+phone/disk.py --system BUILD-1.img --vendor work/vendor.img --stock work/stock --recovery work/orangefox.img \
+    --script phone/slot-test-check.sh --files tester --data 1536 --output work/tester-disk
+phone/start.py grow --disk work/tester-disk --kernel work/Image --argument grow
+phone/start.py install --disk work/tester-disk --kernel work/Image --argument install --from grow
+phone/start.py after --disk work/tester-disk --kernel work/Image --argument after --from install --slot b
+```
+
+The other words that it takes stand at its top: phones that have to be refused, a script that dies, a power cut.
+
+- `disk.py --grown` lets the files of `/data` also lie in the part that the ROM borrows from `super`.
+- `start.py --boot NAME=VALUE` changes what the bootloader says: the other model with `em.model=SM-A556E` and
+  `bootloader=A556EXXSABYI4`, a phone with a disabled vbmeta with `veritymode=`, `vbmeta.device_state=` and
+  `vbmeta.avb_version=`.
+- `start.py --recovery SCRIPT` starts the recovery of the slot instead of Android and runs the script there.
+  `phone/recovery-slot.sh` presses the slot button like that. TWRP has no `bootctl`: take the one of OrangeFox and add
+  `--with system/bin/bootctl=FILE`.
+
 ### When something fails
 
 The whole log is in `NAME.log` beside the disk.
@@ -142,6 +170,11 @@ Each of these took time once:
 
 - **Android's shell is mksh.** It has aliases such as `hash`, `type`, `stop` and `login`, and a function with one of
   these names never runs. A test in `tests/test_phone.py` looks for them.
+- **Its tools are toybox and not GNU.** `nsenter`, for example, needs `--` before the command, or it takes the options
+  of the command for its own.
+- **A virtual phone that is simpler than the real one passes too easily.** Before a tester gets something that writes
+  to a phone, read the logs of real phones next to those of the virtual one. That is how the borrowed part of `/data`
+  and the two extra disks were found.
 - **Labels of files that we add.** A file without the right SELinux label makes `apexd` or `init` give up, with a
   message that names another reason.
 - **The disk has to be `sda`.** With an NVMe disk everything starts too, but the partitions get other labels, and a

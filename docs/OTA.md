@@ -1,9 +1,9 @@
 # Updates over the air for DeathUI 9
 
 On 28 December 2026 the maintainer asked for a way to send changes to phones without the 7 GB download. **Nothing of it
-is built into the ROM yet, and no phone has tried it.** The first version of this page, from the same day, called
-Android's own update impossible here and had a command for testers. Both were wrong, see
-[below](#what-the-first-version-got-wrong).
+is built into the ROM yet, and no phone has tried it.** The next step is [a file for one
+tester](#the-file-for-one-tester). The first version of this page, from the same day, called Android's own update
+impossible here and had a command for testers. Both were wrong, see [below](#what-the-first-version-got-wrong).
 
 **Result:** Android's own update works with DeathUI 9 on the
 [virtual phone](TESTING-WITHOUT-A-PHONE.md#the-virtual-phone). A package of 22 MB turned BUILD 1 into BUILD 3 there, on
@@ -11,10 +11,13 @@ both models. Android installs it into the other slot while it runs, the next sta
 stays until the new one has started. Nobody opens the recovery or flashes anything. The package has to bring a repaired
 start image, or the new slot does not start.
 
+Samsung updates the A55 itself in this way [since March 2024](https://www.gsmarena.com/samsung_galaxy_a55_march_2024_update_seamless_updates-news-62111.php).
+So its bootloader starts the second slot in normal use, and most of what is needed is in the ROM already.
+
 ## What was tried
 
 The ROM's own `update_engine` did the work, with SELinux enforcing, on the disk layout of the A55. The first tries used
-a test update that changes 20 MB of `system`.
+a test update that changes 20 MB of `system`, the last ones [the file for a tester](#the-file-for-one-tester).
 
 | Try | Result |
 | --- | --- |
@@ -26,10 +29,35 @@ a test update that changes 20 MB of `system`.
 | The same with the repaired start image | Android starts, the engine merges the update in about 3 seconds, and the image has the expected hash |
 | Back to the old slot after a failed start | The old system starts, and the engine drops the update |
 | **BUILD 1 to BUILD 3** with the repair in the package, SM-A556B with OrangeFox and SM-A556E with TWRP | `kSuccess`, the new slot starts, and `system` is BUILD 3 byte for byte (`b374f0a7…`) |
+| The tester's file on BUILD 1 and 3 of the SM-A556B and on BUILD 1 and 2 of the SM-A556E. The first got the settings that a bootloader gives with the stock vbmeta, the second those with a disabled one | The same each time, and no file in `/data` changed |
+| The first start of slot B with Thanatos 1.2.1 | The same. The stock kernel has what it needs too (`CONFIG_DM_USER`, read in its configuration) |
+| The script dies while the engine works | The engine goes on, and the next run of the script follows it to the end |
+| A power cut while the engine works | Slot A starts. The next run of the script goes on where the engine stopped, and slot B starts with BUILD 3 |
+| The slot button of OrangeFox and TWRP before slot B has started | Slot A is active again and unchanged, and Android drops the update |
+| Phones that do not fit | The tester's file stops before it changes anything |
 
 The other slot needs no preparation. The engine copies the firmware by itself, which is also what
 [copy-partitions](A55X-RECOVERY-BUILDS.md#the-other-slot) does. AOSP copies only the partitions that are listed in
 `ro.vendor.build.ab_ota_partitions`. Samsung's engine takes every partition that exists as `_a` and `_b`, 21 here.
+
+## How the phone differs from the first virtual one
+
+The first tests ran on a disk that was simpler than the phone's. Phone logs that were already here showed where, and the
+virtual phone has these things now too:
+
+- **Part of `super` belongs to `/data`.** The ROM lends its free end to the data partition, 2.8 GB on an SM-A556B, as
+  the logical partition `dyndata`. The engine writes the same entries into the table of the other slot and puts the
+  changed blocks into the gap behind `system`. All files stayed whole, also with 2.4 GB of them reaching into the
+  borrowed part. On that phone nothing lies there: at every start `resize.f2fs` tries to make the file system larger
+  and fails with `Failed to grow SSAs`. It fails on the virtual phone too.
+- **The first stage of the bootloader is not in the partition table.** It has two disks of its own, `sdb` and `sdc`, and
+  the vendor's start script gives them the names `fld_a` and `fld_b`. The engine copies them like the rest.
+- **AVB.** With the vbmeta of the firmware the bootloader reads the signature block behind some partitions, and AOSP's
+  code stops when such a block is missing, also on an unlocked phone. The logs name `dtbo`, `optics` and `prism` there
+  and not `init_boot`. The repaired start image keeps its block all the same, as Magisk does.
+- **The old slot after the merge.** The slot service marks it as not bootable, and the engine empties its `prism`, which
+  holds the settings of the operators. Its other partitions share their blocks with the new slot. So after the merge
+  the way back is an older package or the pack, not the other slot.
 
 ## The repair that the package brings
 
@@ -68,10 +96,33 @@ Limits:
   needs the pack. `phone/update.py` turns a small update zip into such a package, one for each build and model.
 - The changes need room in `super` until the merge: 75 MB for BUILD 1 to BUILD 3. A phone had 1.65 GB free there.
 
+## The file for one tester
+
+`phone/make_slot_test.py` makes one shell script for both models, 45 MB, with the update to BUILD 3 behind its last
+line. It fits BUILD 1, 2 and 3. The tester needs root, because the ROM does not know our key yet, and runs the same
+command twice with a restart in between:
+
+```sh
+adb shell "su -c 'sh /sdcard/Download/DeathUI-9-Slot-Test.sh'"
+```
+
+- **The first run** installs the update into slot B. It stops before it changes anything on another model, firmware or
+  build, from slot B, with less than 40 % battery or 300 MB, and when `init_boot` is not the one of the firmware,
+  because root in there would be lost. It signs nothing on the phone: the packages are signed with a key that exists
+  only while the file is made. Only the engine sees the certificate of that key, until the installation ends.
+- **The second run** says which slot the phone took, compares the system with BUILD 3 and writes a report into the
+  Download folder. When the phone went back to slot A, the report has what the bootloader and the kernel said about the
+  slots. Lines with settings of the bootloader stay out, because the serial number is one of them.
+
+`phone/slot-test-check.sh` runs that script on the virtual phone as a tester does. The file itself holds changed blocks
+of Samsung's files: it goes to the tester and never into this repository or an artifact.
+
 ## What only a phone can show
 
-- That the bootloader of the A55 starts the new slot, and goes back after failed starts. LineageOS installs and updates
-  the A55 this way with the same slot service, so the first half is likely.
+- That the bootloader of the A55 starts our slot B, and goes back to slot A when it fails. Its log has a counter for
+  the tries, a flag for the way back and one for the watchdog, and Samsung's own updates use them.
+- That the keys of `/data` still fit in slot B. The bootloader gives them the versions from vbmeta, which is the same in
+  both slots.
 - What Odin and Download mode do while slot B is active.
 - How the hardware services start from slot B. The virtual phone has none.
 
@@ -97,7 +148,7 @@ again, because it also fits a phone where it stopped halfway.
 
 ## What the maintainer has to decide
 
-- Whether to build it, and whether a tester first tries the start from slot B.
+- Whether to build the page, once a tester has started from slot B.
 - A key for the packages, made by the maintainer, its private part only in the secrets of GitHub Actions.
 - Where the packages are kept. They hold changed blocks of Samsung's files, so beside the ROM and not in this
   repository.
