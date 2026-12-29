@@ -35,6 +35,7 @@ a test update that changes 20 MB of `system`, the last ones [the file for a test
 | The script dies while the engine works | The engine goes on, and the next run of the script follows it to the end |
 | A power cut while the engine works | Slot A starts. The next run of the script goes on where the engine stopped, and slot B starts with BUILD 3 |
 | The slot button of OrangeFox and TWRP before slot B has started | Slot A is active again and starts, and Android drops the update. The button copies `optics` and `prism` back from slot B, which changes one byte in each, see below |
+| The same button after slot B's bootloader has started, so with other marks in both slots | It also writes slot A's `fld` again, whole and compared. Then slot A starts, also in the code of the bootloader |
 | Our own small update zip in OrangeFox after the update, from slot B | It finds the running slot and takes the update |
 | copy-partitions first, as the release tells everybody, then the tester's file. SM-A556B with OrangeFox and SM-A556E with TWRP | The zip makes the firmware of both slots equal. The update and the start of slot B go as without it |
 | copy-partitions between the update and the restart, SM-A556B | The zip copies `optics` and `prism` back, the rest is equal already. Slot B starts, and the update is finished |
