@@ -9,6 +9,7 @@ from pathlib import Path
 import random
 import re
 import shutil
+import socketserver
 import struct
 import subprocess
 import sys
@@ -26,9 +27,13 @@ import start  # noqa: E402
 import start_image  # noqa: E402
 import update  # noqa: E402
 import make_slot_test  # noqa: E402
+import next_build  # noqa: E402
 import over_the_air  # noqa: E402
+import shell  # noqa: E402
 
 PHONE = Path(disk.__file__).parent
+# Its numbers have 32 bits. A sum that is right in another shell can be negative on a phone.
+ANDROIDS_SHELL = shutil.which('mksh') or 'sh'
 
 
 def fields(data):
@@ -98,6 +103,20 @@ class DiskTest(unittest.TestCase):
         ends = [(first, first + sectors) for first, sectors in sorted(disk.PLACES.values())]
         for (_, end), (first, _) in zip(ends, ends[1:]):
             self.assertLessEqual(end, first)
+
+    def test_the_stock_odm_tells_which_model_the_phone_is(self):
+        with tempfile.TemporaryDirectory() as folder:
+            odm, pins = Path(folder) / 'odm_a.img', Path(folder) / 'references/eb-beta1.json'
+            odm.write_bytes(b'odm of the E')
+            pins.parent.mkdir()
+            pins.write_text(json.dumps({'profiles': {
+                'SM-A556B': {'firmware': 'BYI1', 'stock': {'odm': {'sha256': '0' * 64}}},
+                'SM-A556E': {'firmware': 'BYI4', 'stock': {'odm': {'sha256': hashlib.sha256(b'odm of the E').hexdigest()}}}}}))
+            with mock.patch.object(disk, 'HERE', Path(folder) / 'phone'):
+                self.assertEqual(disk.identity(odm), {'em.model': 'SM-A556E', 'bootloader': 'BYI4'})
+                odm.write_bytes(b'something else')
+                with self.assertRaisesRegex(ValueError, 'is not the odm of a firmware'):
+                    disk.identity(odm)
 
     def test_the_partition_table_is_valid_at_both_ends(self):
         total = 64 << 20
@@ -391,7 +410,7 @@ class SlotTestTest(unittest.TestCase):
         phone = self.PHONE | {name.replace('__', '.'): value for name, value in others.items()}
         self.fake('getprop', 'case $1 in\n' + ''.join(f"{name}) echo '{value}' ;;\n" for name, value in phone.items())
                   + 'esac')
-        result = subprocess.run(['sh', self.file], capture_output=True, text=True,
+        result = subprocess.run([ANDROIDS_SHELL, self.file], capture_output=True, text=True,
                                 env={'PATH': f'{self.root}:/usr/bin:/bin'})
         return result.returncode, result.stdout
 
@@ -402,7 +421,7 @@ class SlotTestTest(unittest.TestCase):
         self.assertEqual(data[first:first + 11], b'certificate')
         self.assertEqual(data[second:second + 7000], b'package' * 1000)
         part = re.search(r'(?m)^part\(\) .*$', data[:first].decode())[0]
-        taken = subprocess.run(['sh', '-c', f'{part}; part 6 7000', self.file], capture_output=True, check=True).stdout
+        taken = subprocess.run([ANDROIDS_SHELL, '-c', f'{part}; part 6 7000', self.file], capture_output=True, check=True).stdout
         self.assertEqual(taken, b'package' * 1000)
 
     def test_a_phone_that_does_not_fit_is_refused_before_anything_changes(self):
@@ -439,14 +458,14 @@ class SlotTestTest(unittest.TestCase):
                                          (PHONE / 'slot-test.sh').read_text()))
         for data, answer in ((3274752, 'fits'), (3930112, 'too large')):
             self.sizes(data, 3276800, 1572864, 7042140)
-            said = subprocess.run(['sh', '-c', f'{functions}\ndata_is_too_large && echo too large || echo fits'],
+            said = subprocess.run([ANDROIDS_SHELL, '-c', f'{functions}\ndata_is_too_large && echo too large || echo fits'],
                                   capture_output=True, text=True, check=True,
                                   env={'PATH': f'{self.root}:/usr/bin:/bin'})
             self.assertEqual(said.stdout.strip(), answer)
 
     def test_the_mark_of_the_bootloader_is_emptied_and_nothing_else(self):
-        for script in ('slot-test.sh', 'after-update.sh'):
-            self.empties_the_mark_and_nothing_else((PHONE / script).read_text())
+        for script in (PHONE / 'slot-test.sh', PHONE.parent / 'afterlife/update.sh'):
+            self.empties_the_mark_and_nothing_else(script.read_text())
 
     def empties_the_mark_and_nothing_else(self, script):
         functions = re.findall(r'(?ms)^(?:first_stage\(\) .*?$|without_mark\(\) .*?$|empty_the_mark\(\) \{.*?^\}$)',
@@ -465,7 +484,7 @@ class SlotTestTest(unittest.TestCase):
             with self.subTest(name):
                 (self.root / 'fld_a').write_bytes(stage)
                 (self.root / 'fld_b').write_bytes(slot_b)
-                said = subprocess.run(['sh', '-c', f'blockdev() {{ :; }}\n{functions}\nempty_the_mark'],
+                said = subprocess.run([ANDROIDS_SHELL, '-c', f'blockdev() {{ :; }}\n{functions}\nempty_the_mark'],
                                       capture_output=True, text=True, check=False)
                 self.assertEqual((said.returncode, said.stderr), (code, ''))
                 self.assertEqual((self.root / 'fld_a').read_bytes(), stage)
@@ -529,12 +548,78 @@ class ServerTest(unittest.TestCase):
             self.assertEqual(self.get(path)[0].status, 404, path)
 
 
+    def test_its_certificate_fits_the_address_and_has_the_name_that_android_looks_for(self):
+        with tempfile.TemporaryDirectory() as folder:
+            over_the_air.certificates(Path(folder))
+            root, = (Path(folder) / 'cacerts').iterdir()
+            self.assertRegex(root.name, r'^[0-9a-f]{8}\.0$')
+            subprocess.run(['openssl', 'verify', '-CAfile', root, '-verify_ip', '10.0.2.2', f'{folder}/server.crt'],
+                           check=True, capture_output=True)
+
+
+class NextBuildTest(unittest.TestCase):
+    TEXT = ('# These properties identify this partition image.\nro.build.version.incremental=S741BXXS3AZK1.rev9\n'
+            'ro.other=1.rev9\nro.build.display.id=DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 9]\n')
+
+    def test_the_next_build_has_the_same_length(self):
+        new = next_build.renamed(self.TEXT, ['ro.build.version.incremental'], 'experimental')
+        self.assertEqual(len(new), len(self.TEXT))
+        self.assertIn('incremental=S741BXXS3AZK1.rev10\n', new)
+        self.assertIn('ro.other=1.rev9\n', new)
+        self.assertIn('[EXPERIMENTAL - BUILD 10]\n', new)
+        self.assertRegex(new, r'^# These properties identify this partiti?o?n?\n')
+        back = next_build.renamed(new, ['ro.build.version.incremental'], 'stable')
+        self.assertEqual(len(back), len(self.TEXT))
+        self.assertIn('[STABLE - BUILD 11]\n', back)
+
+    def test_another_system_is_refused(self):
+        with self.assertRaises(ValueError):
+            next_build.renamed('# remark\nro.build.display.id=A57\n', ['ro.build.version.incremental'], 'stable')
+
+
+class ShellTest(unittest.TestCase):
+    """shell.py against a small server that behaves like the phone: a shell for each connection. Like the one of Android,
+    bash does not read ahead of a command."""
+
+    def setUp(self):
+        server = socketserver.ThreadingTCPServer(('127.0.0.1', 0), type('Shell', (socketserver.BaseRequestHandler,), {
+            'handle': lambda self: subprocess.run(['bash'], stdin=self.request, stdout=self.request, stderr=self.request)}))
+        server.daemon_threads = True
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        address = mock.patch.object(shell, 'ADDRESS', server.server_address)
+        address.start()
+        self.addCleanup(address.stop)
+
+    def test_a_script_runs_and_its_words_come_back(self):
+        shown = io.StringIO()
+        with contextlib.redirect_stdout(shown):
+            said = shell.run('for word in one two three; do echo "$word"; sleep 0.1; done; printf "no end"')
+        self.assertEqual(said.split(), ['one', 'two', 'three', 'no', 'end'])
+        self.assertIn('one\ntwo\nthree\n', shown.getvalue())
+        self.assertNotIn('@@end', shown.getvalue())
+
+    def test_a_script_that_takes_too_long_is_an_error(self):
+        with self.assertRaises(TimeoutError), contextlib.redirect_stdout(io.StringIO()):
+            shell.run('sleep 5', seconds=1)
+
+    def test_files_go_in_and_out_unchanged(self):
+        data = bytes(range(256)) * 700 + b'\r\n@@end 0\n'
+        with tempfile.TemporaryDirectory() as folder:
+            shell.put(data, f'{folder}/file')
+            self.assertEqual((Path(folder) / 'file').read_bytes(), data)
+            self.assertEqual(shell.get(f'{folder}/file'), data)
+            with self.assertRaises(OSError):
+                shell.put(data, f'{folder}/none/file')
+
+
 class ScriptTest(unittest.TestCase):
     def test_the_scripts_are_valid_and_say_when_they_end(self):
         for file in PHONE.glob('*.sh'):
-            subprocess.run(['bash' if file.name == 'fetch.sh' else 'sh', '-n', file], check=True)
+            subprocess.run(['bash' if file.name == 'fetch.sh' else ANDROIDS_SHELL, '-n', file], check=True)
         self.assertRegex((PHONE / 'functions.sh').read_text(), r'(?m)^    echo "@phone end"$')
-        for script in (PHONE / name for name in ('update-test.sh', 'slot-test-check.sh', 'over-the-air.sh')):
+        for script in (PHONE / name for name in ('update-test.sh', 'slot-test-check.sh')):
             self.assertIn('\n. /metadata/test/functions.sh\n', script.read_text())
             self.assertRegex(script.read_text().rstrip().splitlines()[-1], '^finish ')
 

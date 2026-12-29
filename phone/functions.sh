@@ -28,6 +28,18 @@ within() {
     done
 }
 
+# With start.py --network. The kernel modules drive the card of QEMU, where this computer is 10.0.2.2.
+network() {
+    local module card
+    for module in mii usbnet cdc_ether; do insmod /system_dlkm/lib/modules/$module.ko; done
+    within 20 [ -e /sys/class/net/eth0 ] || [ -e /sys/class/net/usb0 ] || return 1
+    card=$(ls /sys/class/net | grep -E '^(usb|eth)0$')
+    ip link set "$card" up
+    ip addr add 10.0.2.15/24 dev "$card"
+    ip route add default via 10.0.2.2 dev "$card"
+    ip rule add from all lookup main pref 1
+}
+
 there_is() { service check "$1" 2>&1 | grep -q ': found'; }
 
 # What Android does by itself when a start is complete: it marks the slot as good. Without it the update engine waits.

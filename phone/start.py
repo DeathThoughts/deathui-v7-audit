@@ -29,10 +29,12 @@ import kernel_boot  # noqa: E402
 import start_image  # noqa: E402
 
 FIRST_STAGE_TARGET, HOOK = b'\0/system/bin/init\0', b'\0/metadata/stage2\0'
-ARGUMENTS = 'console=ttyAMA0 printk.devkmsg=on rdinit=/init panic=-1 kernelsu.allow_shell=1'
+# The kernel leaves out messages when there are many, denials of SELinux too. The third word takes that limit away.
+ARGUMENTS = ('console=ttyAMA0 printk.devkmsg=on sysctl.kernel.printk_ratelimit=0 rdinit=/init panic=-1 '
+             'kernelsu.allow_shell=1')
 # What the bootloader tells Android, as in the logs of the phones. With a vbmeta that switches the verification off, a
 # phone does not have veritymode and the two about vbmeta.
-BOOT = {'hardware': 's5e8845', 'em.model': 'SM-A556B', 'bootloader': 'A556BXXSABYI1', 'serialno': 'VIRTUAL',
+BOOT = {'hardware': 's5e8845', 'serialno': 'VIRTUAL',
         'verifiedbootstate': 'orange', 'vbmeta.device_state': 'unlocked', 'vbmeta.avb_version': '1.1',
         'veritymode': 'enforcing', 'flash.locked': '0', 'force_normal_boot': '1', 'dynamic_partitions': 'true',
         'boot_devices': '4010000000.pcie'}
@@ -40,7 +42,8 @@ BOOT = {'hardware': 's5e8845', 'em.model': 'SM-A556B', 'bootloader': 'A556BXXSAB
 MACHINE = '''qemu-system-aarch64 -M virt,gic-version=3 -cpu cortex-a76 -smp 4 -m 3072M -nographic -no-reboot -nic none
 -device qemu-xhci -device usb-uas,id=uas'''
 # The stock kernel modules mii, usbnet and cdc_ether in /system_dlkm/lib/modules drive this card.
-NETWORK = '-netdev user,id=net -device usb-net,netdev=net'
+NETWORK = '-netdev user,id=net{} -device usb-net,netdev=net'
+SHELL = ',hostfwd=tcp:127.0.0.1:{}-:5555'
 # sda has the partitions, sdb and sdc have the first stage of the bootloader. Behind the first disk QEMU lists the last
 # one before the others, so slot A's comes last here to be sdb.
 DISKS = {'': 'phone.vmdk', '.fld_b': 'fld_b.img', '.fld_a': 'fld_a.img'}
@@ -130,21 +133,25 @@ def main():
                         type=lambda text: text.split('=', 1), help='another value from the bootloader, or none at all')
     parser.add_argument('--recovery', type=Path, metavar='SCRIPT', help='start the recovery and run this script there')
     parser.add_argument('--network', action='store_true', help='add a network card; this computer is 10.0.2.2 there')
+    parser.add_argument('--shell', type=int, nargs='?', const=5555, metavar='PORT',
+                        help='for a disk with shell.sh: a network, with a way in for shell.py on this port of this computer')
     parser.add_argument('--seconds', type=int, default=900)
-    parser.add_argument('--level', type=int, default=5, help='kernel messages to log, 7 shows those of init')
+    parser.add_argument('--level', type=int, default=5, help='kernel messages to log, 7 shows those of init and SELinux')
     args = parser.parse_args()
 
     overlay, log, initrd = (args.disk / f'{args.name}.{kind}' for kind in ('qcow2', 'log', 'ramdisk'))
     disks = lay_over(args.disk, args.name, args.parent)
     start_files = (partition(args.disk, overlay, f'{name}_{args.slot}') for name in ('init_boot', 'vendor_boot'))
     initrd.write_bytes(ramdisk(*start_files, args.without, args.extra, args.recovery))
-    boot = {**BOOT, 'slot_suffix': f'_{args.slot}', 'phonetest': args.argument or 'none', **dict(args.boot)}
+    boot = {**BOOT, **json.loads((args.disk / 'identity.json').read_text()), 'slot_suffix': f'_{args.slot}',
+            'phonetest': args.argument or 'none', **dict(args.boot)}
     if args.recovery:
         del boot['force_normal_boot']
     command_line = ' '.join([ARGUMENTS, f'loglevel={args.level}',
                              *(f'androidboot.{name}={value}' for name, value in boot.items() if value)])
-    machine = [*MACHINE.split(), *(NETWORK.split() if args.network else ()), *disks, '-kernel', args.kernel,
-               '-initrd', initrd, '-append', command_line]
+    network = NETWORK.format(SHELL.format(args.shell) if args.shell else '') if args.network or args.shell else ''
+    machine = [*MACHINE.split(), *network.split(), *disks, '-kernel', args.kernel, '-initrd', initrd,
+               '-append', command_line]
     began, shown = time.monotonic(), 0
     with log.open('wb') as output:
         process = subprocess.Popen(machine, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT)

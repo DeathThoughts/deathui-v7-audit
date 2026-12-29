@@ -53,6 +53,15 @@ FIRMWARE = {'bootloader': 6580, 'cp_debug': 7680, 'drm_plugin': 3072, 'harx': 30
 FIRST_STAGE = ('fld_a.img', 'fld_b.img')
 
 
+def identity(odm):
+    """What the bootloader of the phone says about itself. The stock odm tells the models apart."""
+    found = hashlib.sha256(odm.read_bytes()).hexdigest()
+    for model, profile in json.loads((HERE.parent / 'references/eb-beta1.json').read_text())['profiles'].items():
+        if profile['stock']['odm']['sha256'] == found:
+            return {'em.model': model, 'bootloader': profile['firmware']}
+    raise ValueError(f'{odm} is not the odm of a firmware that DeathUI 9 takes')
+
+
 def first_stage(noise, started=False):
     """Page 42 has the settings of the bootloader's own try counter, page 43 the mark that it has started from here."""
     def page(content):
@@ -382,6 +391,7 @@ def build(args):
         'createType="twoGbMaxExtentFlat"', '', '# Extent description', *extents, '',
         '# The Disk Data Base', '#DDB', '', 'ddb.adapterType = "lsilogic"', '')))
     (output / 'layout.json').write_text(json.dumps(places, indent=1))
+    (output / 'identity.json').write_text(json.dumps(identity(args.stock / 'odm_a.img')))
     print(f'{output / "phone.vmdk"}: {len(partitions)} partitions, {base.stat().st_blocks // 2048} MiB used')
 
 
