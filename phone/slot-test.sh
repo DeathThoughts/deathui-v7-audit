@@ -8,7 +8,7 @@
 # which slot the phone took and writes a report. If the phone does not fit, the first run ends before it changes
 # anything.
 #
-# make_slot_test.py fills in the two lines with an @ and puts the update packages behind the last line.
+# make_slot_test.py fills in the three lines with an @ and puts the update packages behind the last line.
 
 folder=/data/local/tmp/deathui-slot-test
 state=$folder/state
@@ -23,6 +23,7 @@ build=$(getprop ro.build.display.id)
 slot=$(getprop ro.boot.slot_suffix)
 boot=$(cat /proc/sys/kernel/random/boot_id)
 new_system=@SYSTEM@
+new_system_size=@SIZE@
 
 case $model in
 # @MODELS@
@@ -39,9 +40,26 @@ refuse() {
 # This file has the parts at these places, in blocks of 4 KiB.
 part() { tail -c "+$(($1 * 4096 + 1))" "$0" | head -c "$2"; }
 
-# Only the engine has to trust the key of this test. So only its view of the system gets the certificate, and only until
-# the installation ends.
+# The engine has to trust the key of this test until the installation ends. So the certificate lies over the file of the
+# system for that time, where the engine and the other services see it.
 in_engine() { nsenter -t "$(pidof update_engine)" -m -- "$@"; }
+
+# In KiB, because the shell counts with 32 bits.
+size_of() { echo $(($(blockdev --getsz "$1") / 2)); }
+
+# The ROM lends the free end of super to /data. In slot B system is only as large as its image, so there it can lend
+# more and make /data larger at the first start. That works if /data already reaches into the lent part. If slot B fails
+# after that, slot A has less room than /data believes, and new files can get lost.
+data_could_grow() {
+    [ "$(df -k /data | awk 'END {print $2}')" -gt "$(size_of /dev/block/by-name/userdata)" ] &&
+        [ "$(size_of /dev/block/mapper/system_a)" -gt $new_system_size ]
+}
+
+# In case that it happened all the same.
+data_is_too_large() {
+    set -- $(df -k /data | tail -n 1)
+    [ "$2" -gt "$(size_of "$1")" ]
+}
 
 slots() { od -A n -t x1 -j 2048 -N 20 /dev/block/by-name/slotinfo | tr -d '\n'; }
 
@@ -65,6 +83,8 @@ write_report() {
         echo "phone: $model, $firmware, kernel $(uname -r)"
         echo "system: $build, slot $slot"
         echo "slot table:$(slots)"
+        echo "data: $(df -k /data | tail -n 1), partition $(size_of /dev/block/by-name/userdata)," \
+            "lent $(getprop sys.ddp.extdata_range)"
         for name in $(dmctl list devices | grep -oE '^ *system_[ab](-[a-z]*)? ' | sort); do
             echo "$name: $(dmctl table "$name" | tail -n +2 | tr '\n' ' ')"
         done
@@ -105,6 +125,10 @@ second_run() {
             write_report "The phone started from slot B $merged, but the system is not the expected one."
             echo "The phone started from slot B $merged, but the system is not the expected one."
         fi
+    elif data_is_too_large; then
+        write_report "The phone started from slot A again. /data IS LARGER THAN ITS ROOM."
+        echo "The phone did not stay on slot B. It runs the old system again."
+        echo "WARNING: /data is larger than its room now. Save your files on a PC and tell me before you go on."
     else
         write_report "The phone started from slot A again."
         echo "The phone did not stay on slot B. It runs the old system again."
@@ -122,7 +146,9 @@ check_phone() {
     esac
     [ "$(getprop sys.boot_completed)" = 1 ] || refuse "Android has not finished its start. Try again in a minute."
     [ "$(head -c 16777216 /dev/block/by-name/init_boot_a | sha256sum | cut -c 1-64)" = "$start_image" ] ||
-        refuse "init_boot is not the one of the firmware. Is Magisk in it? This test would remove it."
+        refuse "init_boot is not the one of the firmware. Is Magisk or KernelSU in it? This test would remove it."
+    ! data_could_grow ||
+        refuse "/data uses room of the system partitions here, and slot B could change that room. Please tell me."
     local battery=/sys/class/power_supply/battery/capacity
     [ ! -f $battery ] || [ "$(cat $battery)" -ge 40 ] || refuse "charge the battery to at least 40 %."
     [ "$(df -k /data | awk 'END {print $4}')" -gt 300000 ] || refuse "there is less than 300 MB free."

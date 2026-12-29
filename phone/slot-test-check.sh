@@ -3,15 +3,42 @@
 #   grow      the first start: the ROM lends the end of super to /data
 #   install   fill half of the free space, then the first run of the script
 #   after     from slot B, or back in slot A: the second run, and whether the data is still whole
+#   broken    from slot B: the start ends before Android is complete, and then slot A has to open /data again
 #   back      slot A after the update was finished
 #   refuse    phones that do not fit
+#   forced    a phone whose /data could grow in slot B: the script refuses it, and then goes on because df lies
 #   cut       the script dies while the engine works, and the tester starts it again
 #   power     the phone dies while the engine works
 #   again     the tester starts the script again after that
+#
+# With the program of a root app among the files, as ksud, the script starts in the words of the message for the tester:
+# the shell user asks for root with su.
 . /metadata/test/functions.sh
 script=/data/media/0/Download/DeathUI-9-Slot-Test.sh
 
-tester() { sh $script 2>&1 | while read -r line; do [ -z "$line" ] || say "> $line"; done; }
+# The apps would show /data/media as /sdcard, and none runs here.
+prepare_su() {
+    mkdir -p /data/adb/ksu/bin
+    cp $files/ksud /data/adb/ksud
+    chmod 755 /data/adb/ksud
+    ln -sf /data/adb/ksud /data/adb/ksu/bin/su
+    mkdir -p /storage/self
+    [ -e /storage/self/primary ] || ln -s /data/media/0 /storage/self/primary
+    /data/adb/ksud debug mark refresh > /dev/null 2>&1
+    say "as the shell user: $(as_shell 'id -un; su -c id; ls -l /sdcard/Download/' 2>&1 | tr '\n' ' ')"
+}
+
+as_shell() { /data/adb/ksu/bin/su -Z u:r:shell:s0 2000 -c "$1"; }
+
+start_script() {
+    if [ -f $files/ksud ]; then
+        as_shell "su -c 'sh /sdcard/Download/DeathUI-9-Slot-Test.sh'"
+    else
+        sh $script
+    fi
+}
+
+tester() { start_script 2>&1 | while read -r line; do [ -z "$line" ] || say "> $line"; done; }
 
 fill() {
     local number=0 files=$(($(df -k /data | awk 'END {print $4}') / 1024 / 2 / 64))
@@ -44,6 +71,9 @@ show_partitions() {
     say "prism: $(cat /prism/name 2>&1), A $(digest prism_a), B $(digest prism_b)"
     say "optics: $(cat /optics/name 2>&1), A $(digest optics_a), B $(digest optics_b)"
     say "fld: A $(digest fld_a) ($(readlink /dev/block/by-name/fld_a)), B $(digest fld_b)"
+    say "changed blocks in super: $(lpdump --slot=1 | grep '^super:.*cow' | tr '\n' ' ')in /data:" \
+        "$(ls -s /data/gsi/ota 2>&1 | tr '\n' ' ')"
+    say "notes in /metadata: $(du -sk /metadata/ota /metadata/gsi 2>&1 | tr '\n\t' '  ')"
 }
 
 # fake NAME VALUE...: the script asks for these properties and gets other answers
@@ -79,6 +109,7 @@ say "$argument: slot $slot, $(getprop ro.build.display.id)"
 say "$(getprop ro.boot.em.model), verity $(getprop ro.boot.veritymode), data $(df -k /data | tail -n 1)"
 mkdir -p /data/media/0/Download
 [ -f $script ] || cp $files/DeathUI-9-Slot-Test.sh $script
+[ ! -f $files/ksud ] || prepare_su
 
 case $argument in
 grow) complete_start ;;
@@ -100,6 +131,10 @@ after)
     show_partitions
     check_data
     ;;
+broken)
+    check_data
+    show_partitions
+    ;;
 back)
     check_data
     show_partitions
@@ -116,6 +151,15 @@ refuse)
     printf x | dd of=/dev/block/by-name/init_boot_a bs=1 seek=16000000 conv=notrunc 2> /dev/null
     say "with a changed init_boot"
     tester
+    ;;
+forced)
+    complete_start
+    tester
+    mkdir -p /data/fake
+    printf '%s\n' '#!/system/bin/sh' '/system/bin/df "$@" | sed "s/^\(\/dev[^ ]* *\)[0-9]*/\11/"' > /data/fake/df
+    chmod 755 /data/fake/df
+    say "with another df: $(/data/fake/df -k /data | tail -n 1)"
+    PATH=/data/fake:$PATH sh $script 2>&1 | while read -r line; do [ -z "$line" ] || say "> $line"; done
     ;;
 cut)
     complete_start

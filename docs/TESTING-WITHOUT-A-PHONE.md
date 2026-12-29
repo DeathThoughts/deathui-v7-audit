@@ -131,6 +131,8 @@ The other words that it takes stand at its top: phones that have to be refused, 
 - `disk.py --flashed-with fastboot` makes a phone that got DeathUI from a PC. Without it the phone got the zip in the
   recovery. The two have their free room in `super` at different places, so an update has to be tried on both.
 - `disk.py --grown` lets the files of `/data` also lie in the part that the ROM borrows from `super`.
+- With the program of a root app in the folder of `--files`, as `ksud`, the script starts like the tester's command: the
+  shell user asks for root with `su`. The kernel has to have the same root.
 - `start.py --boot NAME=VALUE` changes what the bootloader says: the other model with `em.model=SM-A556E` and
   `bootloader=A556EXXSABYI4`, a phone with a disabled vbmeta with `veritymode=`, `vbmeta.device_state=` and
   `vbmeta.avb_version=`.

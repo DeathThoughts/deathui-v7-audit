@@ -365,13 +365,17 @@ class SlotTestTest(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
-        script = make_slot_test.fill((PHONE / 'slot-test.sh').read_text(), 'f' * 64, {'SM-A556B': {
-            'firmware_wanted': 'FIRMWARE', 'start_image': 'e' * 64, 'package_at': 6, 'package_headers': 'A=1\nB=2'}})
         self.file = self.root / 'test.sh'
-        self.file.write_bytes(make_slot_test.join(script.encode(), [b'certificate', b'package' * 1000]))
+        self.make('e' * 64)
         self.fake('id', 'echo 0')
         self.fake('update_engine_client', 'echo "onStatusUpdate(UPDATE_STATUS_IDLE (0), 0)"')
         self.fake('pidof', 'echo 1')
+
+    def make(self, start_image):
+        script = make_slot_test.fill((PHONE / 'slot-test.sh').read_text(), 'f' * 64, 6278476, {'SM-A556B': {
+            'firmware_wanted': 'FIRMWARE', 'start_image': start_image, 'package_at': 6,
+            'package_headers': 'A=1\nB=2'}})
+        self.file.write_bytes(make_slot_test.join(script.encode(), [b'certificate', b'package' * 1000]))
 
     def fake(self, name, script):
         (self.root / name).write_text(f'#!/bin/sh\n{script}\n')
@@ -406,6 +410,33 @@ class SlotTestTest(unittest.TestCase):
             self.assertEqual(code, 1, output)
             self.assertRegex(output, f'(?s)STOP: .*{reason}.*Nothing was changed')
             self.assertNotIn('Installing', output)
+
+    def sizes(self, data, room, partition, system):
+        """A phone with these sizes in KiB: /data, the device that it is on, its partition, and system."""
+        self.fake('df', f'echo "Filesystem 1K-blocks Used Available Use% Mounted on"\n'
+                        f'echo "/dev/block/dm-6 {data} 5000 1000 1% /data"')
+        self.fake('blockdev', f'case $2 in */dm-6) echo {room * 2} ;; */userdata) echo {partition * 2} ;;\n'
+                              f'*/system_a) echo {system * 2} ;; esac')
+
+    def test_data_that_could_grow_in_the_other_slot_is_refused(self):
+        self.make(hashlib.sha256(b'').hexdigest())  # what the script finds without an init_boot
+        for (data, system), reason in {
+                (3274752, 7042140): '/data uses room of the system partitions',  # in the lent part, after the zip
+                (3274752, 6278476): 'less than 300 MB', (1570816, 7042140): 'less than 300 MB'}.items():
+            self.sizes(data, 3276800, 1572864, system)
+            code, output = self.run_on()
+            self.assertEqual(code, 1, output)
+            self.assertRegex(output, f'STOP: .*{reason}')
+
+    def test_data_that_grew_is_noticed_in_the_old_slot(self):
+        functions = '\n'.join(re.findall(r'(?ms)^(?:size_of\(\) .*?$|data_is_too_large\(\) \{.*?^\}$)',
+                                         (PHONE / 'slot-test.sh').read_text()))
+        for data, answer in ((3274752, 'fits'), (3930112, 'too large')):
+            self.sizes(data, 3276800, 1572864, 7042140)
+            said = subprocess.run(['sh', '-c', f'{functions}\ndata_is_too_large && echo too large || echo fits'],
+                                  capture_output=True, text=True, check=True,
+                                  env={'PATH': f'{self.root}:/usr/bin:/bin'})
+            self.assertEqual(said.stdout.strip(), answer)
 
     def test_the_report_holds_no_setting_of_the_bootloader(self):
         log = self.root / 'last_kmsg'

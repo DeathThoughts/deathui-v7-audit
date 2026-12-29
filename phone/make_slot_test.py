@@ -28,12 +28,12 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def fill(script, system, models):
-    """The script with the hash of the new system and one case for each model."""
+def fill(script, system, size, models):
+    """The script with the hash of the new system, its size in KiB and one case for each model."""
     lines = []
     for model, values in models.items():
         lines += [f'{model})', *(f"    {name}='{value}'" for name, value in values.items()), '    ;;']
-    for place, text in (('@SYSTEM@', system), ('# @MODELS@', '\n'.join(lines))):
+    for place, text in (('@SYSTEM@', system), ('@SIZE@', str(size)), ('# @MODELS@', '\n'.join(lines))):
         if script.count(place) != 1:
             raise ValueError(f'the script has no single {place}')
         script = script.replace(place, text)
@@ -79,7 +79,7 @@ def build(image, zip_file, donor, stocks, script, folder, firmware):
             'package_sha256': sha256(data), 'package_headers': headers}
         parts.append(data)
         at += -(-len(data) // BLOCK)
-    return join(fill(script, wanted, models).encode(), parts)
+    return join(fill(script, wanted, image.stat().st_size // 1024, models).encode(), parts)
 
 
 def main():

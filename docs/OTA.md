@@ -30,12 +30,15 @@ a test update that changes 20 MB of `system`, the last ones [the file for a test
 | Back to the old slot after a failed start | The old system starts, and the engine drops the update |
 | **BUILD 1 to BUILD 3** with the repair in the package, SM-A556B with OrangeFox and SM-A556E with TWRP | `kSuccess`, the new slot starts, and `system` is BUILD 3 byte for byte (`b374f0a7…`) |
 | The tester's file on BUILD 1 and 3 of the SM-A556B and on BUILD 1 and 2 of the SM-A556E. The first got the settings that a bootloader gives with the stock vbmeta, the second those with a disabled one | The same each time, and no file in `/data` changed |
+| The same on phones where the recovery zip installed DeathUI, with the words of the message for the tester: the shell user, `su`, `/sdcard`. SM-A556B with KernelSU Next and SM-A556E with SukiSU | The same, also back to slot A without the button |
 | The first start of slot B with Thanatos 1.2.1 | The same. The stock kernel has what it needs too (`CONFIG_DM_USER`, read in its configuration) |
 | The script dies while the engine works | The engine goes on, and the next run of the script follows it to the end |
 | A power cut while the engine works | Slot A starts. The next run of the script goes on where the engine stopped, and slot B starts with BUILD 3 |
 | The slot button of OrangeFox and TWRP before slot B has started | Slot A is active again and starts, and Android drops the update. The button copies `optics` and `prism` back from slot B, which changes one byte in each, see below |
+| Our own small update zip in OrangeFox after that, from slot B | It finds the running slot and takes the update |
 | copy-partitions first, as the release tells everybody, then the tester's file. SM-A556B with OrangeFox and SM-A556E with TWRP | The zip makes the firmware of both slots equal. The update and the start of slot B go as without it |
 | copy-partitions between the update and the restart, SM-A556B | The zip copies `optics` and `prism` back, the rest is equal already. Slot B starts, and the update is finished |
+| A start of slot B that breaks off, on a phone where `/data` reaches into the lent part of `super` | Slot A starts with all files, but `/data` is larger than its room, see below. The tester's file refuses such a phone |
 | Phones that do not fit | The tester's file stops before it changes anything |
 
 The other slot needs no preparation. The engine copies the firmware by itself, which is also what
@@ -57,6 +60,19 @@ virtual phone has these things now too:
   changed blocks into the gap behind `system`. All files stayed whole, also with 2.4 GB of them reaching into the
   borrowed part. On that phone nothing lies there: at every start `resize.f2fs` tries to make the file system larger
   and fails with `Failed to grow SSAs`. It fails on the virtual phone too.
+- **How DeathUI was installed decides where there is room.** `fastboot` cuts `system` down to the size of the image, and
+  the changed blocks go into the gap behind it. The zip leaves `system` as large as the firmware made it. Then the ROM
+  lends less of `super` to `/data`, and the changed blocks go into the gigabyte that stays free, not into the lent
+  part. The first virtual phones all looked like after `fastboot`.
+- **`/data` can grow in slot B.** After the zip, `system` is smaller in slot B than in slot A, so the ROM lends 640 MB
+  more to `/data` there. If `/data` already reaches into the lent part, the first start of slot B makes it that much
+  larger. When that start broke off, slot A mounted it on its smaller device: `f2fs filesystem exceeds its device size`.
+  All files were whole, but the ROM did not repair the size at the next starts, and new files could land behind the end.
+  The tester's file refuses such a phone. An ordinary `/data` cannot grow there, because the ROM's tool fails as in the
+  logs of the SM-A556B. *Format Data* in a recovery makes the ordinary kind, as large as its partition. The other kind
+  may come from Android itself, when it has to format `/data` without a recovery. That was not tried.
+- **Sizes.** The virtual phone has the sizes that an SM-A556B reported for the 21 pairs, `prism` with 800 MB among them.
+  The names are the same as there. The list of an SM-A556E was not read.
 - **The first stage of the bootloader is not in the partition table.** It has two disks of its own, `sdb` and `sdc`, and
   the vendor's start script gives them the names `fld_a` and `fld_b`. The engine copies them like the rest.
 - **AVB.** With the vbmeta of the firmware the bootloader reads the signature block behind some partitions, and AOSP's
@@ -101,7 +117,12 @@ Limits:
   `pack/make_update.py`.
 - A package fits one build, because the engine checks the installed blocks. Whoever changed `system` gets no update and
   needs the pack. `phone/update.py` turns a small update zip into such a package, one for each build and model.
-- The changes need room in `super` until the merge: 75 MB for BUILD 1 to BUILD 3. A phone had 1.65 GB free there.
+- The changes need room in `super` until the merge: 75 MB for BUILD 1 to BUILD 3. After `fastboot` 1.65 GB are free
+  there, after the zip 1.08 GB. In `/metadata` the update took 40 KB, and that phone had 12 MB free.
+- After the zip, a package for everybody has to keep `system` at its size, or the page has to refuse the phones whose
+  `/data` could grow in slot B, as the tester's file does.
+- Such an update makes `system` as large as the image, as `fastboot` does. So a later pack with a larger image does not
+  fit in the recovery any more, see [the pack](DEATHUI9-PACK.md).
 
 ## The file for one tester
 
@@ -114,12 +135,14 @@ adb shell "su -c 'sh /sdcard/Download/DeathUI-9-Slot-Test.sh'"
 ```
 
 - **The first run** installs the update into slot B. It stops before it changes anything on another model, firmware or
-  build, from slot B, with less than 40 % battery or 300 MB, and when `init_boot` is not the one of the firmware,
-  because root in there would be lost. It signs nothing on the phone: the packages are signed with a key that exists
-  only while the file is made. Only the engine sees the certificate of that key, until the installation ends.
+  build, from slot B, with less than 40 % battery or 300 MB, when `/data` could grow in slot B, and when `init_boot` is
+  not the one of the firmware, because root in there would be lost. It signs nothing on the phone: the packages are
+  signed with a key that exists only while the file is made. The certificate of that key covers the one of the system
+  until the installation ends.
 - **The second run** says which slot the phone took, compares the system with BUILD 3 and writes a report into the
-  Download folder. When the phone went back to slot A, the report has what the bootloader and the kernel said about the
-  slots. Lines with settings of the bootloader stay out, because the serial number is one of them.
+  Download folder. When the phone went back to slot A, it warns if `/data` is larger than its room, and the report has
+  what the bootloader and the kernel said about the slots. Lines with settings of the bootloader stay out, because the
+  serial number is one of them.
 
 `phone/slot-test-check.sh` runs that script on the virtual phone as a tester does. The file itself holds changed blocks
 of Samsung's files: it goes to the tester and never into this repository or an artifact.
