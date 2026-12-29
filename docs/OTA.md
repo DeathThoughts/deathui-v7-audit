@@ -43,6 +43,9 @@ a test update that changes 20 MB of `system`, the last ones [the file for a test
 | Phones that do not fit | The tester's file stops before it changes anything |
 | The slot record of these updates in the code of the A55's own bootloader | It takes slot B, and goes back to slot A after 7 tries, see [below](#what-the-bootloader-does-with-slot-b) |
 | The mark of the bootloader cannot be emptied after the installation | The tester's file takes the update back: slot A is active again, and the engine is idle |
+| **Without root and over a network:** a program in the rights of Settings (`system_app`) gives the engine an address. The server answers like GitHub Releases, over https with a redirect | The engine follows the redirect and installs while it downloads. `/data` holds no copy of the package |
+| Our own step after such an update, started by init | It empties the mark of the bootloader in the new slot, in the rights of the engine and with SELinux enforcing |
+| **Two updates in a row,** from slot A to B and then from B to A, on an SM-A556B that got DeathUI by the zip | Both slots start, both images have the expected hash, and the files in `/data` are whole. The second package brings no start image: the engine copies the repaired one |
 
 The other slot needs no preparation. The engine copies the firmware by itself, which is also what
 [copy-partitions](A55X-RECOVERY-BUILDS.md#the-other-slot) does. AOSP copies only the partitions that are listed in
@@ -110,10 +113,20 @@ system update. The kernels of the pack have root in `boot`, which the engine cop
 
 1. A page *Updates* in [Afterlife](AFTERLIFE.md) reads a list on the Internet and shows what is new.
 2. It gives the address of the package to `update_engine`, which downloads and installs it while the phone is in use.
-   The SELinux policy lets Settings talk to the engine, and lets the engine use the network.
+   The SELinux policy lets Settings talk to the engine, and lets the engine use the network. Nobody needs root.
 3. The engine accepts only packages that are signed with a key in `/system/etc/security/otacerts.zip`. Today that file
    has only Samsung's certificate, so ours has to go into the image.
-4. A restart takes the new slot. When Android has started there, the engine merges the update.
+4. When the engine has chosen the new slot, it sets `ota.warm_reset`. On that, init starts `phone/after-update.sh`, which
+   empties [the mark of the bootloader](#what-the-bootloader-does-with-slot-b). The page offers the restart only when
+   the script says that this worked, and takes the update back if not.
+5. A restart takes the new slot. When Android has started there, the engine merges the update.
+
+Steps 2 to 5 were tried on the virtual phone, with a small program in place of the page and a certificate laid over the
+one of the system. The page itself, its list and a way to announce an update do not exist yet.
+
+GitHub Releases fit as the place for the packages. The release of Death's Kernel answers as the engine needs it: a
+redirect, then the part of the file that was asked for (`302`, `206`, tried on 29 December 2026). The root certificates
+in the ROM include the ones that GitHub uses.
 
 Limits:
 
