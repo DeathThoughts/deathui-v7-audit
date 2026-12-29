@@ -438,6 +438,28 @@ class SlotTestTest(unittest.TestCase):
                                   env={'PATH': f'{self.root}:/usr/bin:/bin'})
             self.assertEqual(said.stdout.strip(), answer)
 
+    def test_the_mark_of_the_bootloader_is_emptied_and_nothing_else(self):
+        functions = re.findall(r'(?ms)^(?:first_stage\(\) .*?$|without_mark\(\) .*?$|empty_the_mark\(\) \{.*?^\}$)',
+                               (PHONE / 'slot-test.sh').read_text())
+        functions = '\n'.join(functions).replace('/dev/block/by-name', str(self.root))
+        stage = disk.first_stage(random.Random(7).randbytes, started=True)
+        emptied = stage[:43 * 4096] + bytes(4096) + stage[44 * 4096:]
+        no_settings = stage[:42 * 4096] + bytes(4096) + stage[43 * 4096:]
+        no_mark = stage[:43 * 4096] + b'something else'.ljust(4096) + stage[44 * 4096:]
+        other_end = stage[:-1] + bytes([stage[-1] ^ 1])
+        for name, slot_b, code, after in (
+                ('copied', stage, 0, emptied), ('empty already', emptied, 0, emptied),
+                ('without settings', no_settings, 1, no_settings), ('unknown mark', no_mark, 1, no_mark),
+                ('another end', other_end, 1, other_end[:43 * 4096] + bytes(4096) + other_end[44 * 4096:])):
+            with self.subTest(name):
+                (self.root / 'fld_a').write_bytes(stage)
+                (self.root / 'fld_b').write_bytes(slot_b)
+                said = subprocess.run(['sh', '-c', f'blockdev() {{ :; }}\n{functions}\nempty_the_mark'],
+                                      capture_output=True, text=True, check=False)
+                self.assertEqual((said.returncode, said.stderr), (code, ''))
+                self.assertEqual((self.root / 'fld_a').read_bytes(), stage)
+                self.assertTrue((self.root / 'fld_b').read_bytes() == after)
+
     def test_the_report_holds_no_setting_of_the_bootloader(self):
         log = self.root / 'last_kmsg'
         log.write_text('[0: 4.05] [EXAB] Current Slot: B\n'

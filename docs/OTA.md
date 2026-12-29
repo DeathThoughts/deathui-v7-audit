@@ -35,11 +35,13 @@ a test update that changes 20 MB of `system`, the last ones [the file for a test
 | The script dies while the engine works | The engine goes on, and the next run of the script follows it to the end |
 | A power cut while the engine works | Slot A starts. The next run of the script goes on where the engine stopped, and slot B starts with BUILD 3 |
 | The slot button of OrangeFox and TWRP before slot B has started | Slot A is active again and starts, and Android drops the update. The button copies `optics` and `prism` back from slot B, which changes one byte in each, see below |
-| Our own small update zip in OrangeFox after that, from slot B | It finds the running slot and takes the update |
+| Our own small update zip in OrangeFox after the update, from slot B | It finds the running slot and takes the update |
 | copy-partitions first, as the release tells everybody, then the tester's file. SM-A556B with OrangeFox and SM-A556E with TWRP | The zip makes the firmware of both slots equal. The update and the start of slot B go as without it |
 | copy-partitions between the update and the restart, SM-A556B | The zip copies `optics` and `prism` back, the rest is equal already. Slot B starts, and the update is finished |
 | A start of slot B that breaks off, on a phone where `/data` reaches into the lent part of `super` | Slot A starts with all files, but `/data` is larger than its room, see below. The tester's file refuses such a phone |
 | Phones that do not fit | The tester's file stops before it changes anything |
+| The slot record of these updates in the code of the A55's own bootloader | It takes slot B, and goes back to slot A after 7 tries, see [below](#what-the-bootloader-does-with-slot-b) |
+| The mark of the bootloader cannot be emptied after the installation | The tester's file takes the update back: slot A is active again, and the engine is idle |
 
 The other slot needs no preparation. The engine copies the firmware by itself, which is also what
 [copy-partitions](A55X-RECOVERY-BUILDS.md#the-other-slot) does. AOSP copies only the partitions that are listed in
@@ -74,7 +76,8 @@ virtual phone has these things now too:
 - **Sizes.** The virtual phone has the sizes that an SM-A556B reported for the 21 pairs, `prism` with 800 MB among them.
   The names are the same as there. The list of an SM-A556E was not read.
 - **The first stage of the bootloader is not in the partition table.** It has two disks of its own, `sdb` and `sdc`, and
-  the vendor's start script gives them the names `fld_a` and `fld_b`. The engine copies them like the rest.
+  the vendor's start script gives them the names `fld_a` and `fld_b`. The engine copies them like the rest, with a mark
+  that [switches the bootloader's own counter off](#what-the-bootloader-does-with-slot-b).
 - **AVB.** With the vbmeta of the firmware the bootloader reads the signature block behind some partitions, and AOSP's
   code stops when such a block is missing, also on an unlocked phone. The logs name `dtbo`, `optics` and `prism` there
   and not `init_boot`. The repaired start image keeps its block all the same, as Magisk does.
@@ -124,6 +127,52 @@ Limits:
 - Such an update makes `system` as large as the image, as `fastboot` does. So a later pack with a larger image does not
   fit in the recovery any more, see [the pack](DEATHUI9-PACK.md).
 
+## What the bootloader does with slot B
+
+On 29 December 2026 the maintainer sent the bootloader files of both firmwares, `A556BXXSABYI1` and `A556EXXSABYI4`.
+The bootloader has three parts, and each slot has its own copy of them:
+
+| Part | Partition | Readable | What it does when the next part fails |
+| --- | --- | --- | --- |
+| First stage | `fld`, two disks of its own | Yes | It takes `sld_a` or `sld_b`, whichever belongs to its own slot. It does not try the other one, and nothing counts |
+| Second stage | `sld` | No, encrypted. Only its messages are readable | It has a counter with 7 tries of its own and a way back to the other slot, but only while the mark below is empty |
+| Main part | `bootloader` | Yes | It counts the starts of Android |
+
+The slot code of the main part is the same on both models. `phone/bootloader_slots.py` runs it on a computer, with the
+slot record and the marks from the disks of the virtual phone. This is what it did there:
+
+- **It accepts the update.** It finds the signal that Android left in the slot record, chooses the other slot and
+  restarts the phone.
+- **It comes back by itself.** When Android does not come up from slot B, it tries 7 times. The next start goes back to
+  slot A and marks slot B as not bootable.
+- **The way back by hand works.** With the record of a recovery's slot button it goes from slot B to slot A.
+
+Only read, not run: the check for Download mode comes before all of that. And every start of the slot costs a try until
+Android has marked it as good, a start of the recovery too.
+
+**The mark.** Page 42 of `fld` has the settings of the second stage's counter: on, 7 tries. Page 43 has the mark that
+this bootloader has started before. In the firmware file it is empty, and the main part sets it at its first start. All
+logs of real phones show it set, and none has a message of the counter. The engine copies `fld` from slot A, mark
+included, so in slot B that counter would stay off too. If the main part of slot B then did not come up, nothing here
+suggests that the phone would come back by itself, and it would have no recovery and no Download mode either.
+
+So the tester's file empties the mark of slot B after the installation, as in the firmware file. It checks first that
+the two pages are what they should be, and afterwards that everything else in `fld` is the same as in slot A. The engine
+leaves the partition read-only, so the file unlocks it for this one write. When something is not as expected, it takes
+the update back. On the virtual phone, with the real `fld` of the SM-A556B in slot A, the first stage of slot B was
+Samsung's file byte for byte afterwards.
+
+That the second stage counts with an empty mark comes from its messages and from what the main part does with the mark.
+Its code cannot be read, and no log of a real phone with an empty mark was here. The report of the tester has the lines
+of the bootloader now, so it can show that.
+
+What nothing covers is the first stage of slot B itself, and the second one until it counts. Both are copies of what
+runs in slot A, and the engine reads them back and compares them before it changes the slot. If one of them did not
+start, the phone would stay dark. The main part has a way out for that: when the phone was started over USB with
+Samsung's own tool, it goes back to slot A. That tool is not public, as far as is known here.
+
+A page for everybody has to empty the mark as well.
+
 ## The file for one tester
 
 `phone/make_slot_test.py` makes one shell script for both models, 45 MB, with the update to BUILD 3 behind its last
@@ -139,18 +188,19 @@ adb shell "su -c 'sh /sdcard/Download/DeathUI-9-Slot-Test.sh'"
   not the one of the firmware, because root in there would be lost. It signs nothing on the phone: the packages are
   signed with a key that exists only while the file is made. The certificate of that key covers the one of the system
   until the installation ends.
+  Afterwards it empties [the mark of the bootloader](#what-the-bootloader-does-with-slot-b) in slot B.
 - **The second run** says which slot the phone took, compares the system with BUILD 3 and writes a report into the
-  Download folder. When the phone went back to slot A, it warns if `/data` is larger than its room, and the report has
-  what the bootloader and the kernel said about the slots. Lines with settings of the bootloader stay out, because the
-  serial number is one of them.
+  Download folder, with what the bootloader and the kernel said about the slots. Lines with settings of the bootloader
+  stay out, because the serial number is one of them. When the phone went back to slot A, it also warns if `/data` is
+  larger than its room.
 
 `phone/slot-test-check.sh` runs that script on the virtual phone as a tester does. The file itself holds changed blocks
 of Samsung's files: it goes to the tester and never into this repository or an artifact.
 
 ## What only a phone can show
 
-- That the bootloader of the A55 starts our slot B, and goes back to slot A when it fails. Its log has a counter for
-  the tries, a flag for the way back and one for the watchdog, and Samsung's own updates use them.
+- That slot B starts from its first stage on. Only the slot code of the bootloader's main part ran on a computer: the
+  part before the first stage is inside the chip, and the second stage is encrypted.
 - That the keys of `/data` still fit in slot B. The bootloader gives them the versions from vbmeta, which is the same in
   both slots.
 - What Odin and Download mode do while slot B is active.

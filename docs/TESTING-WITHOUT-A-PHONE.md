@@ -141,6 +141,21 @@ The other words that it takes stand at its top: phones that have to be refused, 
   `--with system/bin/bootctl=FILE`. `phone/recovery-zip.sh` with `--with phonetest/test.zip=FILE` installs a zip and
   compares the firmware of both slots before and after it.
 
+### What the bootloader makes of it
+
+The virtual phone begins at the kernel. What the A55's own bootloader does with the slots after that start can be asked
+too, because the slot code of its main part runs as a normal program:
+
+```sh
+phone/bootloader_slots.py BL_A556BXXSABYI1_....tar.md5 work/tester-disk --after install
+phone/bootloader_slots.py BL_A556BXXSABYI1_....tar.md5 work/tester-disk --after install --android fails
+```
+
+The BL file is a part of the firmware (Samfw has it), and it stays out of this repository. The tool knows the
+bootloaders of `A556BXXSABYI1` and `A556EXXSABYI4` and refuses others, because their functions can lie elsewhere. It
+needs `lz4`, `gcc-aarch64-linux-gnu` and `qemu-user-static`. What it found is in
+[the page about updates](OTA.md#what-the-bootloader-does-with-slot-b).
+
 ### When something fails
 
 The whole log is in `NAME.log` beside the disk.
@@ -179,6 +194,9 @@ Each of these took time once:
   of the command for its own.
 - **A check that has never failed proves nothing.** Toybox's `diff` writes `+line` and not `> line`, so a check that
   looked for `>` called every slot unchanged. Let a check see a change once before you believe it.
+- **A copy brings its state along.** The engine copies the bootloader from slot A byte for byte, and that was the
+  fault: the copy says that it has started before, so the bootloader does not watch over it. Ask what a copied part
+  knows about itself.
 - **One real phone is one kind of phone.** The first disk was made like the one phone whose log was here, and that one
   was flashed with `fastboot`. Most people use the zip, and their `super` looks different.
 - **A virtual phone that is simpler than the real one passes too easily.** Before a tester gets something that writes
@@ -195,7 +213,7 @@ Each of these took time once:
 
 ## What only a phone can show
 
-Nothing here has Samsung's bootloader, key hardware, modem, Wi-Fi, Bluetooth, sensors, cameras or a screen. So these
-stay open until a tester has tried them: the slot that the bootloader takes, PIN, fingerprint and encryption, sound,
-calls, pictures, speed and battery. In a request to a tester say what to do, what should happen, how to get back, and
+Nothing here has the first stages of Samsung's bootloader, key hardware, modem, Wi-Fi, Bluetooth, sensors, cameras or a
+screen. So these stay open until a tester has tried them: whether the other slot starts at all, PIN, fingerprint and
+encryption, sound, calls, pictures, speed and battery. In a request to a tester say what to do, what should happen, how to get back, and
 which log to send when it does not.

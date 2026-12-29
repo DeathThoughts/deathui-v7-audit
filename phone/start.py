@@ -39,8 +39,9 @@ BOOT = {'hardware': 's5e8845', 'em.model': 'SM-A556B', 'bootloader': 'A556BXXSAB
 # As a USB disk it is called sda, like the storage of the phone. The SELinux labels of the partitions depend on that.
 MACHINE = '''qemu-system-aarch64 -M virt,gic-version=3 -cpu cortex-a76 -smp 4 -m 3072M -nographic -no-reboot -nic none
 -device qemu-xhci -device usb-uas,id=uas'''
-# The disks in the order of the phone: sda with the partitions, sdb and sdc with the first stage of the bootloader.
-DISKS = {'': 'phone.vmdk', '.fld_a': 'fld_a.img', '.fld_b': 'fld_b.img'}
+# sda has the partitions, sdb and sdc have the first stage of the bootloader. Behind the first disk QEMU lists the last
+# one before the others, so slot A's comes last here to be sdb.
+DISKS = {'': 'phone.vmdk', '.fld_b': 'fld_b.img', '.fld_a': 'fld_a.img'}
 # What the recovery's init gets, to run a script there.
 RECOVERY_SERVICE = '''on boot
     start phonetest

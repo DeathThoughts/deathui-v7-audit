@@ -7,6 +7,7 @@
 #   back      slot A after the update was finished
 #   refuse    phones that do not fit
 #   forced    a phone whose /data could grow in slot B: the script refuses it, and then goes on because df lies
+#   undone    the mark of the bootloader cannot be emptied: the script takes the update back
 #   cut       the script dies while the engine works, and the tester starts it again
 #   power     the phone dies while the engine works
 #   again     the tester starts the script again after that
@@ -66,11 +67,23 @@ borrowed_in() {
 
 digest() { sha256sum "/dev/block/by-name/$1" | cut -c 1-8; }
 
+mark_of() { dd if="/dev/block/by-name/fld_$1" bs=4096 skip=43 count=1 2> /dev/null | od -A n -t x1 -N 8 | tr -d '\n'; }
+
+without_mark() {
+    {
+        dd if="/dev/block/by-name/fld_$1" bs=4096 count=43
+        dd if="/dev/block/by-name/fld_$1" bs=4096 skip=44
+    } 2> /dev/null | sha256sum | cut -c 1-8
+}
+
 show_partitions() {
     say "borrowed from super: $(getprop sys.ddp.extdata_range), table A: $(borrowed_in 0)table B: $(borrowed_in 1)"
     say "prism: $(cat /prism/name 2>&1), A $(digest prism_a), B $(digest prism_b)"
     say "optics: $(cat /optics/name 2>&1), A $(digest optics_a), B $(digest optics_b)"
-    say "fld: A $(digest fld_a) ($(readlink /dev/block/by-name/fld_a)), B $(digest fld_b)"
+    say "fld without its mark: A $(without_mark a) ($(readlink /dev/block/by-name/fld_a)), B $(without_mark b)"
+    say "marks of the bootloader: A$(mark_of a), B$(mark_of b), read-only: A" \
+        "$(blockdev --getro /dev/block/by-name/fld_a), B $(blockdev --getro /dev/block/by-name/fld_b)"
+    say "slot table:$(od -A n -t x1 -j 2048 -N 32 /dev/block/by-name/slotinfo | tr -d '\n')"
     say "changed blocks in super: $(lpdump --slot=1 | grep '^super:.*cow' | tr '\n' ' ')in /data:" \
         "$(ls -s /data/gsi/ota 2>&1 | tr '\n' ' ')"
     say "notes in /metadata: $(du -sk /metadata/ota /metadata/gsi 2>&1 | tr '\n\t' '  ')"
@@ -107,6 +120,7 @@ tester_as() {
 
 say "$argument: slot $slot, $(getprop ro.build.display.id)"
 say "$(getprop ro.boot.em.model), verity $(getprop ro.boot.veritymode), data $(df -k /data | tail -n 1)"
+[ "$(mark_of a)" = " 45 58 44 4d 01 00 00 00" ] || say "WRONG: slot A's first stage has no mark"
 mkdir -p /data/media/0/Download
 [ -f $script ] || cp $files/DeathUI-9-Slot-Test.sh $script
 [ ! -f $files/ksud ] || prepare_su
@@ -160,6 +174,18 @@ forced)
     chmod 755 /data/fake/df
     say "with another df: $(/data/fake/df -k /data | tail -n 1)"
     PATH=/data/fake:$PATH sh $script 2>&1 | while read -r line; do [ -z "$line" ] || say "> $line"; done
+    ;;
+undone)
+    complete_start
+    show_partitions
+    mkdir -p /data/fake
+    printf '%s\n' '#!/system/bin/sh' 'case "$*" in *of=/dev/block*) exit 1 ;; esac' 'exec /system/bin/dd "$@"' \
+        > /data/fake/dd
+    chmod 755 /data/fake/dd
+    PATH=/data/fake:$PATH sh $script 2>&1 | while read -r line; do [ -z "$line" ] || say "> $line"; done
+    while read -r line; do say "report: $line"; done < /data/media/0/Download/DeathUI-9-Slot-Test.txt
+    say "engine: $(timeout 3 update_engine_client --follow 2>&1 | tail -n 1)"
+    show_partitions
     ;;
 cut)
     complete_start

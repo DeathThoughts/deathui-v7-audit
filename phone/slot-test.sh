@@ -63,6 +63,30 @@ data_is_too_large() {
 
 slots() { od -A n -t x1 -j 2048 -N 20 /dev/block/by-name/slotinfo | tr -d '\n'; }
 
+# The bootloader counts its own tries too, and goes back to slot A if its main part does not come up from slot B. But by
+# its messages it only counts while a mark in its first stage is empty: the mark says that this bootloader has started
+# before. In Samsung's firmware files the mark is empty. This package brings no first stage, so the engine copied slot
+# A's, mark included. Page 42 of the first stage has the settings of that counter, page 43 the mark.
+first_stage() { dd if="/dev/block/by-name/fld_$1" bs=4096 skip="$2" count="$3" 2> /dev/null; }
+without_mark() { { first_stage "$1" 0 43; first_stage "$1" 44 4096; } | sha256sum; }
+mark_of() { first_stage "$1" 43 1 | od -A n -t x1 -N 8 | tr -d '\n'; }
+
+empty_the_mark() {
+    local fld=/dev/block/by-name/fld_b empty locked
+    empty=$(head -c 4096 /dev/zero | sha256sum)
+    [ "$(first_stage b 42 1 | head -c 4)" = EXDM ] || return 1
+    if [ "$(first_stage b 43 1 | sha256sum)" != "$empty" ]; then
+        [ "$(first_stage b 43 1 | head -c 4)" = EXDM ] || return 1
+        # The engine leaves everything that it has checked as read-only.
+        locked=$(blockdev --getro $fld)
+        blockdev --setrw $fld
+        dd if=/dev/zero of=$fld bs=4096 seek=43 count=1 conv=notrunc,fsync 2> /dev/null
+        [ "$locked" = 0 ] || blockdev --setro $fld
+        blockdev --flushbufs $fld
+    fi
+    [ "$(first_stage b 43 1 | sha256sum)" = "$empty" ] && [ "$(without_mark a)" = "$(without_mark b)" ]
+}
+
 engine_status() {
     timeout 3 update_engine_client --follow 2>&1 |
         sed -n 's/.*onStatusUpdate(UPDATE_STATUS_\([A-Z_]*\).*/\1/p' | tail -n 1
@@ -71,7 +95,7 @@ engine_status() {
 # What the bootloader and the kernel said about the slots. Lines with settings of the bootloader stay out, because the
 # serial number is one of them.
 last_start() {
-    local words='EXAB|EXBC|tries_remaining|check_signature|Hash of data|snapuserd|Kernel panic|reboot reason|DDP'
+    local words='\[AB\]|EXAB|EXBC|tries_remaining|check_signature|Hash of data|snapuserd|Kernel panic|reboot reason|DDP'
     strings /proc/last_kmsg 2> /dev/null | grep -E "$words" | grep -vE 'boot\.[a-z_.]*=|serial|em\.did' |
         tail -n 100 | cut -c 1-250
 }
@@ -82,7 +106,7 @@ write_report() {
         echo "DeathUI 9 slot test: $*"
         echo "phone: $model, $firmware, kernel $(uname -r)"
         echo "system: $build, slot $slot"
-        echo "slot table:$(slots)"
+        echo "slot table:$(slots), marks of the bootloader: A$(mark_of a), B$(mark_of b)"
         echo "data: $(df -k /data | tail -n 1), partition $(size_of /dev/block/by-name/userdata)," \
             "lent $(getprop sys.ddp.extdata_range)"
         for name in $(dmctl list devices | grep -oE '^ *system_[ab](-[a-z]*)? ' | sort); do
@@ -92,10 +116,8 @@ write_report() {
         cat /data/misc/update_engine_log/* 2> /dev/null |
             grep -E 'ERROR|onPayload|Merge|merge|rollback|finished last action|slot' |
             grep -vE 'Loaded metadata|_slot(_on_reboot)?: ' | tail -n 60 | cut -c 1-300
-        if [ "$slot" = _a ]; then
-            echo "--- last start"
-            last_start
-        fi
+        echo "--- last start"
+        last_start
     } > $report 2>&1
     chown media_rw:media_rw $report
     chmod 664 $report
@@ -213,6 +235,11 @@ first_run() {
         write_report "The installation failed: ${result:-no answer from the engine}"
         rm -rf $folder
         refuse "the installation failed: ${result:-no answer from the engine}."
+    fi
+    if ! empty_the_mark; then
+        update_engine_client --reset_status > /dev/null 2>&1
+        write_report "The installation was taken back, the first stage of the bootloader is not as expected."
+        refuse "the bootloader's way back to slot A could not be prepared. The update was taken back."
     fi
     echo "$boot installed" > $state
     echo

@@ -51,6 +51,16 @@ FIRMWARE = {'bootloader': 6580, 'cp_debug': 7680, 'drm_plugin': 3072, 'harx': 30
             'vbmeta': 64, 'vbmeta_system': 64}
 # The first stage of the bootloader is not in the partition table: it has two disks of its own, sdb and sdc.
 FIRST_STAGE = ('fld_a.img', 'fld_b.img')
+
+
+def first_stage(noise, started=False):
+    """Page 42 has the settings of the bootloader's own try counter, page 43 the mark that it has started from here."""
+    def page(content):
+        content = (b'EXDM' + content).ljust(4092, b'\0')
+        return content + struct.pack('<I', zlib.crc32(content))
+    settings = struct.pack('<II20x12sII', 1, 0x14f4b000, b'System', 1, 0x9f) + b'sld'
+    mark = page(struct.pack('<I', 1)) if started else bytes(4096)
+    return noise(42 * 4096) + page(settings) + mark + noise(4 * MIB - 44 * 4096)
 # The slot service of our recoveries looks for the version of the running bootloader in its partition.
 VERSIONS = b'\0A556BXXSABYI1\0A556EXXSABYI4\0'
 # The two with the settings of the operators, and the label of their files.
@@ -316,7 +326,7 @@ def build(args):
             content |= {f'{name}_a': work / name, f'{name}_b': work / f'other-{name}'}
         content['bootloader_a'] = VERSIONS + content['bootloader_a'][len(VERSIONS):]
         for name in FIRST_STAGE:
-            (output / name).write_bytes(noise(4 * MIB))
+            (output / name).write_bytes(first_stage(noise, started=name == FIRST_STAGE[0]))
         content |= {'super': SUPER_SIZE, 'userdata': work / 'userdata'}
 
         partitions, at = [], MIB
