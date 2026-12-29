@@ -172,6 +172,8 @@ Each of these took time once:
   these names never runs. A test in `tests/test_phone.py` looks for them.
 - **Its tools are toybox and not GNU.** `nsenter`, for example, needs `--` before the command, or it takes the options
   of the command for its own.
+- **A check that has never failed proves nothing.** Toybox's `diff` writes `+line` and not `> line`, so a check that
+  looked for `>` called every slot unchanged. Let a check see a change once before you believe it.
 - **A virtual phone that is simpler than the real one passes too easily.** Before a tester gets something that writes
   to a phone, read the logs of real phones next to those of the virtual one. That is how the borrowed part of `/data`
   and the two extra disks were found.

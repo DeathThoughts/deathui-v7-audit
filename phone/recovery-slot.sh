@@ -29,6 +29,7 @@ digests > /tmp/before
 say "slot A: $(bootctl set-active-boot-slot 0 2>&1 | tail -n 1)"
 say "slot table:$(slots), active $(bootctl get-active-boot-slot)"
 digests > /tmp/after
-changed=$(diff /tmp/before /tmp/after | sed -n 's/^> [0-9a-f]*  //p' | tr '\n' ' ')
+# Not with diff: the one of the recoveries writes another format than expected here, and nothing would be found.
+changed=$(grep -vxFf /tmp/before /tmp/after | sed 's/^[0-9a-f]*  //' | tr '\n' ' ')
 say "slot A has $(grep -c . /tmp/after) partitions, changed: ${changed:-none}"
 finish "the recovery is done"
