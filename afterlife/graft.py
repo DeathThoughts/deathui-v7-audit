@@ -12,6 +12,8 @@ Everything in the image stays byte-for-byte the same except:
   * the list of what the phone can do, which described the donor's hardware (a55_features.py), with two new files next to
     it: one for the covers of the A55, one that turns files over Bluetooth on again;
   * one new package with the A55's Wi-Fi settings, which the port had lost (a55_wifi.py);
+  * what updates over the air need: our certificate in place of Samsung's, and the step that the ROM does before and after
+    an update (update.sh, with update.rc for init);
   * the two build.props, whose build number becomes the one below and whose version is
     bumped, so that Android treats the swap as an update without a wipe (see VERSION_LINES),
     and a few more defaults in the system's (see DEFAULTS);
@@ -26,12 +28,15 @@ guess. It does not flash anything; it writes a new image file for the pack to in
 """
 import argparse
 import hashlib
+import io
 import os
 import re
 import sys
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 import a55_features  # noqa: E402
 import a55_wifi  # noqa: E402
 import bt_audio  # noqa: E402
@@ -52,11 +57,11 @@ REMOVE_DIRS = [SYS + "/framework/arm64", SYS + "/framework/oat", SYS + "/priv-ap
                SYS + "/priv-app/MultiSoundSetting/oat"]
 REMOVE_APPS = [SYS + "/priv-app/KnoxGuard", SYS + "/priv-app/SIAAgent"]
 
-DISPLAY_ID = "DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 3]"
+DISPLAY_ID = "DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 4]"
 DONOR = "S741BXXS3AZK1"
 # Goes up with every build that changes an app or the framework, or a phone with the build before keeps what it read from
 # that one.
-REVIVED = DONOR + ".rev5"
+REVIVED = DONOR + ".rev6"
 # The lines that make it an update. The package manager compares the fingerprints and reads the apps again, and the search
 # of Settings compares the incremental and indexes the new page. init makes ro.build.fingerprint out of the incremental.
 # ro.build.PDA has the same text and stays: Knox, DualDAR and the themes take that one apart like a Samsung version.
@@ -77,6 +82,16 @@ DEFAULTS = {
     "persist.dm.passive.ambient_brightness": "200,3500",
     "bluetooth.device_id.version": "0x0201",
     "bluetooth.server.automatic_turn_on": "true",
+}
+
+# Android's update engine takes packages with a signature by this certificate only. The private key is the maintainer's.
+CERTIFICATE = os.path.join(HERE, "updates.x509.pem")
+CERTIFICATES_PATH = SYS + "/etc/security/otacerts.zip"
+# The new files and the ones whose rights and label they get. With the label of the update engine init runs our step in the
+# engine's rights.
+UPDATE_FILES = {
+    SYS + "/bin/afterlife-update": ("update.sh", SYS + "/bin/update_engine"),
+    SYS + "/etc/init/afterlife-update.rc": ("update.rc", SYS + "/etc/init/update_engine.rc"),
 }
 
 # BUILD 1 has the two build.prop in the first 4 blocks of the largest free place, framework.jar in the next 6568, and the other
@@ -109,7 +124,17 @@ def new_props(path, text):
     return text
 
 
-def build(image_path, artifacts, keep_precompiled=False):
+def certificates(pem):
+    """otacerts.zip with this certificate. The same certificate always gives the same bytes."""
+    if pem.count(b"-----BEGIN CERTIFICATE-----") != 1 or b"PRIVATE KEY" in pem:
+        raise ValueError("this is not one certificate and nothing else")
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as trusted:
+        trusted.writestr(zipfile.ZipInfo("update.x509.pem", (2008, 1, 1, 0, 0, 0)), pem)
+    return data.getvalue()
+
+
+def build(image_path, artifacts, certificate, keep_precompiled=False):
     g = erofs.Graft(image_path)
 
     def replace(fname):
@@ -126,14 +151,16 @@ def build(image_path, artifacts, keep_precompiled=False):
         replace(fname)
     written = {path: new_props(path, g.image.read(path).decode("utf-8")).encode("utf-8") for path in VERSION_LINES}
     written[a55_features.PATH] = a55_features.patch(g.image.read(a55_features.PATH))
+    written[CERTIFICATES_PATH] = certificates(certificate)
     for path, data in written.items():
         g.replace(path, data)
         print(f"   change  {path}")
     g.edit(bt_audio.PATH, bt_audio.patch(g.image.read(bt_audio.PATH)))
     print(f"   change  {bt_audio.PATH}, in its place")
+    steps = [(path, open(os.path.join(HERE, name), "rb").read(), like) for path, (name, like) in UPDATE_FILES.items()]
     for path, data, like in ((a55_features.COVERS_PATH, a55_features.covers(), a55_features.COVERS_LIKE),
                              (a55_features.INIT_PATH, a55_features.init(), a55_features.INIT_LIKE),
-                             (a55_wifi.PATH, a55_wifi.build(g.image.read(a55_wifi.MODEL)), a55_wifi.MODEL)):
+                             (a55_wifi.PATH, a55_wifi.build(g.image.read(a55_wifi.MODEL)), a55_wifi.MODEL), *steps):
         g.add(path, data, like)
         written[path] = data
         print(f"   add     {path}")
@@ -182,9 +209,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--image", required=True, help="writable COPY of the Beta 1 system image; edited in place")
     ap.add_argument("--artifacts", required=True, help="dir with the files of build.py --assemble and the profiles of check_art.py")
+    ap.add_argument("--certificate", default=CERTIFICATE, help="the certificate of the update packages (default: %(default)s)")
     ap.add_argument("--keep-precompiled", action="store_true", help="debug: do not drop oat/vdex")
     a = ap.parse_args()
-    build(a.image, a.artifacts, a.keep_precompiled)
+    if not os.path.isfile(a.certificate):
+        ap.error(f"{a.certificate} is missing. The maintainer makes it together with the key, see docs/OTA.md")
+    with open(a.certificate, "rb") as file:
+        certificate = file.read()
+    build(a.image, a.artifacts, certificate, a.keep_precompiled)
     print("== graft.py done")
 
 

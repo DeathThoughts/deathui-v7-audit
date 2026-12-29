@@ -33,7 +33,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y erofs-utils lz4
+          sudo apt-get install -y erofs-utils lz4 mksh   # the last one is Android's kind of shell
       - name: The offline tests of Afterlife
         run: |
           set -euo pipefail
@@ -48,11 +48,20 @@ jobs:
       - name: The assets are the ones the script makes
         run: |
           set -euo pipefail
-          python3 -m pip install --quiet 'Pillow==13.0.0'   # same version the committed icon was drawn with
+          python3 -m pip install --quiet 'Pillow==13.0.0' 'numpy==2.5.3'   # the versions that the committed ones were drawn with
           python3 afterlife/make_assets.py --out check
           # icon.png and start.wav must be exactly what make_assets.py produces; the banner is the owner's picture.
           cmp afterlife/assets/icon.png check/icon.png
           cmp afterlife/assets/start.wav check/start.wav
+          # Another processor may round the mist differently, so this looks at its colours.
+          python3 - <<'PY'
+          import numpy
+          from PIL import Image
+          one, other = (numpy.asarray(Image.open(f'{folder}/mist.webp').convert('RGB')).astype(int) for folder in ('afterlife/assets', 'check'))
+          difference = abs(one - other).mean()
+          print('the mist differs by', difference, 'of 255')
+          assert difference < 1
+          PY
 
   # On x86, because check_art.py was only tried there. It runs the tools of the image through qemu.
   pack:

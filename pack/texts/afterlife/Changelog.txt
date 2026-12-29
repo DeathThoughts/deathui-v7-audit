@@ -1,3 +1,9 @@
+DeathUI 9: Revived, BUILD 4:
+Settings has Software update again, now with DeathUI's own updates. From this build on, a small download is enough: Android installs it while you use the phone, and you only restart. No PC, no recovery, no root, and your apps and files stay.
+Choose the channel there: Stable for everyday use, Experimental for the newest things. You can go back from Experimental to Stable.
+If a new build does not start, the phone goes back to the old one by itself.
+Nothing else is different from BUILD 3. From BUILD 1, BUILD 2 or BUILD 3 a small zip is enough.
+
 DeathUI 9: Revived, BUILD 3:
 Bluetooth headphones play on both models without a change in Developer options. The audio chip of the phone encodes the sound for them, as in Samsung's own system. Please test it.
 The black ring around the front camera has a fix. It was cut off at the bottom. Please test it.
@@ -23,7 +29,7 @@ OrangeFox and TWRP are one file for both models now, and keep the Wi-Fi working 
 Fastboot mode in both recoveries can flash the vendor image.
 The whole ROM can be installed from the recovery with one zip.
 The optional kernel is Thanatos 1.2.1 now, without root or with KernelSU Next.
-The updater in the ROM is switched off. New versions have to be flashed by hand.
+Samsung's updater is switched off.
 
 The switches of Afterlife:
 Apps: Install older versions, Install old apps, Turn off ASKS (Samsung's list of unknown sources), Dual Messenger for every app, Several users.

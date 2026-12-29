@@ -22,7 +22,14 @@ take  Lcom/samsung/android/settings/core/SecSettingsBaseActivity;->onResume()V  
 
 # --- The page itself: its row in the main Settings screen, and the search ---
 start Lcom/android/settings/homepage/TopLevelSettings;->onCreateAdapter(Landroidx/preference/PreferenceScreen;)Landroidx/recyclerview/widget/RecyclerView$Adapter;   com.deathui.afterlife.apphooks.HomeHook.onCreateAdapter
+start Lcom/android/settings/homepage/TopLevelSettings;->onStart()V   com.deathui.afterlife.apphooks.HomeHook.onStart
 take  Lcom/android/settings/search/SettingsSearchIndexablesProvider;->queryRawData()Landroid/database/Cursor;   com.deathui.afterlife.apphooks.SearchHook
+
+# --- Updates: the daily look and the news run in a job service that is there already and does nothing on an A55, because
+#     it belongs to the button for satellites. Its receiver starts them after every start of the phone. ---
+take  Lcom/android/settings/network/telephony/satellite/quicksettings/SatelliteEligibilityJobService;->onStartJob(Landroid/app/job/JobParameters;)Z   com.deathui.afterlife.apphooks.UpdateHook
+take  Lcom/android/settings/network/telephony/satellite/quicksettings/SatelliteEligibilityJobService;->onStopJob(Landroid/app/job/JobParameters;)Z   com.deathui.afterlife.apphooks.UpdateHook
+start Lcom/android/settings/network/telephony/satellite/quicksettings/SatelliteTileStateReceiver;->onReceive(Landroid/content/Context;Landroid/content/Intent;)V   com.deathui.afterlife.apphooks.UpdateHook.onReceive
 
 [MultiSoundSetting.apk]
 

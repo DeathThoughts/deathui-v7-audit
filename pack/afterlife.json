@@ -1,7 +1,7 @@
 {
   "name": "DeathUI 9: Revived",
   "file": "DeathUI-9-Revived.zip",
-  "date": "2026-12-28",
+  "date": "2026-12-29",
   "folder": "DeathUI 9 Revived",
   "texts": "texts/afterlife",
   "root": {
@@ -14,11 +14,11 @@
   },
   "corrected_system": {
     "bytes": 6429159424,
-    "sha256": "b374f0a7baf2883b31d98088bb5ceaea4318716ccc262f509dedcec21fadbe22"
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
   },
   "update": {
-    "name": "DeathUI 9: Revived - Update to BUILD 3",
-    "file": "DeathUI-9-Revived-Update-to-BUILD-3.zip",
+    "name": "DeathUI 9: Revived - Update to BUILD 4",
+    "file": "DeathUI-9-Revived-Update-to-BUILD-4.zip",
     "from": [
       {
         "name": "BUILD 1",
@@ -29,6 +29,11 @@
         "name": "BUILD 2",
         "bytes": 6429159424,
         "sha256": "9abd7f75fece61716414468ded8bc5a6ee1986d8b92b16ce019bb190b897e807"
+      },
+      {
+        "name": "BUILD 3",
+        "bytes": 6429159424,
+        "sha256": "b374f0a7baf2883b31d98088bb5ceaea4318716ccc262f509dedcec21fadbe22"
       }
     ]
   },

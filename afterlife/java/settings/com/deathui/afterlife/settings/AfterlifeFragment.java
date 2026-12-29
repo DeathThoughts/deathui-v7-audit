@@ -18,6 +18,7 @@ public class AfterlifeFragment extends SettingsPreferenceFragment {
     public static final String NAME = "Afterlife", KEY = "top_level_afterlife";
     private static final String[] CATS = {"apps", "privacy", "calls", "display", "games", "integrity"};
     private ApplyRow apply;
+    private Preference updates;
 
     @Override
     public int getMetricsCategory() {
@@ -37,6 +38,8 @@ public class AfterlifeFragment extends SettingsPreferenceFragment {
         header.setTitle(subtitle(ctx));
         header.setSummary(Build.MODEL + "\n" + Build.DISPLAY);
         screen.addPreference(header);
+        updates = new Preference(ctx);
+        screen.addPreference(updates);
 
         screen.addPreference(new SecInsetCategoryPreference(ctx));  // what follows is a card of its own
         for (String id : CATS) {
@@ -86,6 +89,7 @@ public class AfterlifeFragment extends SettingsPreferenceFragment {
     public void onResume() {
         super.onResume();
         requireActivity().setTitle(NAME);
+        UpdatesFragment.describe(requireContext(), updates);
         apply.refresh();
     }
 

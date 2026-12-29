@@ -155,6 +155,11 @@ def referenced_strings():
 
 
 # --- parsing an Android strings.xml -------------------------------------------
+def _unescape_android(text):
+    """Android's resource files need a backslash before quotation marks and apostrophes."""
+    return re.sub(r"\\(.)", lambda found: {"n": "\n", "t": "\t"}.get(found.group(1), found.group(1)), text)
+
+
 def load_strings_xml(path):
     """{name: text} for an Android <resources> file; raises on duplicate keys."""
     root = ET.parse(path).getroot()
@@ -165,7 +170,7 @@ def load_strings_xml(path):
             continue
         if name in result:
             raise ValueError("duplicate string %r in %s" % (name, path))
-        result[name] = element.text if element.text is not None else ""
+        result[name] = _unescape_android(element.text or "")
     return result
 
 

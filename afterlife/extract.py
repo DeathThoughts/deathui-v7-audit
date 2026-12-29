@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Take the files that Afterlife changes, and the two jars of the Java library that the build needs, out of the
-system image. pins.json has the hash of each one. The image is read directly, without root.
+"""Take the files that Afterlife changes, and the jars of Android's modules that the build needs, out of the system
+image. pins.json has the hash of each one. The image is read directly, without root.
 
     extract.py IMAGE ORIGINALS CORE
 
@@ -40,12 +40,12 @@ def extract(image_path, originals, core, pins):
     image = erofs.Image(os.fspath(image_path))
     for path, sha256 in pins['originals'].items():
         keep(originals / file_name(path), image.read(path), sha256)
-    # The Java library is in a file system inside the ART module.
+    # Each module has a file system inside, with its jars.
     with tempfile.TemporaryDirectory(dir=core) as folder:
         module = art.Art(folder)
         module.image = image
         (module.root / 'apex').mkdir()
-        module.unpack_apexes({art.ART})
+        module.unpack_apexes({path.split('/')[2] for path in pins['core']})
         for path, sha256 in pins['core'].items():
             keep(core / Path(path).name, (module.root / path.lstrip('/')).read_bytes(), sha256)
 

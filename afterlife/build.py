@@ -17,7 +17,7 @@ name Samsung methods by signature only.
 
 Inputs (all from outside the repo, all pinned in pins.json):
   --originals DIR   the jars and apks of the image, from extract.py
-  --core DIR        core-oj.jar and core-libart.jar (the Java library), from extract.py
+  --core DIR        core-oj.jar and core-libart.jar (the Java library) and framework-connectivity.jar, from extract.py
   --tools DIR       r8 and the smali jars that Dex.java needs, from fetch_tools.py
   --out DIR         where the outputs and the compiled tool go
 
@@ -143,11 +143,12 @@ def build_page(toolc, tools, core, originals, out):
     print("== page: framework stubs -> javac (hand stubs + page) -> D8 -> check")
     fw = os.path.join(originals, ORIG_NAMES["framework"])
     sec = os.path.join(originals, ORIG_NAMES["secsettings"])
+    net = os.path.join(core, "framework-connectivity.jar")
     rules = os.path.join(REPO, "page-rules.txt")
     o = os.path.join(out, "page")
     os.makedirs(o, exist_ok=True)
     fwstubs = os.path.join(o, "fwstubs.jar")
-    dex(toolc, tools, ["stubs", fwstubs, rules, fw])
+    dex(toolc, tools, ["stubs", fwstubs, rules, fw, net])
     srcs = _find(os.path.join(REPO, "stubs"), ".java") + _find(os.path.join(REPO, "java", "settings"), ".java")
     classes = os.path.join(o, "classes")
     _javac(fwstubs, classes, srcs)
@@ -157,7 +158,7 @@ def build_page(toolc, tools, core, originals, out):
     d8(tools, core, [fwstubs], os.path.join(classes, "com", "deathui", "afterlife", "settings"), pagedex)
     coj = os.path.join(core, "core-oj.jar")
     cla = os.path.join(core, "core-libart.jar")
-    dex(toolc, tools, ["check", pagedex, "--", sec, fw, coj, cla])
+    dex(toolc, tools, ["check", pagedex, "--", sec, fw, net, coj, cla])
     print("== page OK ->", o)
     return classes, pagedex, fwstubs
 

@@ -290,6 +290,9 @@ class RealPackTests(unittest.TestCase):
         new = int(re.search(r'to BUILD (\d+)$', update['name'])[1])
         self.assertEqual([old['name'] for old in update['from']], [f'BUILD {old}' for old in range(1, new)])
         self.assertTrue(graft.DISPLAY_ID.endswith(f'[STABLE - BUILD {new}]'))
+        # The image can only be pinned when the maintainer's certificate is there (docs/OTA.md). Until then the pin is
+        # empty, and the workflow stops.
+        self.assertEqual(AFTERLIFE['corrected_system']['sha256'] == '0' * 64, not Path(graft.CERTIFICATE).exists())
         self.assertIn(update['file'], (ROOT / 'pack/texts/afterlife/ReadME.txt').read_text())
         build_pack.check_names([update['file']])
 

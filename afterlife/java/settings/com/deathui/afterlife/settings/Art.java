@@ -1,9 +1,11 @@
 package com.deathui.afterlife.settings;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Outline;
+import android.graphics.PorterDuff;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.util.Log;
@@ -13,6 +15,8 @@ import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.RadioButton;
+import androidx.appcompat.widget.SwitchCompat;
 import androidx.preference.Preference;
 import com.android.settingslib.widget.LayoutPreference;
 import java.io.IOException;
@@ -24,6 +28,7 @@ import java.io.InputStream;
  */
 public final class Art {
     private static final float CORNER_DP = 26;
+    static final int VIOLET = 0xff8b5cf6;
 
     private Art() {}
 
@@ -56,7 +61,25 @@ public final class Art {
         return new BitmapDrawable(ctx.getResources(), Bitmap.createScaledBitmap(picture, pixels, pixels, true));
     }
 
-    private static Bitmap load(Context ctx, String name) {
+    /** The radio button or the switch of a row in the violet of DeathUI, where it is on. The rest stays One UI's. */
+    static void violet(View row) {
+        if (row instanceof SwitchCompat) {
+            SwitchCompat button = (SwitchCompat) row; // it fades between the other two while it moves
+            for (Drawable part : new Drawable[] {button.mTrackDrawable, button.mTrackOnDrawable, button.mTrackOffDrawable}) violet(part);
+        } else if (row instanceof RadioButton) {
+            violet(((RadioButton) row).getButtonDrawable());
+        } else if (row instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) row).getChildCount(); i++) violet(((ViewGroup) row).getChildAt(i));
+        }
+    }
+
+    private static void violet(Drawable part) {
+        if (part == null) return;
+        part.mutate().setTintMode(PorterDuff.Mode.SRC_ATOP); // so that a clear tint changes nothing
+        part.setTintList(new ColorStateList(new int[][] {{android.R.attr.state_checked}, {}}, new int[] {VIOLET, 0}));
+    }
+
+    static Bitmap load(Context ctx, String name) {
         try (InputStream file = ctx.getAssets().open("afterlife/" + name)) {
             return BitmapFactory.decodeStream(file);
         } catch (IOException e) {
