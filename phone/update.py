@@ -29,6 +29,8 @@ from pathlib import Path
 BLOCK, PIECE, COPY = 4096, 2 << 20, 512 << 20
 REPLACE, REPLACE_BZ, SOURCE_COPY = 0, 1, 4
 GROUP, GROUP_SIZE = b'group_basic', 13417578496
+# Of the system that DeathUI 9 comes from. The engine refuses an older one.
+DATE, PATCH_LEVEL = 1793750174, '2026-11-05'
 TRIAL_FILE, TRIAL_APP = '/system/etc/hosts', '/system/priv-app/SamsungSmartSuggestions/SamsungSmartSuggestions.apk'
 OLD_LINE, NEW_LINE = b'ip6-localhost', b'deathui-build'
 
@@ -148,6 +150,29 @@ def partition(name, image, changes, start, date, whole=False, break_base=False):
     return entry, blobs, new
 
 
+def throwaway_key(stem):
+    """A key and its certificate for one test."""
+    key, certificate = (Path(f'{stem}.throwaway.{kind}') for kind in ('key', 'crt'))
+    subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-days', '365', '-subj',
+                    '/CN=Throwaway test key', '-keyout', key, '-out', certificate], check=True, capture_output=True)
+    return key, certificate
+
+
+def write_certificates(file, certificate):
+    """The file in which the engine looks for the keys that it trusts."""
+    with zipfile.ZipFile(file, 'w') as trusted:
+        trusted.write(certificate, 'update.x509.pem')
+
+
+def headers(data, head):
+    """What the engine wants to know about a package before it reads it."""
+    def text(content):
+        return base64.b64encode(hashlib.sha256(content).digest()).decode()
+
+    return (f'FILE_HASH={text(data)}\nFILE_SIZE={len(data)}\n'
+            f'METADATA_HASH={text(data[:head])}\nMETADATA_SIZE={head}\n')
+
+
 def package(image, changes, key, compression, date, patch_level, whole=None, break_base=False):
     """The whole package, the hash of the new system and the size of the manifest with its header."""
     system, blobs, new = partition('system', image, changes, 0, date, break_base=break_base)
@@ -179,8 +204,8 @@ def main():
                         type=lambda text: (text.split('=', 1)[0], Path(text.split('=', 1)[1])),
                         help='another partition, replaced as a whole')
     parser.add_argument('--compression', default='lz4', choices=('lz4', 'gz', 'none'))
-    parser.add_argument('--date', type=int, default=1793750174, help='build date of the new system in seconds')
-    parser.add_argument('--patch-level', default='2026-11-05')
+    parser.add_argument('--date', type=int, default=DATE, help='build date of the new system in seconds')
+    parser.add_argument('--patch-level', default=PATCH_LEVEL)
     parser.add_argument('--key', type=Path, help='RSA key in PEM format')
     parser.add_argument('--certificate', type=Path, help='its certificate')
     parser.add_argument('--wrong-base', action='store_true', help='make a package for another installed system')
@@ -193,22 +218,15 @@ def main():
     key, certificate = args.key, args.certificate
     if not key:
         # Beside the package, not in it: the package's folder goes onto the disk.
-        key, certificate = (args.output.parent / f'{args.output.name}.throwaway.{kind}' for kind in ('key', 'crt'))
-        subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-days', '365', '-subj',
-                        '/CN=Throwaway test key', '-keyout', key, '-out', certificate], check=True, capture_output=True)
+        key, certificate = throwaway_key(args.output.parent / args.output.name)
     data, new, head = package(args.image, changes, key, args.compression, args.date, args.patch_level,
                               dict(args.whole), args.wrong_base)
     if wanted and new.hex() != wanted:
         raise SystemExit(f'the changes do not turn {args.image} into the image of the zip')
 
-    def text(content):
-        return base64.b64encode(hashlib.sha256(content).digest()).decode()
-
     (args.output / 'payload.bin').write_bytes(data)
-    (args.output / 'headers').write_text(f'FILE_HASH={text(data)}\nFILE_SIZE={len(data)}\n'
-                                         f'METADATA_HASH={text(data[:head])}\nMETADATA_SIZE={head}\n')
-    with zipfile.ZipFile(args.output / 'otacerts.zip', 'w') as trusted:
-        trusted.write(certificate, 'update.x509.pem')
+    (args.output / 'headers').write_text(headers(data, head))
+    write_certificates(args.output / 'otacerts.zip', certificate)
     print(f'{args.output}: {len(data)} bytes, the new image is {new.hex()}')
 
 

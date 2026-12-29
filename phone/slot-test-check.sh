@@ -1,0 +1,141 @@
+# Runs slot-test.sh inside the virtual phone as a tester does, before and after the restart. The argument says which
+# part of the test this start is:
+#   grow      the first start: the ROM lends the end of super to /data
+#   install   fill half of the free space, then the first run of the script
+#   after     from slot B, or back in slot A: the second run, and whether the data is still whole
+#   back      slot A after the update was finished
+#   refuse    phones that do not fit
+#   cut       the script dies while the engine works, and the tester starts it again
+#   power     the phone dies while the engine works
+#   again     the tester starts the script again after that
+. /metadata/test/functions.sh
+script=/data/media/0/Download/DeathUI-9-Slot-Test.sh
+
+tester() { sh $script 2>&1 | while read -r line; do [ -z "$line" ] || say "> $line"; done; }
+
+fill() {
+    local number=0 files=$(($(df -k /data | awk 'END {print $4}') / 1024 / 2 / 64))
+    mkdir -p /data/filled
+    while [ $number -lt $files ]; do
+        dd if="/dev/block/mapper/system$slot" of=/data/filled/$number bs=1M count=64 skip=$((number * 64)) 2> /dev/null
+        number=$((number + 1))
+    done
+    (cd /data/filled && sha256sum * > /data/filled.sums)
+    sync
+}
+
+check_data() {
+    if (cd /data/filled && sha256sum -c /data/filled.sums > /data/filled.log 2>&1); then
+        say "data: all $(grep -c . /data/filled.sums) files are whole," \
+            "$(df -k /data | awk 'END {print $3 " of " $2}') KiB"
+    else
+        say "DATA IS BROKEN: $(grep -v ': OK' /data/filled.log | tail -n 5 | tr '\n' ' ')"
+    fi
+}
+
+borrowed_in() {
+    lpdump --slot="$1" | sed -n 's/^super: \([0-9]*\) .*: dyndata (.*/\1/p' | sort -n | sed -n '1p;$p' | tr '\n' ' '
+}
+
+digest() { sha256sum "/dev/block/by-name/$1" | cut -c 1-8; }
+
+show_partitions() {
+    say "borrowed from super: $(getprop sys.ddp.extdata_range), table A: $(borrowed_in 0)table B: $(borrowed_in 1)"
+    say "prism: $(cat /prism/name 2>&1), A $(digest prism_a), B $(digest prism_b)"
+    say "optics: $(cat /optics/name 2>&1), A $(digest optics_a), B $(digest optics_b)"
+    say "fld: A $(digest fld_a) ($(readlink /dev/block/by-name/fld_a)), B $(digest fld_b)"
+}
+
+# fake NAME VALUE...: the script asks for these properties and gets other answers
+fake() {
+    mkdir -p /data/fake
+    {
+        echo '#!/system/bin/sh'
+        echo 'case $1 in'
+        while [ $# -gt 1 ]; do
+            echo "$1) echo \"$2\" ;;"
+            shift 2
+        done
+        echo '*) /system/bin/getprop "$@" ;;'
+        echo 'esac'
+    } > /data/fake/getprop
+    chmod 755 /data/fake/getprop
+}
+
+# The first run of the script in the background, until the engine has written something.
+start_and_wait() {
+    sh $script > /data/first.log 2>&1 &
+    first=$!
+    within 300 grep -q 'Step 1 .* [1-9]0 %' /data/first.log
+}
+
+tester_as() {
+    fake "$@"
+    say "as $*"
+    PATH=/data/fake:$PATH sh $script 2>&1 | grep STOP | while read -r line; do say "> $line"; done
+}
+
+say "$argument: slot $slot, $(getprop ro.build.display.id)"
+say "$(getprop ro.boot.em.model), verity $(getprop ro.boot.veritymode), data $(df -k /data | tail -n 1)"
+mkdir -p /data/media/0/Download
+[ -f $script ] || cp $files/DeathUI-9-Slot-Test.sh $script
+
+case $argument in
+grow) complete_start ;;
+install)
+    fill
+    check_data
+    show_partitions
+    complete_start
+    tester
+    show_partitions
+    check_data
+    ;;
+after)
+    check_data
+    show_partitions
+    complete_start
+    tester
+    while read -r line; do say "report: $line"; done < /data/media/0/Download/DeathUI-9-Slot-Test.txt
+    show_partitions
+    check_data
+    ;;
+back)
+    check_data
+    show_partitions
+    complete_start
+    say "system: $(sha256sum /dev/block/mapper/system_a | cut -d' ' -f1)"
+    ;;
+refuse)
+    complete_start
+    tester_as ro.boot.em.model SM-A566B
+    tester_as ro.boot.bootloader A556BXXSDEZE4
+    tester_as ro.boot.slot_suffix _b
+    tester_as ro.build.display.id "DeathUI-ELITE [A55X] [S731BXXS5AZBB] [STABLE - BUILD 7]"
+    tester_as sys.boot_completed ""
+    printf x | dd of=/dev/block/by-name/init_boot_a bs=1 seek=16000000 conv=notrunc 2> /dev/null
+    say "with a changed init_boot"
+    tester
+    ;;
+cut)
+    complete_start
+    start_and_wait
+    kill -9 $first
+    say "the first run is dead: $(tail -n 1 /data/first.log)"
+    tester
+    ;;
+power)
+    complete_start
+    start_and_wait
+    say "the power goes: $(tail -n 1 /data/first.log)"
+    echo "@phone end"
+    echo b > /proc/sysrq-trigger
+    sleep 30
+    ;;
+again)
+    complete_start
+    tester
+    show_partitions
+    ;;
+esac
+finish "$argument is done"

@@ -19,6 +19,7 @@ import policy  # noqa: E402
 import start  # noqa: E402
 import start_image  # noqa: E402
 import update  # noqa: E402
+import make_slot_test  # noqa: E402
 
 PHONE = Path(disk.__file__).parent
 
@@ -338,14 +339,87 @@ class PolicyTest(unittest.TestCase):
         self.assertFalse(policy.UNKNOWN.match('(allow a b (netlink_route_socket (read nlmsg)))'))
 
 
+class SlotTestTest(unittest.TestCase):
+    """The file for a tester, without a phone: what it holds, and the phones that it refuses."""
+    PHONE = {'ro.boot.em.model': 'SM-A556B', 'ro.boot.bootloader': 'FIRMWARE', 'ro.boot.slot_suffix': '_a',
+             'ro.build.display.id': 'DeathUI-REVIVED [A55X] [S741BXXS3AZK1] [STABLE - BUILD 1]',
+             'sys.boot_completed': '1'}
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        script = make_slot_test.fill((PHONE / 'slot-test.sh').read_text(), 'f' * 64, {'SM-A556B': {
+            'firmware_wanted': 'FIRMWARE', 'start_image': 'e' * 64, 'package_at': 6, 'package_headers': 'A=1\nB=2'}})
+        self.file = self.root / 'test.sh'
+        self.file.write_bytes(make_slot_test.join(script.encode(), [b'certificate', b'package' * 1000]))
+        self.fake('id', 'echo 0')
+        self.fake('update_engine_client', 'echo "onStatusUpdate(UPDATE_STATUS_IDLE (0), 0)"')
+        self.fake('pidof', 'echo 1')
+
+    def fake(self, name, script):
+        (self.root / name).write_text(f'#!/bin/sh\n{script}\n')
+        (self.root / name).chmod(0o755)
+
+    def run_on(self, **others):
+        phone = self.PHONE | {name.replace('__', '.'): value for name, value in others.items()}
+        self.fake('getprop', 'case $1 in\n' + ''.join(f"{name}) echo '{value}' ;;\n" for name, value in phone.items())
+                  + 'esac')
+        result = subprocess.run(['sh', self.file], capture_output=True, text=True,
+                                env={'PATH': f'{self.root}:/usr/bin:/bin'})
+        return result.returncode, result.stdout
+
+    def test_every_part_is_where_the_script_looks_for_it(self):
+        data = self.file.read_bytes()
+        first, second = (make_slot_test.SCRIPT_BLOCKS * 4096 + 4096 * number for number in range(2))
+        self.assertTrue(data[:first].rstrip(b'\n').endswith(b'exit 0'), 'the shell would read on into the packages')
+        self.assertEqual(data[first:first + 11], b'certificate')
+        self.assertEqual(data[second:second + 7000], b'package' * 1000)
+        part = re.search(r'(?m)^part\(\) .*$', data[:first].decode())[0]
+        taken = subprocess.run(['sh', '-c', f'{part}; part 6 7000', self.file], capture_output=True, check=True).stdout
+        self.assertEqual(taken, b'package' * 1000)
+
+    def test_a_phone_that_does_not_fit_is_refused_before_anything_changes(self):
+        for reason, phone in {
+                'no Galaxy A55': {'ro__boot__em__model': 'SM-A566B'},
+                'the firmware is': {'ro__boot__bootloader': 'NEWER'},
+                'already runs from slot B': {'ro__boot__slot_suffix': '_b'},
+                'the system is': {'ro__build__display__id': 'DeathUI-ELITE [A55X] [STABLE - BUILD 7]'},
+                'not finished its start': {'sys__boot_completed': ''}, 'init_boot is not the one': {}}.items():
+            code, output = self.run_on(**phone)
+            self.assertEqual(code, 1, output)
+            self.assertRegex(output, f'(?s)STOP: .*{reason}.*Nothing was changed')
+            self.assertNotIn('Installing', output)
+
+    def test_the_report_holds_no_setting_of_the_bootloader(self):
+        log = self.root / 'last_kmsg'
+        log.write_text('[0: 4.05] [EXAB] Current Slot: B\n'
+                       '[0: 5.00] cmdline: DDP androidboot.serialno=R5XSECRET androidboot.em.did=20SECRET\n'
+                       '[    0.0] Kernel panic on another line, androidboot.slot_suffix=_b serialno=R5XSECRET\n'
+                       '[    3.9] Kernel panic - not syncing: Attempted to kill init!\n')
+        script = (PHONE / 'slot-test.sh').read_text().replace('/proc/last_kmsg', str(log))
+        function = re.search(r'(?ms)^last_start\(\) \{.*?^\}$', script)[0]
+        lines = subprocess.run(['bash', '-c', f'{function}; last_start'], capture_output=True, text=True,
+                               check=True).stdout.splitlines()
+        self.assertEqual([line[:9] for line in lines], ['[0: 4.05]', '[    3.9]'])
+
+    def test_only_with_root(self):
+        self.fake('id', 'echo 2000')
+        self.assertRegex(self.run_on()[1], 'STOP: this needs root')
+
+    def test_the_script_has_to_fit(self):
+        with self.assertRaisesRegex(ValueError, 'does not fit'):
+            make_slot_test.join(bytes(make_slot_test.SCRIPT_BLOCKS * 4096 + 1), [])
+
+
 class ScriptTest(unittest.TestCase):
     def test_the_scripts_are_valid_and_say_when_they_end(self):
-        functions, script = (PHONE / name for name in ('functions.sh', 'update-test.sh'))
-        for file in (functions, script):
-            subprocess.run(['sh', '-n', file], check=True)
-        self.assertRegex(functions.read_text(), r'(?m)^    echo "@phone end"$')
-        self.assertIn('\n. /metadata/test/functions.sh\n', script.read_text())
-        self.assertRegex(script.read_text().rstrip().splitlines()[-1], '^finish ')
+        for file in PHONE.glob('*.sh'):
+            subprocess.run(['bash' if file.name == 'fetch.sh' else 'sh', '-n', file], check=True)
+        self.assertRegex((PHONE / 'functions.sh').read_text(), r'(?m)^    echo "@phone end"$')
+        for script in (PHONE / name for name in ('update-test.sh', 'slot-test-check.sh')):
+            self.assertIn('\n. /metadata/test/functions.sh\n', script.read_text())
+            self.assertRegex(script.read_text().rstrip().splitlines()[-1], '^finish ')
 
     def test_no_function_has_the_name_of_an_alias_of_mksh(self):
         # Android's shell would run the alias instead.
