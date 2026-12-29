@@ -1,0 +1,19 @@
+# What the ROM itself has to do for an update of Android's own kind, see /system/bin/afterlife-update.
+
+service afterlife_update_fit /system/bin/afterlife-update fit
+    user root
+    group root
+    disabled
+    oneshot
+
+service afterlife_update_after /system/bin/afterlife-update after
+    user root
+    group root
+    disabled
+    oneshot
+
+on property:sys.afterlife.update=*
+    start afterlife_update_fit
+
+on property:ota.warm_reset=1
+    start afterlife_update_after

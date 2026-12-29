@@ -1,0 +1,197 @@
+name: DeathUI 9 hardware audit
+# Reads the A55's own stock system (BYI1, the firmware of our vendor) and keeps a list of the names it uses to talk to the
+# phone: HALs, kernel files, properties, features. It is compared with the DeathUI 9 system to find what the donor's system
+# asks of the A55 and does not get. The A55's own One UI 9 (EZJ1, a reference only) is read in the same way, and its code is
+# compared with ours: where the same method has another number, that number describes the phone.
+# The same is done for the native files (the audio service, the libraries, the drivers in our vendor against the newer ones)
+# and inside the modules (APEX), where Bluetooth and Wi-Fi are.
+# The settings that both systems change with overlay packages are listed too, because some of them fell between the donor's
+# system and the A55's older product partition.
+# This builds nothing: the artifacts hold names, numbers and hashes, no file of the firmware.
+# It also checks that the values we call the A55's own (afterlife/a55_features.py) are the ones of that system.
+on:
+  workflow_dispatch:
+  push:
+    branches: [recovery/a55x-test]
+    paths: [.github/workflows/deathui9-hardware-audit.yml, tools/hardware_names.py, tools/build_differences.py,
+            tools/native_differences.py, tools/modules.sh, tools/overlays.sh, afterlife/a55_features.py]
+permissions:
+  contents: read
+concurrency:
+  group: hardware-audit
+  cancel-in-progress: true
+jobs:
+  names:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      STOCK_REPO: neguinmaisbrabo-design/deathui-a55-integration
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: neguinmaisbrabo-design/deathui-a55-integration
+          ref: f45dc90ce48e9a11a92b4503dbf9c6c91841eeb8
+          token: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+          persist-credentials: false
+          path: integration-source
+      - name: Free disk space and install the tools
+        run: |
+          cp "$(ls -d /usr/local/lib/android/sdk/build-tools/*/aapt2 | sort -V | tail -n 1)" aapt2
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -q && sudo apt-get install -yq lz4 android-sdk-libsparse-utils
+      - name: Take the stock system and product out of the super image
+        env:
+          GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work/images
+          gh release download stock-a556b-byi1-super -R "$STOCK_REPO" -p 'particao.completa.a556b.*' -D work
+          (cd work && sha256sum -c <<'SUMS'
+          6cf42b64ac79141e31b1e0551db1effd58962ef460eaf1553fc52fe1737cddd2  particao.completa.a556b.001
+          dfb063b901b61d0ea989a93c8e21447ed4d32eaf229e40b2903f7cdcb78d4b39  particao.completa.a556b.002
+          0da971e9f8397fe459e84448f4625ad609333197715d67e64a8f87b84e2b8a96  particao.completa.a556b.003
+          SUMS
+          )
+          cat work/particao.completa.a556b.00{1,2,3} > work/super.zip && rm work/particao.*
+          name=$(unzip -Z1 work/super.zip | grep -E '(^|/)super\.img(\.lz4)?$')
+          case $name in
+            *.lz4) unzip -p work/super.zip "$name" | lz4 -dc > work/super.img;;
+            *) unzip -p work/super.zip "$name" > work/super.img;;
+          esac
+          rm work/super.zip
+          if [[ $(od -An -tx1 -N4 work/super.img | tr -d ' \n') == 3aff26ed ]]; then
+            simg2img work/super.img work/super.raw && rm work/super.img
+          else
+            mv work/super.img work/super.raw
+          fi
+          python3 integration-source/scripts/lpunpack.py work/super.raw work/images system product
+          rm work/super.raw
+          sha256sum -c <<'SUMS'
+          6ebb65180eebe02e6a1dd118ea8bd3ef233e2913686884ae65e4bc9e463088d9  work/images/system.img
+          014fac69093b864f02e142de67a6447ddff8939ce7ef8fd6702f9c830a282acc  work/images/product.img
+          SUMS
+      - name: List the names
+        run: |
+          set -euo pipefail
+          mkdir -p mounted/{system,product} report
+          for i in system product; do sudo mount -o loop,ro,nodev,nosuid,noexec "work/images/$i.img" "mounted/$i"; done
+          sudo bash tools/overlays.sh "$PWD/aapt2" mounted system product | xz > report/overlays-b-byi1.txt.xz
+          sudo python3 -I tools/hardware_names.py "$PWD/report/stock-b-byi1.json.xz" "=$PWD/mounted/system" "/product=$PWD/mounted/product"
+          ls -l report
+      - uses: actions/upload-artifact@v4
+        with:
+          name: a55-stock-names
+          path: report
+          retention-days: 3
+          compression-level: 0
+      - name: Compare the A55's own values with ours
+        run: |
+          python3 afterlife/a55_features.py --stock mounted/system/system/etc/floating_feature.xml
+          sudo umount mounted/system mounted/product
+  one-ui-9:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions: {contents: read, actions: read}
+    env:
+      STOCK_REPO: neguinmaisbrabo-design/deathui-a55-integration
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: neguinmaisbrabo-design/deathui-a55-integration
+          ref: f45dc90ce48e9a11a92b4503dbf9c6c91841eeb8
+          token: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+          persist-credentials: false
+          path: integration-source
+      - name: Free disk space and install the tools
+        run: |
+          cp "$(ls -d /usr/local/lib/android/sdk/build-tools/*/aapt2 | sort -V | tail -n 1)" aapt2
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -q && sudo apt-get install -yq lz4 android-sdk-libsparse-utils
+          df -h .
+      - name: Fetch the DeathUI 9 system and vendor
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pack/fetch.sh inputs images
+          mv "inputs/$(jq -er .base_system.sha256 pack/afterlife.json)" ours.img
+          mv "inputs/$(jq -er '.profiles["SM-A556E"].vendor.sha256' references/eb-beta1.json)" ours-vendor.img
+          rm -rf inputs
+      - name: Take the A55's One UI 9 out of its package
+        env:
+          GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work/images && cd work
+          # The release is a draft, which has no address by its name.
+          xargs -P 5 -n 2 bash -c 'gh api -H "Accept: application/octet-stream" "repos/$STOCK_REPO/releases/assets/$1" > "$0"' <<'FILES'
+          1 887927590
+          2 887935901
+          3 887944883
+          4 887953775
+          5 887960990
+          FILES
+          sha256sum -c <<'SUMS'
+          7a109d8bb664f70ac7ce23df3f34e6b2255a8b1098f70e1a1be4d0d10f678324  1
+          a6819d4cdedbc8161a0638578c93a93e12ff01f67213090eab9e36a2c4224fd1  2
+          4e756cb03c2959c369d96f7bf71dc40f755564b89a6449e1389a321268e98cb6  3
+          1931a8894f9420619a7231e25aadf9f2a7b78ac4b8137cdfc09cf7823e9aa162  4
+          5f9fe6770e26e33b7f2f8fef5742f8319fd60dad7703beba165906bcd3343455  5
+          SUMS
+          for i in 2 3 4 5; do cat $i >> 1 && rm $i; done
+          unzip -l 1 | cut -c 1-160 | head -n 60
+          name=$(unzip -Z1 1 | grep -E '(^|/)super\.img(\.lz4)?$' || true)
+          if [[ $name ]]; then
+            unzip -p 1 "$name" > super.part
+          else
+            name=$(unzip -Z1 1 | grep -E '(^|/)AP_[^/]*\.tar(\.md5)?$')
+            # tar stops before the checksum at the end of the file, so unzip may end with a broken pipe.
+            (set +o pipefail; unzip -p 1 "$name" | tar -xO --wildcards '*super.img.lz4' > super.part)
+          fi
+          rm 1
+          if [[ $(od -An -tx1 -N4 super.part | tr -d ' \n') == 04224d18 ]]; then
+            lz4 -dc super.part > super.img && rm super.part
+          else
+            mv super.part super.img
+          fi
+          if [[ $(od -An -tx1 -N4 super.img | tr -d ' \n') == 3aff26ed ]]; then
+            simg2img super.img super.raw && rm super.img
+          else
+            mv super.img super.raw
+          fi
+          python3 ../integration-source/scripts/lpunpack.py super.raw images system product vendor odm
+          rm super.raw
+          ls -l images
+      - name: Compare the two
+        run: |
+          set -euo pipefail
+          mkdir -p mounted/{ours,system,product,vendor,odm} report
+          sudo mount -o loop,ro,nodev,nosuid,noexec ours.img mounted/ours
+          for i in system product vendor odm; do sudo mount -o loop,ro,nodev,nosuid,noexec "work/images/$i.img" "mounted/$i"; done
+          sudo grep -hE '^ro\.(build\.version\.(incremental|sdk|oneui)|vendor\.build\.version\.incremental)=' mounted/system/system/build.prop mounted/vendor/build.prop
+          sudo bash tools/overlays.sh "$PWD/aapt2" mounted system product vendor odm | xz > report/overlays-e-ezj1.txt.xz
+          sudo AAPT2="$PWD/aapt2" python3 tools/build_differences.py "$PWD/report/differences-e-ezj1.txt.xz" "$PWD/mounted/ours" "$PWD/mounted/system"
+          sudo python3 -I tools/hardware_names.py "$PWD/report/stock-e-ezj1.json.xz" "=$PWD/mounted/system" "/product=$PWD/mounted/product" "/vendor=$PWD/mounted/vendor" "/odm=$PWD/mounted/odm"
+          ls -l report
+      - name: Compare the native code and the modules of the two
+        run: |
+          set -euo pipefail
+          mkdir -p mounted/ours-vendor modules
+          sudo mount -o loop,ro,nodev,nosuid,noexec ours-vendor.img mounted/ours-vendor
+          sudo python3 -I tools/native_differences.py "$PWD/report/native-system.txt.xz" "$PWD/mounted/ours" "$PWD/mounted/system"
+          sudo python3 -I tools/native_differences.py "$PWD/report/native-vendor.txt.xz" "$PWD/mounted/ours-vendor" "$PWD/mounted/vendor"
+          sudo bash tools/modules.sh "$PWD/mounted/ours/system/apex" "$PWD/mounted/system/system/apex" "$PWD/modules" > report/modules.txt
+          grep -v '^ ' report/modules.txt
+          sudo python3 -I tools/native_differences.py "$PWD/report/modules-native.txt.xz" "$PWD/modules/ours" "$PWD/modules/there"
+          sudo AAPT2="$PWD/aapt2" python3 tools/build_differences.py "$PWD/report/modules-code.txt.xz" "$PWD/modules/ours" "$PWD/modules/there"
+          ls -l report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a55-one-ui-9
+          path: report
+          retention-days: 3
+          compression-level: 0

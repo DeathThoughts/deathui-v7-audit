@@ -1,0 +1,219 @@
+name: AOSP checkvintf E/B actual image diagnostics
+on:
+  workflow_dispatch:
+  push:
+    branches: [integration/deathui9-a556b]
+    paths: [.github/workflows/checkvintf-eb.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Free runner space and install extraction tooling
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk
+          sudo apt-get update
+          sudo apt-get install -y lz4 erofs-utils android-sdk-libsparse-utils
+      - uses: actions/checkout@v4
+        with:
+          repository: neguinmaisbrabo-design/deathui-a55-integration
+          ref: f45dc90ce48e9a11a92b4503dbf9c6c91841eeb8
+          token: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+          persist-credentials: false
+          path: integration-source
+      - name: Download and verify all three uploaded super volumes
+        env:
+          GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p work report
+          gh release download stock-a556b-byi1-super -R neguinmaisbrabo-design/deathui-a55-integration -p 'particao.completa.a556b.*' -D work
+          (
+            cd work
+            sha256sum -c <<'EOF'
+          6cf42b64ac79141e31b1e0551db1effd58962ef460eaf1553fc52fe1737cddd2  particao.completa.a556b.001
+          dfb063b901b61d0ea989a93c8e21447ed4d32eaf229e40b2903f7cdcb78d4b39  particao.completa.a556b.002
+          0da971e9f8397fe459e84448f4625ad609333197715d67e64a8f87b84e2b8a96  particao.completa.a556b.003
+          EOF
+          )
+          cat work/particao.completa.a556b.001 work/particao.completa.a556b.002 work/particao.completa.a556b.003 > work/super.zip
+          rm work/particao.completa.a556b.00{1,2,3}
+          python3 - <<'PY'
+          import pathlib, shutil, zipfile
+          with zipfile.ZipFile('work/super.zip') as z:
+              entries=[i for i in z.infolist() if not i.is_dir() and pathlib.PurePosixPath(i.filename).name in ('super.img','super.img.lz4')]
+              if len(entries)!=1: raise ValueError('Expected exactly one super image')
+              entry=entries[0]
+              if not 0<entry.file_size<=16*1024**3: raise ValueError('Unexpected super size')
+              name=pathlib.PurePosixPath(entry.filename).name
+              with z.open(entry) as src,open('work/'+name,'xb') as dst:
+                  shutil.copyfileobj(src,dst,8*1024*1024)
+          PY
+          rm work/super.zip
+          if [[ -f work/super.img.lz4 ]]; then
+            echo 'b2f44d733f65db659348978a9f78a97419770f4da68f587a37af1a2041b88beb  work/super.img.lz4' | sha256sum -c -
+            lz4 -d work/super.img.lz4 work/super.img
+            rm work/super.img.lz4
+          fi
+          sha256sum work/super.img > report/uploaded-super-sha256.txt
+          df -h .
+      - name: Extract only the verified B stock product before downloading the ROM
+        run: |
+          set -euo pipefail
+          if [[ "$(od -An -tx1 -N4 work/super.img | tr -d ' \n')" == 3aff26ed ]]; then
+            simg2img work/super.img work/super.raw
+            rm work/super.img
+          else
+            mv work/super.img work/super.raw
+          fi
+          python3 integration-source/scripts/lpunpack.py work/super.raw work/images product
+          echo '014fac69093b864f02e142de67a6447ddff8939ce7ef8fd6702f9c830a282acc  work/images/product.img' | sha256sum -c -
+          mkdir -p images
+          mv work/images/product.img images/product-B.img
+          rm work/super.raw
+          df -h .
+      - name: Retrieve exact previously verified AOSP tools
+        run: |
+          set -euo pipefail
+          url='https://ci.android.com/builds/submitted/17174557/aosp_cf_arm64_only_phone-userdebug/latest/raw/otatools.zip'
+          curl --proto '=https' --proto-redir '=https' -fL --retry 3 --connect-timeout 30 --max-time 900 "$url" -o otatools.zip
+          echo '94a1d7e36851598f730ddba6521d1631928ba3190fa1a089336113ddfbb82ecd  otatools.zip' | sha256sum -c -
+          unzip -q otatools.zip -d hosttools
+          rm otatools.zip
+          echo 'd20cce8bb1e640bc365be8054ac13019f4305dbf73a76803738434ad0d2953ce  hosttools/bin/checkvintf' | sha256sum -c -
+          test -x hosttools/bin/apexd_host
+          printf '%s\n' "$url" > report/tool-source-url.txt
+          LD_LIBRARY_PATH="$PWD/hosttools/lib64:$PWD/hosttools/lib" hosttools/bin/checkvintf --dump-file-list > report/required-files.txt
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49456191934
+          name: DeathUI9-1.0.5-EB-SHARED-SYSTEM-OFFLINE
+          path: images
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49456191934
+          name: DeathUI9-1.0.5-EB-VENDORS-OFFLINE-NOT-FLASHABLE
+          path: images
+      - name: Retrieve stock ODM only from existing reference archives
+        env:
+          GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          for entry in 'B byi1 7b2ed40786ecab5b37184999c20274624160c912c27d5c0c3c8a68cc929b2ae8 b1cfe01b0dac3976c1185f8f62bfb34ebecb1351cbf8836a29e149a6621be07e' 'E byi4 338faf7713ed6b917f17d87eb820e5a080f71158d098694833c213a0a0e1db9d 68798146903a0cd6454223b43b17777551831ebe4c1fe9dfad655a19d548738a'; do
+            read -r model build archivehash odmhash <<< "$entry"
+            name="particoes.a556${model,,}.zip"
+            gh release download "stock-a556${model,,}-$build" -R neguinmaisbrabo-design/deathui-a55-integration -p "$name"
+            echo "$archivehash  $name" | sha256sum -c -
+            python3 - "$name" "images/odm-$model.img" <<'PY'
+          import pathlib,sys,zipfile,shutil
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              names=[n for n in z.namelist() if pathlib.PurePosixPath(n).name in ('odm.img','odm_a.img')]
+              if len(names)!=1:raise ValueError(names)
+              with z.open(names[0]) as src,open(sys.argv[2],'wb') as dst:shutil.copyfileobj(src,dst)
+          PY
+            echo "$odmhash  images/odm-$model.img" | sha256sum -c -
+            rm "$name"
+          done
+      - uses: actions/checkout@v4
+        with:
+          path: audit
+          persist-credentials: false
+      - name: Run official checker against mounted images (diagnostic only)
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          echo 'f35c48bde7b20bde8a80dff6a19476aeb87e2639458494fc6d6b3660adec0a64  images/system.img' | sha256sum -c -
+          echo 'eb898202efde34e749914689ea614fa3f51d7c93277b353552c1385a220d618e  images/SM-A556B-vendor-OFFLINE.erofs' | sha256sum -c -
+          echo 'e6b45278817f8ed541c729a6860ec87299da75237217bab0b16b2fe4f1708376  images/SM-A556E-vendor-OFFLINE.erofs' | sha256sum -c -
+          mkdir -p mounted/{system,B-vendor,E-vendor,B-odm,E-odm,B-product}
+          cleanup() {
+            for d in mounted/{B-product,E-odm,B-odm,E-vendor,B-vendor,system}; do
+              if mountpoint -q "$d"; then sudo umount "$d"; fi
+            done
+          }
+          trap cleanup EXIT
+          mount_ro() {
+            local image="$1" dest="$2" fs
+            fs=$(blkid -p -s TYPE -o value "$image")
+            case "$fs" in
+              erofs) sudo mount -t erofs -o loop,ro,nodev,nosuid,noexec "$image" "$dest";;
+              ext4) sudo mount -t ext4 -o loop,ro,nodev,nosuid,noexec,noload "$image" "$dest";;
+              *) echo "Unsupported filesystem $fs"; return 1;;
+            esac
+          }
+          mount_ro images/system.img mounted/system
+          sys="$PWD/mounted/system/system"
+          test -f "$sys/etc/vintf/manifest.xml"
+          checker="$PWD/hosttools/bin/checkvintf"
+          export LD_LIBRARY_PATH="$PWD/hosttools/lib64:$PWD/hosttools/lib"
+          mount_ro images/product-B.img mounted/B-product
+          printf "%s\n" "BLOCKED: verified stock E product not available; B product will not be substituted." > report/E-status.txt
+          for model in B; do
+            mount_ro "images/SM-A556$model-vendor-OFFLINE.erofs" "mounted/$model-vendor"
+            mount_ro "images/odm-$model.img" "mounted/$model-odm"
+            vendor="$PWD/mounted/$model-vendor"
+            odm="$PWD/mounted/$model-odm"
+            args=(--check-compat --dirmap "/system:$sys" --dirmap "/vendor:$vendor" --dirmap "/odm:$odm")
+            product="$PWD/mounted/B-product"
+            args+=(--dirmap "/product:$product")
+            # Replay init's property order on the real files. On the failed A556B a
+            # foreign product replaced SDK 37 with 36. The stock BYI1 product must not.
+            # build.prop is 0600 root:root in Android images (fs_config), as in the stock
+            # BYI1 ODM: copy each file as root, and only one inside the mounted images.
+            mounts=$(realpath -e mounted)
+            mkdir -p "props-$model"
+            props=()
+            for spec in "system=$sys/build.prop" "system_ext=$sys/system_ext/etc/build.prop" "vendor_default=$vendor/default.prop" \
+                        "vendor=$vendor/build.prop" "odm=$odm/etc/build.prop" "product=$product/etc/build.prop"; do
+              label="${spec%%=*}"
+              real=$(sudo realpath -m -- "${spec#*=}")
+              if [[ "$real" == "$mounts"/* ]] && sudo test -f "$real"; then
+                sudo cat -- "$real" > "props-$model/$label.prop"
+                props+=(--file "$label=props-$model/$label.prop")
+              else
+                echo "$label property file absent or outside the mounted images" >> "report/$model-input-gaps.txt"
+              fi
+            done
+            set +e
+            python3 audit/tools/eb_build_identity.py props "${props[@]}" > "report/$model-build-identity.json"
+            echo "$?" > "report/$model-build-identity-exit-code.txt"
+            set -e
+            cat "report/$model-build-identity.json"
+            test -d "$sys/system_ext" && test ! -L "$sys/system_ext"
+            args+=(--dirmap "/system_ext:$sys/system_ext")
+            apex="$PWD/apex-$model"
+            mkdir -p "$apex"
+            # AOSP releasetools activates vendor APEXes for the host VINTF check.
+            # Do not invent an empty apex-info-list or skip actual vendor modules.
+            sudo env LD_LIBRARY_PATH="$LD_LIBRARY_PATH" "$PWD/hosttools/bin/apexd_host" --tool_path "$PWD/hosttools" --vendor_path "$vendor" --apex_path "$apex" 2>&1 | tee "report/$model-apexd-host.log"
+            test -s "$apex/apex-info-list.xml"
+            sudo cp "$apex/apex-info-list.xml" "report/$model-apex-info-list.xml"
+            args+=(--dirmap "/apex:$apex")
+            printf '%s\n' 'Product: stock BYI1, exact verified SHA-256; APEX: AOSP host activation of actual vendor modules.' > "report/$model-inputs.txt"
+            for key in ro.product.first_api_level ro.board.first_api_level ro.board.api_level ro.vendor.api_level; do
+              value=$(grep -h "^$key=" "$vendor/build.prop" "$vendor/default.prop" "$odm/etc/build.prop" "$sys/build.prop" 2>/dev/null | cut -d= -f2- | sort -u || true)
+              if [[ "$value" =~ ^[0-9]+$ ]]; then args+=(--property "$key=$value"); else echo "$key not uniquely established" >> "report/$model-input-gaps.txt"; fi
+            done
+            printf '%s\n' 'Kernel config/version and runtime SKU/APEX selection not established. This is an offline diagnostic, not full VINTF approval.' >> "report/$model-input-gaps.txt"
+            printf '%q ' "$checker" "${args[@]}" > "report/$model-command.txt"
+            set +e
+            sudo env LD_LIBRARY_PATH="$LD_LIBRARY_PATH" "$checker" "${args[@]}" > "report/$model-checkvintf.log" 2>&1
+            rc=$?
+            set -e
+            echo "$rc" > "report/$model-exit-code.txt"
+            if [[ "$rc" == 0 ]]; then echo OFFLINE_CHECK_PASSED_WITH_REMAINING_RUNTIME_GAPS > "report/$model-status.txt"; else echo CHECK_RETURNED_NONZERO > "report/$model-status.txt"; fi
+            cat "report/$model-checkvintf.log"
+          done
+          printf '%s\n' DIAGNOSTIC_ONLY_NOT_FLASH_APPROVED > report/STATUS.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: E-B-AOSP-checkvintf-diagnostic
+          path: report/
+          if-no-files-found: error
+          retention-days: 90

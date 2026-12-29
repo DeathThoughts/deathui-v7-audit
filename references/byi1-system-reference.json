@@ -1,0 +1,55 @@
+{
+  "status": "STOCK_REFERENCE_ONLY",
+  "model": "SM-A556B",
+  "build": "A556BXXSABYI1",
+  "partitions": {
+    "product": {
+      "bytes": 1885954048,
+      "sha256": "014fac69093b864f02e142de67a6447ddff8939ce7ef8fd6702f9c830a282acc"
+    },
+    "system": {
+      "bytes": 7211151360,
+      "sha256": "6ebb65180eebe02e6a1dd118ea8bd3ef233e2913686884ae65e4bc9e463088d9"
+    }
+  },
+  "components": {
+    "camera-feature.xml": {
+      "sha256": "2d08a0534bb9b7ee87d6e431e560eeba67bf0689bd20b9784b55cc1f99ca044a",
+      "bytes": 17417,
+      "matches_verified_BYI4": true
+    },
+    "siop_a55x_s5e8845.xml": {
+      "sha256": "e893a47329c19518b55f2a1c6b01737c82acc0c6253b8c10461ae9dd51dd007c",
+      "bytes": 6438,
+      "matches_verified_BYI4": true
+    },
+    "libsrib_CNNInterface.camera.samsung.so": {
+      "sha256": "4361c1f7c81175784deba612cb822aa4553e6609cecef84610cde83b4784dae6",
+      "bytes": 1091888,
+      "matches_verified_BYI4": true
+    },
+    "libsrib_humanaware_engine.camera.samsung.so": {
+      "sha256": "3a52699e789e8621cac05551b2ce929817dc6c38a07e8325e26a644f94b35268",
+      "bytes": 2087216,
+      "matches_verified_BYI4": true
+    },
+    "libOpenCv.camera.samsung.so": {
+      "sha256": "a040f3c2d75958faf8118d535f991d7d28158a02b7846f15d0d02eae0b3acb49",
+      "bytes": 10842824,
+      "matches_verified_BYI4": true
+    },
+    "com.android.vndk.v34.apex": {
+      "sha256": "a918c3bac8584b71062712ea0c6cfc55a744ca579a8f46baf48cb73b4fab8b37",
+      "bytes": 25443907,
+      "matches_verified_BYI4": true
+    }
+  },
+  "missing": [],
+  "all_reference_components_match": true,
+  "provenance": {
+    "repository": "neguinmaisbrabo-design/deathui-a55-integration",
+    "run_id": 49451896420,
+    "artifact_id": 16839597832,
+    "artifact_payload_hashes_verified": true
+  }
+}

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <bool name="config_wifiSofapClientForceDisconnectSupported">false</bool>
+    <bool name="config_wifiSoftApDynamicCountryCodeUpdateSupported">true</bool>
+    <bool name="config_wifiSoftapAutoAppendLowerBandsToBandConfigurationEnabled">false</bool>
+    <bool name="config_wifiSoftapAutoUpgradeToBridgedConfigWhenSupported">false</bool>
+    <bool name="config_wifiSoftapPassphraseAsciiEncodableCheck">false</bool>
+    <bool name="config_wifiSoftapResetChannelConfig">false</bool>
+    <bool name="config_wifiSoftapResetHiddenConfig">false</bool>
+    <bool name="config_wifiSoftapResetMaxClientSettingConfig">false</bool>
+    <bool name="config_wifi_softap_acs_supported">true</bool>
+    <integer name="config_wifiHardwareSoftapMaxClientCount">10</integer>
+    <string name="config_wifiSoftap2gChannelList">1-11</string>
+    <string name="config_wifiSoftap5gChannelList">149</string>
+    <bool name="config_wificondMigrationEnabled">false</bool>
+</resources>

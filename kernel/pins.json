@@ -1,0 +1,84 @@
+{
+  "lts_version": "6.1.196",
+  "base": {
+    "repo": "https://android.googlesource.com/kernel/common",
+    "note": "The last commit of android14-6.1-lts that the device tree has merged (6.1.177).",
+    "commit": "9ea8d8374e5e5d746011645b845200e53a13dafe"
+  },
+  "device": {
+    "repo": "https://github.com/exynos1480/android_kernel_samsung_a55x",
+    "ref": "refs/heads/A556BXXUEDZE4",
+    "commit": "874b64e2a190f5202bea305ff75c12e8f65dd255"
+  },
+  "lts": {
+    "repo": "https://android.googlesource.com/kernel/common",
+    "ref": "refs/heads/android14-6.1-lts",
+    "commit": "f7576cf5aecbe7dfcd4432ac2b512b5bcba3de9e"
+  },
+  "final_tree": "eda91d4c0d3b052f279f7addc4293470e296de3b",
+  "stock": {
+    "release": "6.1.93-android14-11",
+    "clang": "r487747c"
+  },
+  "name": "Death’s Kernel-V2.0",
+  "release_suffix": "-android14-11-Deaths-Kernel-V2.0",
+  "drivers": {
+    "note": "Source folders whose vendor_boot modules stay stock when our own drivers are used, and why.",
+    "stock_suffix": "_8845",
+    "stay_stock": {
+      "drivers/misc/samsung/scsc": "Wi-Fi: the stock scsc_wlan in vendor_dlkm asks for two other checksums than the newer scsc_mx has",
+      "drivers/misc/samsung/scsc_bt": "Bluetooth: goes with the stock scsc_mx",
+      "drivers/net/wireless/scsc": "Wi-Fi: goes with the stock scsc_wlan",
+      "drivers/media/platform/exynos/camera": "Camera: the newer driver reads names that only the Android 17 device tree has, and does not check that they are there",
+      "drivers/vision": "NPU: the newer driver does not start without properties that the stock device tree lacks"
+    }
+  },
+  "clang": {
+    "note": "The compiler of the stock kernel, from platform/prebuilts/clang/host/linux-x86 (branch android14-release).",
+    "repo": "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86",
+    "commit": "425c8149f17c8d9914bf690b4d5abe45a13fb993",
+    "folder": "clang-r487747c"
+  },
+  "managers": [
+    {
+      "zip": "KSUNext",
+      "name": "KernelSU Next v3.4.2",
+      "repo": "https://github.com/KernelSU-Next/KernelSU-Next",
+      "commit": "4c706b5938665866ebe16944a481a7b91e3396af",
+      "driver": 33355,
+      "app": "https://github.com/KernelSU-Next/KernelSU-Next/releases/download/v3.4.2/KernelSU_Next_v3.4.2_33355-release.apk"
+    },
+    {
+      "zip": "KernelSU",
+      "name": "KernelSU v3.3.2",
+      "repo": "https://github.com/tiann/KernelSU",
+      "commit": "fdd2012b811825045f757d6dc502707558f140f7",
+      "driver": 32767,
+      "app": "https://github.com/tiann/KernelSU/releases/download/v3.3.2/KernelSU_v3.3.2_32767-release.apk"
+    },
+    {
+      "zip": "SukiSU",
+      "name": "SukiSU Nova v3.0.0",
+      "note": "SukiSU Ultra is called SukiSU Nova since this version. Its build asks GitHub for its version, and the variables give it the one of the published driver.",
+      "repo": "https://github.com/SukiSU-Nova/SukiSU-Nova",
+      "commit": "c60f21b9e00e35e898f8d21e0612465b76b9beec",
+      "make": ["CURL_BIN=true", "KSU_GITHUB_VER=3.0.0", "GITHUB_COMMITS=4001", "KSU_BUILD_REF=release"],
+      "driver": 30000,
+      "app": "https://github.com/SukiSU-Nova/SukiSU-Nova/releases/download/v3.0.0/SukiSU_Nova_v3.0.0_35000-arm64-v8a-release.apk"
+    },
+    {
+      "zip": "NoRoot",
+      "name": "no root"
+    }
+  ],
+  "anykernel": {
+    "repo": "https://github.com/osm0sis/AnyKernel3",
+    "commit": "41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1"
+  },
+  "stock_releases": {
+    "note": "Draft releases of the integration repository that hold the stock package of each model.",
+    "repo": "neguinmaisbrabo-design/deathui-a55-integration",
+    "SM-A556B": "stock-a556b-byi1",
+    "SM-A556E": "stock-a556e-byi4"
+  }
+}

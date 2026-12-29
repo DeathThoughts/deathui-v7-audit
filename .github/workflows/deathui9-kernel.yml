@@ -1,0 +1,230 @@
+name: DeathUI 9 kernel
+# The kernel of DeathUI 9 for the Galaxy A55: the tree of the exynos1480 organisation with Google's android14-6.1-lts,
+# merged by tools/kernel_merge.py and built with the settings of the stock kernel less Samsung's kernel protections,
+# once for each root manager in kernel/pins.json and once without root. Every push that touches it runs the offline
+# tests. A commit message with [kernel], or a manual run, builds it, checks every stock module of the SM-A556B and the
+# SM-A556E against it, and starts it in an emulated machine with them. It publishes and flashes nothing: the run keeps
+# the zips and the reports as artifacts, and no stock file.
+on:
+  push:
+    branches: [recovery/a55x-test]
+    paths:
+      - .github/workflows/deathui9-kernel.yml
+      - kernel/**
+      - tools/kernel_*.py
+      - tests/test_kernel_*.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: The offline tests of the kernel tools
+        run: python3 -m unittest discover -s tests -p 'test_kernel_*.py'
+
+  build:
+    needs: tests
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[kernel]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      # /proc/version shows them. The runner has a random name, and every zip has the first build of its kernel.
+      KBUILD_BUILD_USER: Death
+      KBUILD_BUILD_HOST: DeathUI
+      KBUILD_BUILD_VERSION: 1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Free disk space and install the tools
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -q
+          sudo apt-get install -yq bc bison flex libssl-dev libelf-dev cpio lz4 erofs-utils zip unzip jq dwarves \
+            qemu-system-arm
+          df -h .
+      - name: Merge the sources
+        run: |
+          set -euo pipefail
+          python3 tools/kernel_merge.py "$RUNNER_TEMP/src.git" --fetch --out "$RUNNER_TEMP/src"
+          rm -rf "$RUNNER_TEMP/src.git"
+      - name: The compiler of the stock kernel
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/clang"
+          archive=$(jq -er '.clang | "\(.repo)/+archive/\(.commit)/\(.folder).tar.gz"' kernel/pins.json)
+          curl --proto '=https' -fsSL --retry 3 --max-time 1800 "$archive" | tar -xz -C "$RUNNER_TEMP/clang"
+          "$RUNNER_TEMP/clang/bin/clang" --version | grep -F "$(jq -er .stock.clang kernel/pins.json)"
+      - name: The stock boot image and modules of both models
+        env:
+          GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          releases=$(jq -er .stock_releases.repo kernel/pins.json)
+          for model in SM-A556B SM-A556E; do
+            download=$(mktemp -d -p "$RUNNER_TEMP")
+            gh release download "$(jq -er --arg m "$model" '.stock_releases[$m]' kernel/pins.json)" -R "$releases" \
+              -p '*.zip' -D "$download"
+            expected=$(jq -er --arg m "$model" '.profiles[$m].stock_archive_sha256' references/eb-beta1.json)
+            archive=
+            for candidate in "$download"/*.zip; do
+              [[ $(sha256sum "$candidate" | cut -d ' ' -f 1) == "$expected" ]] && archive=$candidate
+            done
+            test -n "$archive"
+            stock="$RUNNER_TEMP/stock/$model"
+            mkdir -p "$stock"
+            unzip -q "$archive" boot.img vendor_boot.img system_dlkm_a.img vendor_dlkm_a.img -d "$stock"
+            rm -rf "$download"
+            python3 tools/kernel_vendor_modules.py "$stock/vendor_boot.img" "$stock/vendor_boot"
+            for part in system_dlkm vendor_dlkm; do
+              fsck.erofs --extract="$stock/$part" "$stock/${part}_a.img" > /dev/null
+            done
+            rm "$stock"/vendor_boot.img "$stock"/*_dlkm_a.img
+            find "$stock" -name '*.ko' | wc -l
+          done
+      - name: The module bank that our recoveries put in for this kernel
+        run: |
+          set -euo pipefail
+          # The selector of our recoveries takes the fallback row for a kernel version it does not know, at every
+          # start of Android too.
+          bank=$(awk -F'\t' '$1 == "*" && $2 == "*" {print $3}' recovery/a55x/overlay/vendor_ramdisk/profiles.tsv)
+          test -n "$bank"
+          git clone -q --filter=blob:none --no-checkout "$(jq -er .orangefox_device.url recovery/a55x/pins.json)" \
+            "$RUNNER_TEMP/foxtree"
+          git -C "$RUNNER_TEMP/foxtree" sparse-checkout set "prebuilt/module-sets/$bank"
+          git -C "$RUNNER_TEMP/foxtree" checkout -q "$(jq -er .orangefox_device.commit recovery/a55x/pins.json)"
+          mkdir "$RUNNER_TEMP/bank"
+          cp "$RUNNER_TEMP/foxtree/prebuilt/module-sets/$bank/lib/modules/"*.ko "$RUNNER_TEMP/bank/"
+      - name: The settings of the stock kernel and the keys of its modules
+        run: |
+          set -euo pipefail
+          # Our kernel must trust the two keys that signed the stock system_dlkm modules.
+          for model in SM-A556B SM-A556E; do
+            python3 tools/kernel_stock_cert.py "$RUNNER_TEMP/stock/$model/boot.img" \
+              "$RUNNER_TEMP/stock/$model/system_dlkm"
+          done > "$RUNNER_TEMP/stock_gki.pem"
+          "$RUNNER_TEMP/src/scripts/extract-ikconfig" "$RUNNER_TEMP/stock/SM-A556B/boot.img" \
+            > "$RUNNER_TEMP/stock.config"
+      - name: Build the kernel with KernelSU Next
+        run: tools/kernel_image.sh KSUNext "$RUNNER_TEMP"
+      - name: Build our own drivers
+        run: |
+          set -euo pipefail
+          # The zip does not carry them. They are the modules that a later recovery can load in place of the stock ones,
+          # and building them shows that all of the merged source still compiles.
+          out="$RUNNER_TEMP/out" suffix=$(jq -er .release_suffix kernel/pins.json)
+          sha256sum "$out/arch/arm64/boot/Image" "$out/vmlinux.symvers" > "$RUNNER_TEMP/image.sha256"
+          # Without debug information, which takes gigabytes. Then there is nothing to make their type data (BTF) from;
+          # a module may go without it.
+          if ! make -k -C "$RUNNER_TEMP/src" O="$out" ARCH=arm64 LLVM="$RUNNER_TEMP/clang/bin/" LOCALVERSION="$suffix" \
+              CFLAGS_MODULE=-g0 cmd_btf_ko=true -j"$(nproc)" modules > "$RUNNER_TEMP/drivers.log" 2>&1; then
+            grep -nE -A3 '(^|[^a-z_])error:|undefined!|Error [0-9]' "$RUNNER_TEMP/drivers.log" | head -n 120
+            exit 1
+          fi
+          sha256sum -c "$RUNNER_TEMP/image.sha256"
+          for model in SM-A556B SM-A556E; do
+            python3 tools/kernel_drivers.py "$out" "$RUNNER_TEMP/stock/$model/vendor_boot" "$RUNNER_TEMP/drivers/$model"
+          done
+          diff -r "$RUNNER_TEMP/drivers/SM-A556B/ours" "$RUNNER_TEMP/drivers/SM-A556E/ours"
+      - name: Every module of both models must load
+        run: |
+          set -euo pipefail
+          stock="$RUNNER_TEMP/stock" src="$RUNNER_TEMP/src" out="$RUNNER_TEMP/out"
+          sets=()
+          signed=()
+          for model in SM-A556B SM-A556E; do
+            sets+=(--set "$model" "$stock/$model/vendor_boot" "$stock/$model/vendor_dlkm" "$stock/$model/system_dlkm")
+            signed+=(--signed "$stock/$model/system_dlkm")
+            sets+=(--set "$model with the DeathUI recovery" "$RUNNER_TEMP/bank" "$stock/$model/vendor_dlkm"
+              "$stock/$model/system_dlkm")
+            sets+=(--set "$model with our own drivers" "$RUNNER_TEMP/drivers/$model/set" "$stock/$model/vendor_dlkm"
+              "$stock/$model/system_dlkm")
+          done
+          status=0
+          python3 tools/kernel_kmi.py --symvers "$out/vmlinux.symvers" "${sets[@]}" "${signed[@]}" \
+            --kmi-lists "$out/include/config/abi_gki_kmi_symbols" \
+            --protected-exports "$src/android/abi_gki_protected_exports_aarch64" \
+            --report "$RUNNER_TEMP/modules.md" || status=$?
+          head -c 60000 "$RUNNER_TEMP/modules.md" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - name: Make the flashable zip
+        run: |
+          set -euo pipefail
+          git clone -q "$(jq -er .anykernel.repo kernel/pins.json)" "$RUNNER_TEMP/ak3"
+          git -C "$RUNNER_TEMP/ak3" checkout -q "$(jq -er .anykernel.commit kernel/pins.json)"
+          tools/kernel_zip.sh KSUNext "$RUNNER_TEMP"
+          result="$RUNNER_TEMP/result"
+          cp "$RUNNER_TEMP/modules.md" "$RUNNER_TEMP/out/vmlinux.symvers" "$result/"
+          cp "$RUNNER_TEMP/settings-KSUNext.txt" "$result/settings-changed.txt"
+          # Only what we built: the stock modules of the set stay out.
+          (cd "$RUNNER_TEMP/drivers/SM-A556B" && zip -q -r -9 "$result/our-own-drivers-not-for-flashing.zip" \
+            ours from-stock.txt)
+      - name: Start it in an emulated machine with the modules of both models
+        run: |
+          set -euo pipefail
+          sets=()
+          for model in SM-A556B SM-A556E; do
+            dlkm=("$RUNNER_TEMP/stock/$model/system_dlkm" "$RUNNER_TEMP/stock/$model/vendor_dlkm")
+            sets+=(--set "$model" "$RUNNER_TEMP/stock/$model/vendor_boot" "${dlkm[@]}")
+            sets+=(--set "$model with the DeathUI recovery" "$RUNNER_TEMP/bank" "${dlkm[@]}")
+            sets+=(--set "$model with our own drivers" "$RUNNER_TEMP/drivers/$model/set" "${dlkm[@]}")
+          done
+          status=0
+          python3 tools/kernel_boot.py "$RUNNER_TEMP/ak3/Image" "$RUNNER_TEMP/ak3/tools/busybox" "${sets[@]}" \
+            --root "$(jq -er '.managers[0].driver' kernel/pins.json)" \
+            --report "$RUNNER_TEMP/boot-KSUNext.md" --logs "$RUNNER_TEMP/boot-logs/KSUNext" || status=$?
+          cat "$RUNNER_TEMP/boot-KSUNext.md" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - name: The same kernel for the other root managers, and without root
+        run: |
+          set -euo pipefail
+          sets=()
+          for model in SM-A556B SM-A556E; do
+            dlkm=("$RUNNER_TEMP/stock/$model/system_dlkm" "$RUNNER_TEMP/stock/$model/vendor_dlkm")
+            sets+=(--set "$model" "$RUNNER_TEMP/stock/$model/vendor_boot" "${dlkm[@]}")
+            sets+=(--set "$model with the DeathUI recovery" "$RUNNER_TEMP/bank" "${dlkm[@]}")
+          done
+          # One run names the problems of all of them.
+          status=0
+          for manager in $(jq -r '.managers[1:][].zip' kernel/pins.json); do
+            echo "::group::$manager"
+            driver=$(jq -r --arg manager "$manager" '.managers[] | select(.zip == $manager) | .driver // 0' \
+              kernel/pins.json)
+            # The same symbols with the same checksums: every module that fits the first kernel fits this one too.
+            tools/kernel_image.sh "$manager" "$RUNNER_TEMP" &&
+              cmp "$RUNNER_TEMP/result/vmlinux.symvers" "$RUNNER_TEMP/out/vmlinux.symvers" &&
+              tools/kernel_zip.sh "$manager" "$RUNNER_TEMP" &&
+              python3 tools/kernel_boot.py "$RUNNER_TEMP/ak3/Image" "$RUNNER_TEMP/ak3/tools/busybox" "${sets[@]}" \
+                --root "$driver" --report "$RUNNER_TEMP/boot-$manager.md" --logs "$RUNNER_TEMP/boot-logs/$manager" ||
+              status=1
+            echo "::endgroup::"
+            sed "1s/.*/# $manager/" "$RUNNER_TEMP/boot-$manager.md" >> "$GITHUB_STEP_SUMMARY" || status=1
+          done
+          exit "$status"
+      - name: The checksums of the files
+        run: cd "$RUNNER_TEMP/result" && sha256sum ./* > SHA256SUMS && cat SHA256SUMS && ls -l
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: deathui9-a55x-kernel
+          path: ${{ runner.temp }}/result/
+          if-no-files-found: error
+      - name: Keep the report and the log of a failed run
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: deathui9-a55x-kernel-failure
+          path: |
+            ${{ runner.temp }}/modules.md
+            ${{ runner.temp }}/boot-*.md
+            ${{ runner.temp }}/boot-logs/
+            ${{ runner.temp }}/build-*.log
+            ${{ runner.temp }}/drivers.log
+          if-no-files-found: ignore

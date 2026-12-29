@@ -1,0 +1,53 @@
+name: E/B non-security HAL contract experiment
+on:
+  workflow_dispatch:
+  push:
+    branches: [integration/deathui9-a556b]
+    paths:
+      - .github/workflows/eb-hal-contract-candidate.yml
+      - tools/test-eb-hal-contract-candidate.py
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eb-hal-contract-candidate
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49478712597
+          name: EB-consolidated-validation-report
+          path: evidence/B
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49551594224
+          name: EB-final-stock-reference-report
+          path: evidence/E
+      - name: Retrieve pinned official checker
+        run: |
+          set -euo pipefail
+          mkdir -p report
+          curl --proto '=https' --proto-redir '=https' -fL --retry 3 --connect-timeout 30 --max-time 900 'https://ci.android.com/builds/submitted/17174557/aosp_cf_arm64_only_phone-userdebug/latest/raw/otatools.zip' -o otatools.zip
+          echo '94a1d7e36851598f730ddba6521d1631928ba3190fa1a089336113ddfbb82ecd  otatools.zip' | sha256sum -c -
+          unzip -q otatools.zip -d hosttools
+          echo 'd20cce8bb1e640bc365be8054ac13019f4305dbf73a76803738434ad0d2953ce  hosttools/bin/checkvintf' | sha256sum -c -
+      - name: Test only Bluetooth and SysInput declaration changes
+        run: |
+          export LD_LIBRARY_PATH="$PWD/hosttools/lib64:$PWD/hosttools/lib"
+          python3 tools/test-eb-hal-contract-candidate.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: EB-HAL-contract-experiment-NOT-FLASHABLE
+          path: report/
+          if-no-files-found: error
+          retention-days: 90

@@ -1,0 +1,219 @@
+name: A55x recovery builds
+on:
+  push:
+    branches: [recovery/a55x-test]
+    paths:
+      - .github/workflows/a55x-recovery-build.yml
+      - recovery/a55x/**
+      - tests/test_a55x_*.py
+      - tools/a55x_*.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      builds: ${{ steps.matrix.outputs.builds }}
+    steps:
+      - name: Select recovery builds
+        id: matrix
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          # The pushed commit can name the recoveries it changes, as in "[only: twrp orangefox]".
+          # OrangeFox and TWRP make one image for both models, H-Death and AERA one for each.
+          set -euo pipefail
+          only=$(sed -nE 's/.*\[only: ([a-z ]+)\].*/\1/p' <<< "$MESSAGE" | head -n 1)
+          jq -nrc --arg only "${only:-orangefox twrp hdeath aera}" '
+            ["SM-A556B", "SM-A556E"] as $models
+            | {orangefox: ["unified"], twrp: ["unified"], hdeath: $models, aera: $models} as $recoveries
+            | [$only | split(" ")[] | {flavor: ., model: ($recoveries[.] // error("unknown recovery: \(.)"))[]}]
+            | "builds=\(.)"' >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check the scripts and run the offline tests
+        run: |
+          set -euo pipefail
+          for script in recovery/a55x/*.sh; do
+            bash -n "$script"
+          done
+          if ! command -v shellcheck > /dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y shellcheck
+          fi
+          shellcheck -S warning recovery/a55x/*.sh
+          python3 -m py_compile recovery/a55x/*.py tools/a55x_*.py
+          python3 -m unittest discover -s tests -p 'test_a55x_*.py'
+
+  build:
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.tests.outputs.builds) }}
+    env:
+      MODEL: ${{ matrix.model }}
+      FLAVOR: ${{ matrix.flavor }}
+      STOCK_TAG: ${{ matrix.model == 'SM-A556B' && 'stock-a556b-byi1' || 'stock-a556e-byi4' }}
+      DEVICE_COMMIT: ${{ matrix.flavor == 'hdeath' && '0522ccde1e78dd6387edf790d6418f6f5c0eb730' || '30e4f6e2fd552d40d722ed9d43c3a11b958324f2' }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare Android build runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker image prune --all --force
+          df -h .
+          sudo apt-get update
+          sudo apt-get install -y android-sdk-libsparse-utils bc bison build-essential ccache curl erofs-utils flex \
+            g++-multilib gcc-multilib git git-lfs jq lib32z1-dev libelf-dev \
+            libncurses-dev libssl-dev libxml2-utils lz4 openjdk-17-jdk-headless openssl p7zip-full unzip xsltproc zip zstd
+          mkdir -p "$RUNNER_TEMP/repo-bin"
+          curl -fsSL --retry 3 https://storage.googleapis.com/git-repo-downloads/repo -o "$RUNNER_TEMP/repo-bin/repo"
+          chmod 755 "$RUNNER_TEMP/repo-bin/repo"
+          printf '%s\n' "$RUNNER_TEMP/repo-bin" >> "$GITHUB_PATH"
+          git config --global user.name 'A55x build CI'
+          git config --global user.email 'actions@users.noreply.github.com'
+          git lfs install --skip-repo
+
+      - name: Fetch and verify stock inputs
+        if: matrix.model != 'unified'
+        env:
+          GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          download=$(mktemp -d)
+          trap 'rm -rf "$download"' EXIT
+          gh release download "$STOCK_TAG" -R DeathThoughts/deathui-a55-integration -p '*.zip' -D "$download"
+          expected=$(jq -er --arg model "$MODEL" '.profiles[$model].stock_archive_sha256' references/eb-beta1.json)
+          archive=
+          for candidate in "$download"/*.zip; do
+            [[ $(sha256sum "$candidate" | cut -d ' ' -f 1) == "$expected" ]] || continue
+            archive=$candidate
+            break
+          done
+          test -n "$archive"
+          python3 recovery/a55x/build_image.py unpack "$MODEL" "$FLAVOR" "$RUNNER_TEMP/a55x-stock" /dev/null "$archive"
+
+      - name: Add memory and disk headroom for AERA
+        if: matrix.flavor == 'aera'
+        run: |
+          sudo rm -rf /opt/hostedtoolcache /usr/share/swift /usr/local/.ghcup /usr/local/share/boost \
+            /usr/local/lib/node_modules /usr/local/share/powershell /usr/local/share/chromium \
+            /opt/az /opt/microsoft /opt/google /usr/share/miniconda /usr/lib/google-cloud-sdk
+          swap="$RUNNER_TEMP/aera.swap"
+          if [[ $(stat -c %d /mnt) != $(stat -c %d "$RUNNER_TEMP") ]] &&
+             (( $(df -Pm /mnt | awk 'NR==2 { print $4 }') >= 24000 )); then
+            swap=/mnt/aera-ci.swap
+          fi
+          sudo fallocate -l 16G "$swap"
+          sudo chmod 600 "$swap"
+          sudo mkswap "$swap"
+          sudo swapon "$swap"
+          free -h
+          df -h "$RUNNER_TEMP" /mnt
+
+      - name: Compile recovery and verify its AVB footer
+        run: bash recovery/a55x/build_ci.sh
+
+      - name: Show disk use
+        if: ${{ !cancelled() }}
+        run: |
+          df -h -x tmpfs -x devtmpfs -x squashfs
+          sudo du -sh "$RUNNER_TEMP/a55x-android/.repo" "$RUNNER_TEMP/a55x-android/out" /mnt/aera-build 2> /dev/null || true
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: a55x-${{ matrix.flavor }}-${{ matrix.model }}-offline
+          path: a55x-build/
+          if-no-files-found: error
+          retention-days: 30
+
+      # The projects' own installer zips, for flashing from a recovery that is already installed.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: matrix.flavor == 'orangefox' || matrix.flavor == 'hdeath'
+        with:
+          name: a55x-${{ matrix.flavor }}-${{ matrix.model }}-installer
+          path: a55x-installer/
+          if-no-files-found: error
+          retention-days: 30
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: failure()
+        with:
+          name: a55x-${{ matrix.flavor }}-${{ matrix.model }}-failure-log
+          path: |
+            ${{ runner.temp }}/a55x-android/out/error.log
+            /mnt/aera-build/error.log
+            a55x-build/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Ready before the builds finish: the testers flash it before any recovery image.
+  vbmeta:
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Make the verification-disabled vbmeta
+        run: bash recovery/a55x/make_vbmeta_disabled.sh a55x-vbmeta-disabled
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: a55x-vbmeta-disabled
+          path: a55x-vbmeta-disabled/
+          if-no-files-found: error
+          retention-days: 30
+
+  # Runs with whichever builds finished: a failed build only drops its rows from the report.
+  compare:
+    needs: [tests, build]
+    if: ${{ !cancelled() && needs.tests.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare the comparison runner
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y erofs-utils lz4 qemu-user-static zstd
+          df -h -x tmpfs -x devtmpfs -x squashfs
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: a55x-*-offline
+          path: ${{ runner.temp }}/a55x-artifacts
+      - name: Fetch and verify the stock images
+        env:
+          GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+        run: bash recovery/a55x/compare_ci.sh stock
+      - name: Fetch the published references
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash recovery/a55x/compare_ci.sh references
+      - name: Compare the images
+        run: bash recovery/a55x/compare_ci.sh report
+      - name: Run the module selector smoke test
+        if: ${{ !cancelled() }}
+        run: bash recovery/a55x/compare_ci.sh smoke
+      - name: Write the run summary
+        if: ${{ !cancelled() }}
+        run: bash recovery/a55x/compare_ci.sh summary
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !cancelled() }}
+        with:
+          name: a55x-recovery-comparison
+          path: a55x-comparison/
+          if-no-files-found: error
+          retention-days: 30

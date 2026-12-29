@@ -1,0 +1,4 @@
+tools/validate-eb-runtime.sh text eol=lf
+references/eb-beta1.json text eol=lf
+inputs/byi4-camera-feature.xml -text
+references/eb-stock9-control.json text eol=lf

@@ -1,0 +1,1 @@
+# the page defines no hook rules; stubs just mirrors the originals

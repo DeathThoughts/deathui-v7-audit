@@ -1,0 +1,12 @@
+One UI 9 and Android 17, ported from the Galaxy S26 FE.
+The SM-A556B is supported now. Both models share one system image.
+Night mode works on both models.
+The camera has a 4K60 option.
+Video recording in WhatsApp and Telegram has a new fix. Please test it.
+Online games on mobile data have a new fix. Please test it.
+Background apps and the keyboard should stay open longer. Please test it.
+OrangeFox and TWRP are one file for both models now, and keep the Wi-Fi working with the Thanatos kernel.
+Fastboot mode in both recoveries can flash the vendor image.
+The whole ROM can be installed from the recovery with one zip.
+The optional kernel is Thanatos 1.2.1 now, without root or with KernelSU Next.
+The updater in the ROM is switched off. New versions have to be flashed by hand.

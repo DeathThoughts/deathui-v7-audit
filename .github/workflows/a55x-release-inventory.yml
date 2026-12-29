@@ -1,0 +1,62 @@
+name: A55x published recovery inventory
+# Lists the files of the published recoveries the A55x builds are compared with: names, modes, sizes
+# and hashes only. AERA's README says its release leaves out tools to fit 64 MiB, but not which ones.
+on:
+  push:
+    branches: [recovery/a55x-test]
+    paths: [.github/workflows/a55x-release-inventory.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install the ramdisk tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lz4 zstd
+      - name: Fetch the published references
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash recovery/a55x/compare_ci.sh references
+      - name: List their ramdisk files
+        run: |
+          cat > "$RUNNER_TEMP/inventory.py" <<'EOF'
+          import hashlib
+          from pathlib import Path
+          import stat
+          import sys
+
+          root, references, output = map(Path, sys.argv[1:])
+          sys.path.insert(0, str(root / "tools"))
+          from a55x_vendor_boot import fragment_files, parse_image
+
+          for path in sorted(references.glob("*.img")):
+              image = parse_image(path.read_bytes())
+              lines = ["fragment\tkind\tpath\tmode\tsize\tsha256\ttarget"]
+              for fragment in image.fragments:
+                  label = fragment.name or "platform"
+                  print(path.stem, label, len(fragment.data), hashlib.sha256(fragment.data).hexdigest())
+                  for name, entry in sorted(fragment_files(fragment).items()):
+                      target = entry.data.decode(errors="replace") if stat.S_ISLNK(entry.mode) else ""
+                      lines.append("\t".join((label, str(fragment.kind), name, oct(entry.mode), str(len(entry.data)),
+                                              hashlib.sha256(entry.data).hexdigest(), target)))
+              (output / f"{path.stem}.tsv").write_text("\n".join(lines) + "\n")
+          EOF
+          python3 -s -E "$RUNNER_TEMP/inventory.py" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/a55x-compare/references" \
+            "$GITHUB_WORKSPACE/a55x-comparison" | tee a55x-comparison/fragments.txt
+          cat a55x-comparison/inputs.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !cancelled() }}
+        with:
+          name: a55x-release-inventory
+          path: a55x-comparison/
+          if-no-files-found: error
+          retention-days: 30

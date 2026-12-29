@@ -1,0 +1,10 @@
+# Uname release/base version<TAB>uname version or *<TAB>module-set directory.
+# With a * version, a release containing -/+ matches in full; a base release ignores localversion.
+# An exact release and version takes priority, then a full release, then a base release.
+# A row with * in both match fields is used when there is no kernel match.
+# Module CRC checks remain enabled.
+# The stock bank retains the original E/B SGPU replacement and its ABI audit.
+6.1.93	*	6.1.93-android14-11
+6.1.177	*	6.1.177-g8037df8b3a8c
+6.1.177-Thanatos	*	6.1.93-android14-11
+*	*	6.1.93-android14-11

@@ -1,0 +1,91 @@
+name: DeathUI 9 E/B experimental offline build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eb-build-experimental
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install filesystem tooling and free runner space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk
+          sudo apt-get update
+          sudo apt-get install -y erofs-utils
+          df -h .
+          dpkg-query -W erofs-utils
+          curl -fLsS --retry 3 https://deb.debian.org/debian/pool/main/e/erofs-utils/erofs-utils_1.8.6-1_amd64.deb -o "$RUNNER_TEMP/erofs.deb"
+          test "$(dpkg-deb -f "$RUNNER_TEMP/erofs.deb" Version)" = 1.8.6-1
+          dpkg-deb -x "$RUNNER_TEMP/erofs.deb" "$RUNNER_TEMP/erofs"
+          tools_dir="$RUNNER_TEMP/erofs/usr/bin"
+          if [[ ! -x "$tools_dir/mkfs.erofs" ]]; then tools_dir="$RUNNER_TEMP/erofs/usr/sbin"; fi
+          test -x "$tools_dir/mkfs.erofs"
+          test -x "$tools_dir/fsck.erofs"
+          echo "EROFS_TOOLS=$tools_dir" >> "$GITHUB_ENV"
+          sha256sum "$tools_dir/mkfs.erofs" "$tools_dir/fsck.erofs"
+          mkdir -p fixture/source
+          python3 - <<'PY'
+          import pathlib, os
+          p=pathlib.Path('fixture/source/test')
+          p.write_bytes(b'ABCD'*65536 + os.urandom(131072) + b'Z'*262144)
+          os.setxattr(p,'user.fixture',b'\x00\xff')
+          PY
+          tar --xattrs --xattrs-include='*' --format=pax -C fixture/source -cf - . | "$tools_dir/mkfs.erofs" -zlz4hc,level=12 -C65536 --tar=f fixture/test.erofs
+          "$tools_dir/fsck.erofs" --extract fixture/test.erofs
+          rm -rf fixture
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49456191934
+          name: DeathUI9-1.0.5-EB-SHARED-SYSTEM-OFFLINE
+          path: source
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49456191934
+          name: DeathUI9-1.0.5-EB-VENDORS-OFFLINE-NOT-FLASHABLE
+          path: vendors
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49580645974
+          name: EB-final-handoff-NOT-FLASHABLE
+          path: handoff
+      - name: Rebuild and validate exact experimental system
+        run: |
+          set -euo pipefail
+          mkdir -p report
+          (cd handoff && sha256sum -c SHA256SUMS)
+          sha256sum "$EROFS_TOOLS/mkfs.erofs" "$EROFS_TOOLS/fsck.erofs" > report/erofs-tool-sha256.txt
+          sudo env PATH="$EROFS_TOOLS:$PATH" python3 tools/build-eb-matrix-experiment.py --system source/system.img --vendors vendors --handoff handoff --work work --out candidate --report report
+          sudo chown -R "$(id -u):$(id -g)" candidate report
+          chmod -R a+rX candidate report
+          cp report/build-manifest.json candidate/
+          bash -n tools/validate-eb-runtime.sh
+          python3 -m unittest discover -s tests
+          cp tools/validate-eb-runtime.sh tools/compare_eb_samples.py tools/eb_runtime.py tools/eb_release.py references/eb-beta1.json handoff/A55_EB_INTEGRATION.md candidate/
+          printf '%s\n' 'OFFLINE EXPERIMENT. NOT FLASH APPROVED. Eight prior snapshot VINTF divergences remain. Functional Bluetooth and SysInput fixes not verified. No boot, ODM or signing changes.' > candidate/STATUS.txt
+          (cd candidate && find . -type f -print0 | sort -z | xargs -0 sha256sum > ../SHA256SUMS)
+          mv SHA256SUMS candidate/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: EB-experimental-build-validation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: report/
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: DeathUI9-EB-MATRIX-EXPERIMENT-OFFLINE-NOT-FLASH-APPROVED-${{ github.run_id }}-${{ github.run_attempt }}
+          path: candidate/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90

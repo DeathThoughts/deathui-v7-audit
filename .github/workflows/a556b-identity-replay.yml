@@ -1,0 +1,383 @@
+name: A556B exact-image build identity replay (diagnostic)
+# Codex's review of the A556B boot failure: replay init's property order over the
+# exact images that failed on the phone (frozen system and B vendor, which BootCheck
+# found installed) with the stock BYI1 product, ODM and DLKMs. checkvintf-eb.yml
+# replays the older 1.0.5 base system only. Every image is checked against the
+# frozen lock before it is read. Offline only: nothing here writes to a phone.
+on:
+  workflow_dispatch:
+  # GitHub dispatches only a workflow that has run once or is on the default branch.
+  # As with eb-provider-review.yml, run once when this file lands on hardening.
+  push:
+    branches: [integration/deathui9-beta1-hardening]
+    paths: [.github/workflows/a556b-identity-replay.yml]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: a556b-identity-replay
+  cancel-in-progress: false
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      # The frozen run of references/eb-beta1.json, and the stock BYI1 sources.
+      SOURCE_REPO: neguinmaisbrabo-design/deathui-v7-audits
+      STOCK_REPO: neguinmaisbrabo-design/deathui-a55-integration
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: audit
+          persist-credentials: false
+      - name: Verify the frozen lock and source access before any download
+        env:
+          RUN_TOKEN: ${{ github.token }}
+          SOURCE_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p report/props work images
+          echo 'DIAGNOSTIC ONLY. Offline replay of init property order. Writes to no device. Not flash approved.' > report/STATUS.txt
+          python3 audit/tools/eb_release.py
+          if [[ -z "${SOURCE_TOKEN:-}" ]]; then
+            echo "::error::Configure DEATHUI_SOURCE_TOKEN with read access to the $STOCK_REPO releases."
+            exit 1
+          fi
+          lock=audit/references/eb-beta1.json
+          # The run token reads the frozen run only in its own repository.
+          if [[ "$GITHUB_REPOSITORY" == "$SOURCE_REPO" ]]; then GH_TOKEN="$RUN_TOKEN"; else GH_TOKEN="$SOURCE_TOKEN"; fi
+          export GH_TOKEN
+          id=$(jq -er .package.artifact "$lock")
+          gh api "repos/$SOURCE_REPO/actions/artifacts/$id" \
+            --jq '{id, name, expired, expires_at, size_in_bytes, workflow_run}' > report/package-artifact.json
+          cat report/package-artifact.json
+          if ! jq -e --slurpfile lock "$lock" '.expired == false and .name == $lock[0].package.name' report/package-artifact.json > /dev/null; then
+            echo "::error::The frozen package artifact is expired or renamed. There is nothing exact to replay."
+            exit 1
+          fi
+      - name: Free runner space and install extraction tooling
+        run: |
+          set -euo pipefail
+          if [[ "${RUNNER_ENVIRONMENT:-}" == github-hosted ]]; then
+            sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk
+          fi
+          sudo apt-get update
+          sudo apt-get install -y lz4 erofs-utils android-sdk-libsparse-utils
+          df -h .
+      - name: Check runner disk space before any download
+        env:
+          GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Later steps source need() before each large write, so a full disk stops the job
+          # with a clear message before the write, not partway through a multi-GB download.
+          cat > "$RUNNER_TEMP/need.sh" <<'SH'
+          need() {
+            local bytes="$1" what="$2" margin=$((2 * 1024 ** 3)) free
+            if [[ ! "$bytes" =~ ^[0-9]+$ ]]; then
+              echo "::error::No usable size for $what: '$bytes'"
+              return 1
+            fi
+            free=$(df --output=avail -B1 . | tail -n 1 | tr -d ' ')
+            printf '%s  need %14d + %d margin, free %14d: %s\n' "$(date -u +%T)" "$bytes" "$margin" "$free" "$what" | tee -a report/disk.txt
+            if (( free < bytes + margin )); then
+              echo "::error::Not enough runner disk for $what: $((bytes + margin)) bytes needed with the margin, $free free."
+              return 1
+            fi
+          }
+          SH
+          source "$RUNNER_TEMP/need.sh"
+          lock=audit/references/eb-beta1.json
+          # Release metadata names its uploader, so it stays out of the uploaded report.
+          gh api "repos/$STOCK_REPO/releases/tags/stock-a556b-byi1-super" > "$RUNNER_TEMP/super-release.json"
+          gh api "repos/$STOCK_REPO/releases/tags/stock-a556b-byi1" > "$RUNNER_TEMP/stock-release.json"
+          if ! volumes=$(jq -e '[.assets[] | select(.name | test("^particao\\.completa\\.a556b\\.00[123]$")) | .size] | select(length == 3) | add' "$RUNNER_TEMP/super-release.json"); then
+            echo '::error::stock-a556b-byi1-super does not hold the three super volumes.'
+            exit 1
+          fi
+          if ! archive=$(jq -e '[.assets[] | select(.name == "particoes.a556b.zip") | .size] | select(length == 1) | add' "$RUNNER_TEMP/stock-release.json"); then
+            echo '::error::stock-a556b-byi1 does not hold particoes.a556b.zip.'
+            exit 1
+          fi
+          # Both go into arithmetic and GITHUB_ENV, so accept plain integers only.
+          if [[ ! "$volumes" =~ ^[1-9][0-9]*$ || ! "$archive" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Unexpected release asset sizes: volumes '$volumes', archive '$archive'"
+            exit 1
+          fi
+          package=$(jq -er '.package.bytes' "$lock")
+          inventory=$(jq -er '.system.bytes + ([.profiles[].vendor.bytes] | add)' "$lock")
+          product=$(jq -er '.profiles["SM-A556B"].stock.product.bytes' "$lock")
+          small=$(jq -er '[.profiles["SM-A556B"].stock | .odm.bytes, .system_dlkm.bytes, .vendor_dlkm.bytes] | add' "$lock")
+          echo "Bytes: super volumes $volumes, stock archive $archive, frozen package $package (images in it $inventory), stock product $product, stock ODM and DLKMs $small" | tee report/disk.txt
+          # The largest peaks known before any download: the volumes next to their joined
+          # archive, and the frozen package next to its extracted images and the kept stock
+          # images. The super image's decompressed and raw sizes are known only once it is
+          # read, so the extraction step checks those before each of its writes.
+          volumes_peak=$((2 * volumes))
+          archive_peak=$((product + archive + small))
+          package_peak=$((product + small + package + inventory))
+          peak=$(( volumes_peak > archive_peak ? volumes_peak : archive_peak ))
+          peak=$(( peak > package_peak ? peak : package_peak ))
+          need "$peak" 'the largest known peak of this job'
+          printf 'SUPER_VOLUMES_BYTES=%s\nSTOCK_ARCHIVE_BYTES=%s\n' "$volumes" "$archive" >> "$GITHUB_ENV"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: neguinmaisbrabo-design/deathui-a55-integration
+          ref: f45dc90ce48e9a11a92b4503dbf9c6c91841eeb8
+          token: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+          persist-credentials: false
+          path: integration-source
+      - name: Extract the stock BYI1 product from the verified super volumes
+        env:
+          GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/need.sh"
+          # Same volumes, digests and unpacker as checkvintf-eb.yml.
+          need "$SUPER_VOLUMES_BYTES" 'the stock super volumes'
+          gh release download stock-a556b-byi1-super -R "$STOCK_REPO" -p 'particao.completa.a556b.*' -D work
+          (
+            cd work
+            sha256sum -c <<'EOF'
+          6cf42b64ac79141e31b1e0551db1effd58962ef460eaf1553fc52fe1737cddd2  particao.completa.a556b.001
+          dfb063b901b61d0ea989a93c8e21447ed4d32eaf229e40b2903f7cdcb78d4b39  particao.completa.a556b.002
+          0da971e9f8397fe459e84448f4625ad609333197715d67e64a8f87b84e2b8a96  particao.completa.a556b.003
+          EOF
+          )
+          need "$SUPER_VOLUMES_BYTES" 'the super volumes joined into one archive'
+          cat work/particao.completa.a556b.00{1,2,3} > work/super.zip
+          rm work/particao.completa.a556b.00{1,2,3}
+          cat > "$RUNNER_TEMP/super_entry.py" <<'PY'
+          import pathlib, shutil, sys, zipfile
+          with zipfile.ZipFile('work/super.zip') as z:
+              entries=[i for i in z.infolist() if not i.is_dir() and pathlib.PurePosixPath(i.filename).name in ('super.img','super.img.lz4')]
+              if len(entries)!=1: raise ValueError('Expected exactly one super image')
+              entry=entries[0]
+              if not 0<entry.file_size<=16*1024**3: raise ValueError('Unexpected super size')
+              if sys.argv[1]=='size':
+                  print(entry.file_size)
+              else:
+                  name=pathlib.PurePosixPath(entry.filename).name
+                  with z.open(entry) as src,open('work/'+name,'xb') as dst:
+                      shutil.copyfileobj(src,dst,8*1024*1024)
+          PY
+          entry=$(python3 -I "$RUNNER_TEMP/super_entry.py" size)
+          need "$entry" 'the super image inside the archive'
+          python3 -I "$RUNNER_TEMP/super_entry.py" extract
+          rm work/super.zip
+          if [[ -f work/super.img.lz4 ]]; then
+            echo 'b2f44d733f65db659348978a9f78a97419770f4da68f587a37af1a2041b88beb  work/super.img.lz4' | sha256sum -c -
+            # An lz4 frame need not record its content size, so count it once.
+            decompressed=$(lz4 -dc work/super.img.lz4 | wc -c)
+            need "$decompressed" 'the decompressed super image'
+            lz4 -d work/super.img.lz4 work/super.img
+            rm work/super.img.lz4
+          fi
+          if [[ "$(od -An -tx1 -N4 work/super.img | tr -d ' \n')" == 3aff26ed ]]; then
+            # The sparse header holds the raw size: blk_sz at byte 12 times total_blks at 16.
+            header=$(od -An -tu4 -j12 -N8 --endian=little work/super.img)
+            read -r blk_sz total_blks <<< "$header"
+            if [[ ! "$blk_sz" =~ ^[1-9][0-9]*$ || ! "$total_blks" =~ ^[1-9][0-9]*$ ]]; then
+              echo '::error::Unreadable sparse header in the stock super image'
+              exit 1
+            fi
+            need "$((blk_sz * total_blks))" 'the unsparsed super image'
+            simg2img work/super.img work/super.raw
+            rm work/super.img
+          else
+            mv work/super.img work/super.raw
+          fi
+          product=$(jq -er '.profiles["SM-A556B"].stock.product.bytes' audit/references/eb-beta1.json)
+          need "$product" 'the stock product image'
+          python3 integration-source/scripts/lpunpack.py work/super.raw work/images product
+          rm work/super.raw
+          mv work/images/product.img images/product.img
+          df -h .
+      - name: Take the stock BYI1 ODM and DLKMs from the reference archive
+        env:
+          GH_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/need.sh"
+          lock=audit/references/eb-beta1.json
+          archive=$(jq -er '.profiles["SM-A556B"].stock_archive_sha256' "$lock")
+          need "$STOCK_ARCHIVE_BYTES" 'the stock BYI1 archive'
+          gh release download stock-a556b-byi1 -R "$STOCK_REPO" -p particoes.a556b.zip -D work
+          echo "$archive  work/particoes.a556b.zip" | sha256sum -c -
+          small=$(jq -er '[.profiles["SM-A556B"].stock | .odm.bytes, .system_dlkm.bytes, .vendor_dlkm.bytes] | add' "$lock")
+          need "$small" 'the stock ODM and DLKM images'
+          unzip -q work/particoes.a556b.zip odm_a.img system_dlkm_a.img vendor_dlkm_a.img -d work/stock
+          rm work/particoes.a556b.zip
+          for part in odm system_dlkm vendor_dlkm; do mv "work/stock/${part}_a.img" "images/$part.img"; done
+      - name: Check every stock image against the lock
+        run: |
+          set -euo pipefail
+          lock=audit/references/eb-beta1.json
+          firmware=$(jq -er '.profiles["SM-A556B"].firmware' "$lock")
+          for part in product odm system_dlkm vendor_dlkm; do
+            pin=$(jq -er --arg p "$part" '.profiles["SM-A556B"].stock[$p] | "\(.sha256) \(.bytes)"' "$lock")
+            read -r sha bytes <<< "$pin"
+            test "$(stat -c %s "images/$part.img")" = "$bytes"
+            echo "$sha  images/$part.img" | sha256sum -c -
+            printf '%s  %13s  %s (stock %s)\n' "$sha" "$bytes" "$part.img" "$firmware" >> report/inputs.txt
+          done
+      - name: Download and verify the exact frozen package
+        env:
+          RUN_TOKEN: ${{ github.token }}
+          SOURCE_TOKEN: ${{ secrets.DEATHUI_SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/need.sh"
+          lock=audit/references/eb-beta1.json
+          if [[ "$GITHUB_REPOSITORY" == "$SOURCE_REPO" ]]; then GH_TOKEN="$RUN_TOKEN"; else GH_TOKEN="$SOURCE_TOKEN"; fi
+          export GH_TOKEN
+          id=$(jq -er .package.artifact "$lock")
+          package=$(jq -er .package.bytes "$lock")
+          need "$package" 'the frozen package'
+          for attempt in 1 2 3; do
+            if gh api "repos/$SOURCE_REPO/actions/artifacts/$id/zip" > work/package.zip; then break; fi
+            rm -f work/package.zip
+            if [[ "$attempt" == 3 ]]; then echo "::error::Package download failed three times"; exit 1; fi
+            sleep $((attempt * 30))
+          done
+          # The same checks eb-provider-review.yml ran: the Actions ZIP, then the whole
+          # frozen inventory, build manifest and every image digest.
+          python3 audit/tools/eb_release.py --package work/package.zip
+          extracted=$(python3 -I -c 'import sys, zipfile; print(sum(i.file_size for i in zipfile.ZipFile(sys.argv[1]).infolist()))' work/package.zip)
+          need "$extracted" 'the files extracted from the frozen package'
+          unzip -q work/package.zip -d frozen
+          rm work/package.zip
+          python3 audit/tools/eb_release.py --images frozen
+          jq -r '(.package | "\(.sha256)  \(.bytes)  Actions ZIP \(.artifact) (frozen package)"),
+            (.system | "\(.sha256)  \(.bytes)  \(.file) (frozen system)"),
+            (.profiles["SM-A556B"].vendor | "\(.sha256)  \(.bytes)  \(.file) (frozen B vendor)")' "$lock" >> report/inputs.txt
+          cat report/inputs.txt
+          df -h .
+      - name: Mount read-only and replay init's property order
+        run: |
+          set -euo pipefail
+          mkdir -p mounted/{system,vendor,product,odm,system_dlkm,vendor_dlkm} control
+          cleanup() {
+            for d in mounted/{vendor_dlkm,system_dlkm,odm,product,vendor,system}; do
+              if mountpoint -q "$d"; then sudo umount "$d"; fi
+            done
+          }
+          trap cleanup EXIT
+          mount_ro() {
+            local image="$1" dest="$2" fs
+            fs=$(blkid -p -s TYPE -o value "$image")
+            case "$fs" in
+              erofs) sudo mount -t erofs -o loop,ro,nodev,nosuid,noexec "$image" "$dest";;
+              ext4) sudo mount -t ext4 -o loop,ro,nodev,nosuid,noexec,noload "$image" "$dest";;
+              *) echo "Unsupported filesystem $fs"; return 1;;
+            esac
+          }
+          mount_ro frozen/system-OFFLINE.img mounted/system
+          mount_ro frozen/SM-A556B-vendor-OFFLINE.erofs mounted/vendor
+          for part in product odm system_dlkm vendor_dlkm; do mount_ro "images/$part.img" "mounted/$part"; done
+          # Android images keep build.prop at 0600 root:root (fs_config). Read each file
+          # as root, and only a regular file that resolves inside its own image: a link
+          # out of it would read this runner, not the phone.
+          copy_prop() {
+            local label="$1" root="$2" rel="$3" image real
+            image=$(sudo realpath -e -- "$root")
+            real=$(sudo realpath -m -- "$root/$rel")
+            if [[ "$real" != "$image"/* ]]; then
+              echo "::error::$label: /$rel resolves outside its image"
+              return 1
+            elif ! sudo test -e "$real"; then
+              echo "$label: /$rel absent (init skips it too)" >> report/absent-property-files.txt
+            elif sudo test -f "$real"; then
+              # Only the read needs root. The runner owns the copy it uploads.
+              sudo cat -- "$real" > "report/props/$label.prop"
+            else
+              echo "::error::$label: /$rel is not a regular file"
+              return 1
+            fi
+          }
+          copy_prop system mounted/system/system build.prop
+          copy_prop system_ext mounted/system/system system_ext/etc/build.prop
+          copy_prop system_dlkm mounted/system_dlkm etc/build.prop
+          copy_prop vendor_default mounted/vendor default.prop
+          copy_prop vendor mounted/vendor build.prop
+          copy_prop vendor_dlkm mounted/vendor_dlkm etc/build.prop
+          copy_prop odm mounted/odm etc/build.prop
+          copy_prop product mounted/product etc/build.prop
+          for label in system product; do
+            if [[ ! -s "report/props/$label.prop" ]]; then
+              echo "::error::No $label build.prop, so there is nothing to replay"
+              exit 1
+            fi
+          done
+          args=()
+          for label in system system_ext system_dlkm vendor_default vendor vendor_dlkm odm; do
+            if [[ -f "report/props/$label.prop" ]]; then args+=(--file "$label=report/props/$label.prop"); fi
+          done
+          rc=0
+          python3 audit/tools/eb_build_identity.py props "${args[@]}" --file product=report/props/product.prop > report/exact-identity.json || rc=$?
+          echo "$rc" > report/exact-identity-exit-code.txt
+          cat report/exact-identity.json
+          # Negative control: one foreign SDK line appended to the same product must read
+          # as identity_replaced, or the replay above proves nothing.
+          cp report/props/product.prop control/product.prop
+          printf '\nro.build.version.sdk=36\n' >> control/product.prop
+          rc=0
+          python3 audit/tools/eb_build_identity.py props "${args[@]}" --file product=control/product.prop > report/control-identity.json || rc=$?
+          echo "$rc" > report/control-identity-exit-code.txt
+          # The content Codex asked to confirm: which build identity lines the stock
+          # product defines. The replay does not follow imports, so list those too.
+          if ! grep -nE '^[[:space:]]*(ro\.build\.|ro\.product\.build\.|ro\.product\.product\.)' report/props/product.prop > report/product-identity-lines.txt; then
+            echo 'No ro.build, ro.product.build or ro.product.product lines.' > report/product-identity-lines.txt
+          fi
+          cat report/product-identity-lines.txt
+          if grep -nE '^[[:space:]]*import[[:space:]]' report/props/*.prop > report/imports.txt; then
+            echo "::warning::Some property files import others. This replay does not follow imports: see imports.txt."
+          else
+            echo 'No import lines.' > report/imports.txt
+          fi
+      - name: Decide (fails unless the exact images keep the A556B plan identity)
+        run: |
+          set -euo pipefail
+          plan=audit/references/eb-a556b-plan-v1.json
+          failures=()
+          jq -e '.status == "coherent"' report/exact-identity.json > /dev/null ||
+            failures+=("the exact images do not keep the DeathUI build identity")
+          jq -e --slurpfile plan "$plan" '.effective == $plan[0].identity' report/exact-identity.json > /dev/null ||
+            failures+=("the effective identity differs from the A556B plan")
+          jq -e '.status == "identity_replaced" and (.replaced | any(. == "ro.build.version.sdk"))' report/control-identity.json > /dev/null ||
+            failures+=("the negative control was not detected, so the replay proves nothing")
+          # init loads an imported file in the importer's context. vendor_init cannot set
+          # ro.build.*, but an import from an init-context file could, unseen by the replay.
+          if grep -qE '^report/props/(system|system_ext|system_dlkm|product)\.prop:' report/imports.txt; then
+            failures+=("an init-context property file imports a file the replay did not read")
+          fi
+          if (( ${#failures[@]} == 0 )); then verdict=EXACT_REPLAY_COHERENT; else verdict=EXACT_REPLAY_NOT_COHERENT; fi
+          {
+            echo "$verdict"
+            for reason in "${failures[@]}"; do echo "Failed: $reason"; done
+            echo 'An offline replay proves no boot. A556B stays experimental until an authorized hardware test.'
+          } >> report/STATUS.txt
+          {
+            echo "### A556B exact-image identity replay: $verdict"
+            echo
+            echo 'Offline replay of init property order. It proves no boot.'
+            echo
+            echo '```json'
+            jq '{status, replaced, replaced_by, system, effective}' report/exact-identity.json || cat report/exact-identity.json
+            echo '```'
+            echo
+            echo 'Stock BYI1 product identity lines:'
+            echo
+            echo '```'
+            cat report/product-identity-lines.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          for reason in "${failures[@]}"; do echo "::error::Replay failed: $reason"; done
+          (( ${#failures[@]} == 0 ))
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: A556B-identity-replay-${{ github.run_id }}-${{ github.run_attempt }}
+          path: report/
+          if-no-files-found: error
+          retention-days: 90

@@ -1,0 +1,45 @@
+{
+  "orangefox_device": {
+    "url": "https://gitlab.com/OrangeFox/device/a55x.git",
+    "commit": "55a10875b73ebd48250c5594b5572c800d607d3e",
+    "scsc_mx_sha256": "90e3109caa9e86a0c6033d2e48fe938ea107d6283f754825c7ffb4a752e8ceff",
+    "overlay_base_blobs": {
+      "vendor_ramdisk/module_selector.c": "fa178bbbbf3e052c9f357367e364ab11a93093ca",
+      "vendor_ramdisk/order_module_ramdisk.py": "42dde54abd8624dfe8ef808122ddabc81990159e",
+      "vendor_ramdisk/profiles.tsv": "2d029872fd3cc0b7c2c635f9ccadcf41e34dd711",
+      "recovery/root/system/bin/device/prepare_stock_tee.sh": "b614149f8ee83671191c95b4c93cbeea2b894ddb"
+    }
+  },
+  "thanatos_1_2": {
+    "url": "https://github.com/simplehima/thanatos-kernel/releases/download/v1.2/Thanatos-v1.2-6.1.177-SukiSU-A55-20261206.zip",
+    "sha256": "452c4295ef09118c0cc6903596e8e02a73d90aecab8731f7965f89d9e9f874f0",
+    "image_path": "Image",
+    "image_sha256": "d9d57f2959eba346beb5dd3e76edc3088716a348881d335b492d895a402a4dd3",
+    "uname_release": "6.1.177-Thanatos"
+  },
+  "comparison": {
+    "orangefox_r12_0_8": {
+      "url": "https://dl.orangefox.download/6afef21903bb942da5556a5a",
+      "sha256": "9a1628251a9fe87a683ff3d6e5872a8fb72df7c537313977ef4104048ff2da22",
+      "image_path": "recovery.img",
+      "image_bytes": 67108864,
+      "image_sha256": "7bbbc43691a63f70ee332ecffa01373e6a3b4e90f9dd656233e42983bf6efb65"
+    },
+    "hdeath_2_5": {
+      "repository": "simplehima/h-death-recovery",
+      "tag": "v2.5",
+      "image_bytes": 67108864,
+      "image_sha256": "1e56a894f5c72e291dd9e8d4ddc00473c587aed0c109d794921aca53efb6063f"
+    },
+    "aera_alpha11": {
+      "repository": "simplehima/android_device_samsung_a55x-AERA",
+      "tag": "v3.0-alpha11",
+      "image_bytes": 67108864,
+      "image_sha256": "c64a7cc7a6c6f7ec1b0f231bc97f0137cd8fcc8b8743de1555d62aa64e5273fe"
+    },
+    "stock_scsc_wlan_sha256": {
+      "SM-A556B": "2cfa767451c8ae577a305f04a6c11a670f1c2ef808b3490cd5436d44686c02c7",
+      "SM-A556E": "a4eff729482bf59edd029645fa70f9958fed374c16f10f387e93f19302ba3fad"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+name: DeathUI 9 verified bytecode tools
+on:
+  push:
+    branches: [deathui-9]
+    paths: [.github/workflows/deathui-9-bytecode-tools.yml]
+permissions:
+  contents: read
+jobs:
+  tools:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fetch the pinned bytecode tools
+        shell: bash
+        run: |
+          curl -fLsS --retry 3 https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip -o jadx.zip
+          printf '%s  jadx.zip\n' 1755e4242ade71a077438723689f404079592ec7764a3a0572f98fef94ebcbf3 | sha256sum -c -
+          unzip -p jadx.zip lib/jadx-1.5.7-all.jar > jadx-1.5.7-all.jar
+          test -s jadx-1.5.7-all.jar
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DeathUI9-bytecode-tools
+          path: jadx-1.5.7-all.jar
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2

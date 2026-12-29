@@ -1,0 +1,54 @@
+DeathUI 9: Revived, BUILD 4:
+Settings has Software update again, now with DeathUI's own updates. From this build on, a small download is enough: Android installs it while you use the phone, and you only restart. No PC, no recovery, no root, and your apps and files stay.
+Choose the channel there: Stable for everyday use, Experimental for the newest things. You can go back from Experimental to Stable.
+If a new build does not start, the phone goes back to the old one by itself.
+Nothing else is different from BUILD 3. From BUILD 1, BUILD 2 or BUILD 3 a small zip is enough.
+
+DeathUI 9: Revived, BUILD 3:
+Bluetooth headphones play on both models without a change in Developer options. The audio chip of the phone encodes the sound for them, as in Samsung's own system. Please test it.
+The black ring around the front camera has a fix. It was cut off at the bottom. Please test it.
+USB sticks, mice and keyboards have a fix. They got power and nothing else. Please test it.
+One UI knows that it runs on an A55 now. For some things it used the settings of the Galaxy S26 FE: screen colours, the change between 60 and 120 Hz, "Hi, Bixby" with the screen off, ultra-wide photos, selfies, photos against the light and the document scanner. Please test it.
+Wi-Fi has the settings of the A55 back. It looks for known networks with the screen off, shows each network another random address, and has bigger buffers for fast connections. Please test it.
+A router can take the phone for a new device because of the new address. If it only lets devices in that it knows, choose Phone MAC in the settings of that network.
+Flip covers have a fix. The phone did not notice when one closed. Please test it.
+Sending and receiving files over Bluetooth has a fix. It was switched off. Please test it.
+Nothing else is different from BUILD 1. From there a small zip of about 19 MB is enough.
+
+DeathUI 9: Revived, BUILD 1, the public release:
+One UI 9 and Android 17, ported from the Galaxy S26 FE.
+The SM-A556B is supported now. Both models share one system image.
+Settings has a page called Afterlife, right below Advanced features. It has 22 switches, and all of them are off at first.
+Night mode works on both models.
+The camera has a 4K60 option.
+Video recording in WhatsApp and Telegram has a new fix. Please test it.
+Online games on mobile data have a new fix. Please test it.
+Background apps and the keyboard should stay open longer. Please test it.
+Every start should be over a minute faster. Knox Guard is out: it waited 75 seconds at each start for a part that the A55 does not have.
+OrangeFox and TWRP are one file for both models now, and keep the Wi-Fi working with the Thanatos kernel.
+Fastboot mode in both recoveries can flash the vendor image.
+The whole ROM can be installed from the recovery with one zip.
+The optional kernel is Thanatos 1.2.1 now, without root or with KernelSU Next.
+Samsung's updater is switched off.
+
+The switches of Afterlife:
+Apps: Install older versions, Install old apps, Turn off ASKS (Samsung's list of unknown sources), Dual Messenger for every app, Several users.
+Privacy: Screenshot protected windows, Silent screenshots, Hide IMEI and serial.
+Calls & sound: Call recording, Unknown-number ID, More separate app sounds (20 apps instead of 5), Boot sound.
+Display & look: Hold 120 Hz, Outdoor mode, Translucent Settings, Turn off live blur, Lighter home animation, Third-party fonts.
+Games, battery & network: High FPS in games, Battery health, Network speed.
+Integrity & Knox: Knox pass.
+Apply restarts only what the changed switches need. A Restart menu can also open the recovery, Download mode and Fastboot.
+If two starts in a row do not finish, the third one turns the switches off by itself. Safe mode turns them off too.
+Of the switches, only Network speed has been seen working on a phone so far. Please tell us about the others.
+
+For testers, new since BUILD 2:
+In BUILD 2 the processor encoded the sound for Bluetooth headphones. If you turned on Disable Bluetooth A2DP hardware offload yourself at some time, the phone keeps that: turn it off to try the way over the chip.
+The ring around the front camera is new.
+
+For testers, new since Experimental 2:
+Apply remembers what still needs a restart, also after Settings was closed. Before, it said Nothing to apply.
+Apply has a card of its own, and does not look like a part of the group above it any more.
+
+For testers, new since Beta 1:
+Afterlife is new, and Knox Guard is out.
