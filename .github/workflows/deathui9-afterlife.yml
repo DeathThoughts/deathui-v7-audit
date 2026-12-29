@@ -86,18 +86,8 @@ jobs:
           # The system image of Beta 1 is changed in place, because a copy would need another 6.4 GB.
           base=$(jq -er .base_system.sha256 pack/afterlife.json)
           mv "inputs/$base" system.img
-      - name: Build the changed files
-        run: |
-          set -euo pipefail
-          javac -version
-          python3 afterlife/fetch_tools.py jars
-          python3 afterlife/extract.py system.img originals core
-          python3 afterlife/build.py --originals originals --tools jars --core core --out out --hooks --page --assemble asm
-      # This also makes the two compile profiles that graft.py puts into the image. It needs root for the chroot.
-      - name: Check them with the compiler of the image
-        run: sudo python3 afterlife/check_art.py --image system.img --changed asm --root "$PWD/artroot"
-      - name: Put them into the image
-        run: python3 afterlife/graft.py --image system.img --artifacts asm
+      - name: Build the image
+        run: pack/build_image.sh system.img work
       - name: Compare the image with its pin
         run: |
           set -euo pipefail
@@ -105,7 +95,7 @@ jobs:
           pinned=$(jq -er .corrected_system.sha256 pack/afterlife.json)
           if [[ $found != "$pinned" ]]; then
             echo "::error::The image is $found, and pack/afterlife.json has $pinned."
-            sha256sum asm/*   # to find out which part differs
+            sha256sum work/asm/*   # to find out which part differs
             exit 1
           fi
           mv system.img "inputs/$found"
@@ -113,7 +103,7 @@ jobs:
         run: |
           set -euo pipefail
           # The image has them now. The pack needs the room, and none of these files may get into an artifact.
-          sudo rm -rf artroot asm core originals out jars
+          sudo rm -rf work
           pack/build_installer.sh "$PWD/update-binary"
           mkdir output
           python3 pack/build_pack.py --pack pack/afterlife.json --inputs inputs --installer update-binary --output output

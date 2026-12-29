@@ -80,6 +80,8 @@ def read(name):
 
 AFTERLIFE, PACK, RECOVERY = map(read, ('deathui9-afterlife.yml', 'deathui9-pack.yml', 'a55x-recovery-build.yml'))
 JOBS = AFTERLIFE['jobs']
+# What the job "pack" runs to make the image. The lines that go on in the next one are put together.
+BUILD_IMAGE = (ROOT / 'pack/build_image.sh').read_text().split('set -euo pipefail', 1)[1].replace('\\\n', '')
 
 
 def steps(workflow=AFTERLIFE):
@@ -136,15 +138,18 @@ class StartTests(unittest.TestCase):
 
 class PackTests(unittest.TestCase):
     def test_the_order(self):
-        # build.py builds nothing with --assemble alone. check_art.py makes two files that graft.py needs, and it needs
-        # the image as it was before.
-        order = ['fetch.sh inputs', 'extract.py', '--hooks --page --assemble asm', 'check_art.py', 'graft.py',
-                 '.corrected_system.sha256', 'build_pack.py --pack pack/afterlife.json']
+        order = ['fetch.sh inputs', 'build_image.sh system.img work', '.corrected_system.sha256',
+                 'build_pack.py --pack pack/afterlife.json']
         self.assertEqual(re.findall('|'.join(map(re.escape, order)), commands('pack')), order)
         self.assertEqual(JOBS['pack']['steps'][-1]['id'], 'upload')
+        # build.py builds nothing with --assemble alone. check_art.py makes two files that graft.py needs, and it needs
+        # the image as it was before.
+        order = ['extract.py', '--hooks --page --assemble', 'check_art.py --image', 'graft.py --image']
+        self.assertEqual(re.findall('|'.join(map(re.escape, order)), BUILD_IMAGE), order)
 
     def test_the_scripts_have_the_options(self):
-        calls = re.findall(r'python3 ((?:afterlife|pack)/\w+\.py)(.*)', commands('pack'))
+        calls = re.findall(r'python3 (pack/\w+\.py)(.*)', commands('pack'))
+        calls += [('afterlife/' + script, arguments) for script, arguments in re.findall(r'python3 (\w+\.py)(.*)', BUILD_IMAGE)]
         self.assertEqual(len(calls), 6)
         for script, arguments in calls:
             for option in re.findall(r'--[a-z-]+', arguments):
@@ -201,8 +206,8 @@ class PinTests(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.folder = Path(directory.name)
-        for name, data in {'system.img': b'an image', 'asm/framework.jar': b'a changed file', 'asm/boot-image.prof': b'a profile'}.items():
-            (self.folder / name).parent.mkdir(exist_ok=True)
+        for name, data in {'system.img': b'an image', 'work/asm/framework.jar': b'a changed file', 'work/asm/boot-image.prof': b'a profile'}.items():
+            (self.folder / name).parent.mkdir(parents=True, exist_ok=True)
             (self.folder / name).write_bytes(data)
         (self.folder / 'inputs').mkdir()
         self.found = hashlib.sha256(b'an image').hexdigest()
@@ -227,7 +232,7 @@ class PinTests(unittest.TestCase):
         self.assertTrue(error.startswith('::error::'))
         self.assertIn(self.found, error)
         self.assertIn('0' * 64, error)
-        self.assertEqual([line.split()[1] for line in parts], ['asm/boot-image.prof', 'asm/framework.jar'])
+        self.assertEqual([line.split()[1] for line in parts], ['work/asm/boot-image.prof', 'work/asm/framework.jar'])
         self.assertEqual(list((self.folder / 'inputs').iterdir()), [])
 
     def test_a_missing_pin_stops_the_job(self):
