@@ -244,10 +244,27 @@ class StartImageTest(unittest.TestCase):
         self.assertEqual({name: entry.data for name, entry in files.items() if entry.data},
                          {'init': b'first', 'system/bin/snapuserd_ramdisk': b'old', start_image.PLACE: b'new \0ublk\0'})
         self.assertEqual(oct(files['first_stage_ramdisk/system/bin'].mode), '0o40755')
+        self.assertFalse(repaired[4096:].rstrip(b'\0').endswith(b'AVBf'), 'a footer out of nothing')
         with self.assertRaisesRegex(ValueError, 'does not know the option'):
             start_image.repair(stock, stock)
         with self.assertRaisesRegex(ValueError, 'no init_boot'):
             start_image.read(b'something else'.ljust(8192))
+
+    def test_the_part_of_avb_moves_behind_the_new_ramdisk(self):
+        stock = bytearray(self.image(init=b'first', system__bin__snapuserd_ramdisk=b'old'))
+        ramdisk, = struct.unpack('<I', stock[12:16])
+        end = -(-(4096 + ramdisk) // 4096) * 4096
+        stock[end:end + 11] = b'SignerVer03'
+        stock[end + 4096:end + 4100] = b'AVB0'
+        stock[-64:] = start.images.AVB_FOOTER.pack(b'AVBf', 1, 0, end + 784, end + 4096, 2112)
+        donor = self.image(system__bin__snapuserd_ramdisk=random.Random(4).randbytes(9000) + b'\0ublk\0')
+        repaired = start_image.repair(bytes(stock), donor)
+        self.assertEqual(len(repaired), len(stock))
+        magic, _, _, size, place, length = start.images.AVB_FOOTER.unpack(repaired[-64:])
+        self.assertEqual((magic, size, length), (b'AVBf', place, 2112))
+        self.assertGreater(place, end)
+        self.assertEqual(repaired[place:place + 4], b'AVB0')
+        self.assertNotIn(b'SignerVer', repaired)
 
     def test_the_start_image_wins_over_the_recovery(self):
         entry = start.images.CpioEntry

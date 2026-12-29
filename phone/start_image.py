@@ -7,8 +7,9 @@ the same place, where the phone takes it first. The files of init_boot win over 
 snapuserd at that place in init_boot serves everybody. docs/OTA.md has the story.
 
 The new one comes from the init_boot of a LineageOS 24 build for the A55, which is Android 17 too and built from open
-source. Samsung's signature and the AVB footer behind the ramdisk are left out, because they would not fit any more. An
-unlocked phone starts without them: the init_boot of LineageOS has no signature of Samsung either.
+source. What follows the ramdisk is treated as Magisk does it: Samsung's signature is dropped, and AVB's part stays,
+although its hash is wrong now. By the log of a phone the bootloader calls such an image invalid and goes on, because
+the phone is unlocked. It takes the patch level for the keys of /data from vbmeta, not from here.
 """
 import argparse
 import struct
@@ -38,9 +39,15 @@ def write(image, files):
     ramdisk = subprocess.run(['lz4', '-l', '-12', '-c'], input=archive, stdout=subprocess.PIPE,
                              stderr=subprocess.DEVNULL, check=True).stdout
     new = image[:12] + struct.pack('<I', len(ramdisk)) + image[16:PAGE] + ramdisk
-    if len(new) > len(image):
+    new += bytes(-len(new) % PAGE)
+    footer = b''
+    if image[-images.AVB_FOOTER.size:].startswith(b'AVBf'):
+        magic, major, minor, _, place, size = images.AVB_FOOTER.unpack(image[-images.AVB_FOOTER.size:])
+        footer = images.AVB_FOOTER.pack(magic, major, minor, len(new), len(new), size)
+        new += image[place:place + size]
+    if len(new) + len(footer) > len(image):
         raise ValueError('the new files do not fit')
-    return new.ljust(len(image), b'\0')
+    return new.ljust(len(image) - len(footer), b'\0') + footer
 
 
 def repair(image, donor):
