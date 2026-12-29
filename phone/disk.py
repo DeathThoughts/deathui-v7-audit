@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """Make the disk of a virtual Galaxy A55, to start DeathUI 9 on a PC without a phone.
 
-The disk has the phone's partitions: both slots, and a super partition with the logical partitions in the places that a
-phone reported. The images of system and vendor are not copied. The disk is a VMware description that points into them,
-and start.py lays an overlay for all writes over it.
+The disk has the phone's partitions: both slots, and a super partition with the logical partitions in the places and
+sizes that a phone reported. The images of system and vendor are not copied. The disk is a VMware description that
+points into them, and start.py lays an overlay for all writes over it.
+
+--flashed-with says how DeathUI came onto the phone. The zip leaves system and vendor as large as the firmware made
+them, and nothing is free in super. fastboot cuts both to the size of the image, and the rest of their place is free.
+An update needs room for the blocks that change, so both have to be tried.
 
 What differs from a phone, on purpose:
 - The vendor is cut down to its SELinux policy, its properties and its slot service. The other services look for
@@ -35,21 +39,22 @@ HERE = Path(__file__).resolve().parent
 MIB, SECTOR = 1 << 20, 4096
 SUPER_SIZE = 13421772800
 GROUPS = [('default', 0), ('group_basic_a', 13417578496), ('group_basic_b', 13417578496)]
-# First sector (512 bytes) of each logical partition, from the lpdump of an SM-A556B.
-PLACES = {'system': 2048, 'odm': 14088192, 'product': 14092288, 'system_dlkm': 17776640, 'vendor': 17801216,
-          'vendor_dlkm': 20695040}
-# The ROM lends the free end of super to /data. So much was it on that phone, and so much is it here.
-BORROWED = 5505024 * 512
-# Every partition that exists twice and that we have no image of, with a size for the test.
-FIRMWARE = {'bootloader': 4 * MIB, 'cp_debug': MIB, 'drm_plugin': MIB, 'harx': MIB, 'keystorage': MIB,
-            'ldfw': 6 * MIB, 'radio': 40 * MIB, 'sld': MIB, 'tzar': 8 * MIB, 'tzsw': 8 * MIB, 'uh': 2 * MIB,
-            'up_param': 8 * MIB, 'dtbo': 8 * MIB, 'vbmeta': 65536, 'vbmeta_system': 65536}
+# First sector (512 bytes) of each logical partition and its size with the stock firmware, as an SM-A556B reported them.
+PLACES = {'system': (2048, 14084280), 'odm': (14088192, 3104), 'product': (14092288, 3683504),
+          'system_dlkm': (17776640, 24328), 'vendor': (17801216, 2893232), 'vendor_dlkm': (20695040, 10472)}
+# The ROM lends the free end of super to /data: so many bytes after fastboot, as on that phone, and so many after the
+# zip, as the ROM decided on the virtual phone.
+BORROWED = {'fastboot': 5505024 * 512, 'recovery': 3407872 * 512}
+# Every partition that exists twice and that we have no image of, in KiB as on that phone.
+FIRMWARE = {'bootloader': 6580, 'cp_debug': 7680, 'drm_plugin': 3072, 'harx': 3072, 'keystorage': 512, 'ldfw': 8192,
+            'radio': 81920, 'sld': 1256, 'tzar': 6144, 'tzsw': 2048, 'uh': 2048, 'up_param': 8192, 'dtbo': 8192,
+            'vbmeta': 64, 'vbmeta_system': 64}
 # The first stage of the bootloader is not in the partition table: it has two disks of its own, sdb and sdc.
 FIRST_STAGE = ('fld_a.img', 'fld_b.img')
 # The slot service of our recoveries looks for the version of the running bootloader in its partition.
 VERSIONS = b'\0A556BXXSABYI1\0A556EXXSABYI4\0'
 # The two with the settings of the operators, and the label of their files.
-OPERATOR = {'prism': (32 * MIB, 'system_file'), 'optics': (28 * MIB, 'vendor_file')}
+OPERATOR = {'prism': (800 * MIB, 'system_file'), 'optics': (30 * MIB, 'vendor_file')}
 SLOT_SERVICE = 'bin/hw/android.hardware.boot-service.exynos'
 VENDOR_START_FILES = {'android.hardware.boot-service.exynos.rc', 'init.s5e8845.rc'}
 # Commands of init.rc that wait for key hardware, start the apps or take the labels of the test's files away.
@@ -101,7 +106,7 @@ def super_table(partitions, groups=GROUPS, size=SUPER_SIZE):
         count += len(places)
         extents += b''.join(struct.pack('<QIQI', sectors, 0, first, 0) for first, sectors in places)
     group_rows = b''.join(struct.pack('<36sIQ', name.encode(), 0, limit) for name, limit in groups)
-    device = struct.pack('<QIIQ36sI', PLACES['system'], MIB, 0, size, b'super', 0)
+    device = struct.pack('<QIIQ36sI', PLACES['system'][0], MIB, 0, size, b'super', 0)
     tables, descriptors = rows + extents + group_rows + device, b''
     offset = 0
     for number, each in ((len(partitions), 52), (count, 24), (len(groups), 48), (1, 64)):
@@ -122,6 +127,17 @@ def super_table(partitions, groups=GROUPS, size=SUPER_SIZE):
 
     place = geometry(hashlib.sha256(geometry(b'')[:52]).digest())
     return padded(bytes(4096) + place * 2 + metadata * 6, MIB)
+
+
+def place_in_super(name, image, flashed_with):
+    """First sector and number of sectors of a logical partition that holds this image."""
+    first, sectors = PLACES[name]
+    size = round_up(image.stat().st_size, 4096) // 512
+    if name in ('system', 'vendor') and flashed_with == 'fastboot':
+        return first, size
+    if size > sectors:
+        raise ValueError(f'{image} does not fit into {name}')
+    return first, sectors
 
 
 def partition_table(partitions, total):
@@ -222,7 +238,7 @@ def vendor_boot(path):
     return path.read_bytes()
 
 
-def small_partitions(work, args):
+def small_partitions(work, args, noise):
     """The partitions with a file system, as files."""
     for name, size in (('efs', 16 * MIB), ('cpefs', 16 * MIB), ('cache', 36200 * 1024)):
         run('truncate', '-s', size, work / name)
@@ -235,8 +251,11 @@ def small_partitions(work, args):
             os.setxattr(path, 'security.selinux', f'u:object_r:{label}:s0\0'.encode())
         run('truncate', '-s', size, work / name)
         run('mke2fs', '-q', '-t', 'ext4', '-b', 4096, '-O', '^metadata_csum,^orphan_file', '-d', content, work / name)
+        with open(work / f'other-{name}', 'wb') as other:
+            other.write(noise(4 * MIB))
+            other.truncate(size)
     # A file system that is larger than its partition: the ROM adds the borrowed part before it mounts it.
-    run('truncate', '-s', args.data * MIB + (BORROWED if args.grown else 0), work / 'userdata')
+    run('truncate', '-s', args.data * MIB + (BORROWED[args.flashed_with] if args.grown else 0), work / 'userdata')
     run('mkfs.f2fs', '-q', '-f', '-g', 'android', '-w', 4096, '-O',
         'encrypt,quota,verity,extra_attr,project_quota,compression,casefold', '-C', 'utf8', work / 'userdata')
     with open(work / 'userdata', 'r+b') as data:
@@ -268,7 +287,7 @@ def build(args):
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output) as folder:
         work = Path(folder)
-        small_partitions(work, args)
+        small_partitions(work, args, noise)
         with mounted(args.vendor) as vendor:
             small_vendor(vendor, work / 'small-vendor')
         vendor_image = output / 'vendor.img'
@@ -287,13 +306,14 @@ def build(args):
 
         content = {name: work / name for name in ('efs', 'cpefs', 'metadata', 'cache')}
         content |= {'slotinfo': bytes(65536), 'persistent': bytes(524288), 'misc': bytes(MIB)}
-        twice = {name: noise(size) for name, size in FIRMWARE.items()}
+        twice = {name: noise(size * 1024) for name, size in FIRMWARE.items()}
         twice['boot'] = padded((args.stock / 'boot.img').read_bytes(), 64 * MIB)
         twice['init_boot'] = padded((args.stock / 'init_boot.img').read_bytes(), 16 * MIB)
         twice['vendor_boot'] = padded(vendor_boot(args.recovery), 64 * MIB)
-        twice |= {name: (work / name).read_bytes() for name in OPERATOR}
         for name, data in twice.items():
             content |= {f'{name}_a': data, f'{name}_b': noise(len(data))}
+        for name in OPERATOR:
+            content |= {f'{name}_a': work / name, f'{name}_b': work / f'other-{name}'}
         content['bootloader_a'] = VERSIONS + content['bootloader_a'][len(VERSIONS):]
         for name in FIRST_STAGE:
             (output / name).write_bytes(noise(4 * MIB))
@@ -308,8 +328,7 @@ def build(args):
 
         rows = []
         for name, image in logical.items():
-            sectors = round_up(image.stat().st_size, 4096) // 512
-            rows.append((f'{name}_a', 1, 'group_basic_a', [(PLACES[name], sectors)]))
+            rows.append((f'{name}_a', 1, 'group_basic_a', [place_in_super(name, image, args.flashed_with)]))
             rows.append((f'{name}_b', 1, 'group_basic_b', []))
         base, first_of_super = output / 'base.img', places['super'][0]
         with open(base, 'wb') as disk:
@@ -334,14 +353,14 @@ def build(args):
             put(first_of_super, super_table(rows))
             for name, image in logical.items():
                 if name not in ('system', 'vendor'):
-                    put(first_of_super + PLACES[name] * 512, image)
+                    put(first_of_super + PLACES[name][0] * 512, image)
             start, end = partition_table(partitions, total)
             put(0, start)
             put(total - len(end), end)
 
     extents, at = [], 0
     for name in ('system', 'vendor'):
-        where, size = first_of_super + PLACES[name] * 512, logical[name].stat().st_size
+        where, size = first_of_super + PLACES[name][0] * 512, logical[name].stat().st_size
         if size % 4096:
             raise ValueError(f'{logical[name]} does not end at a block')
         extents += [f'RW {(where - at) // 512} FLAT "{base}" {at // 512}',
@@ -366,6 +385,8 @@ def main():
     parser.add_argument('--files', type=Path, help='folder with more files for the script, up to about 200 MiB; it '
                                                    'finds them in /metadata/test')
     parser.add_argument('--data', type=int, default=6144, help='size of the partition userdata in MiB')
+    parser.add_argument('--flashed-with', choices=('recovery', 'fastboot'), default='recovery',
+                        help='how DeathUI was installed: only fastboot leaves free room in super')
     parser.add_argument('--grown', action='store_true', help='let the file system of /data also cover the part that '
                                                              'the ROM borrows from super, which some phones may have')
     parser.add_argument('--output', type=Path, required=True)

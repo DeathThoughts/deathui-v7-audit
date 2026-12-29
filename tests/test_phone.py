@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 from pathlib import Path
 import random
 import re
@@ -76,6 +77,21 @@ class DiskTest(unittest.TestCase):
         places = [struct.unpack('<QIQI', tables[extents + 24 * n:extents + 24 * (n + 1)]) for n in range(number)]
         self.assertEqual(places, [(80, 0, 2048, 0), (8, 0, 4096, 0), (8, 0, 2200, 0)])
         self.assertEqual(struct.unpack('<I', table[128:132]), (1,), 'not marked as virtual A/B')
+
+    def test_only_fastboot_makes_system_as_small_as_the_image(self):
+        with tempfile.TemporaryDirectory() as folder:
+            image = Path(folder) / 'image'
+            image.write_bytes(bytes(8192))
+            stock = {name: disk.place_in_super(name, image, 'recovery') for name in disk.PLACES}
+            self.assertEqual(stock, disk.PLACES)
+            small = {name: disk.place_in_super(name, image, 'fastboot') for name in disk.PLACES}
+            self.assertEqual(small, disk.PLACES | {'system': (2048, 16), 'vendor': (17801216, 16)})
+            os.truncate(image, 8 << 30)
+            with self.assertRaisesRegex(ValueError, 'does not fit into system'):
+                disk.place_in_super('system', image, 'recovery')
+        ends = [(first, first + sectors) for first, sectors in sorted(disk.PLACES.values())]
+        for (_, end), (first, _) in zip(ends, ends[1:]):
+            self.assertLessEqual(end, first)
 
     def test_the_partition_table_is_valid_at_both_ends(self):
         total = 64 << 20

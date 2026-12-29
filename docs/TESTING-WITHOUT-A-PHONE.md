@@ -128,6 +128,8 @@ phone/start.py after --disk work/tester-disk --kernel work/Image --argument afte
 
 The other words that it takes stand at its top: phones that have to be refused, a script that dies, a power cut.
 
+- `disk.py --flashed-with fastboot` makes a phone that got DeathUI from a PC. Without it the phone got the zip in the
+  recovery. The two have their free room in `super` at different places, so an update has to be tried on both.
 - `disk.py --grown` lets the files of `/data` also lie in the part that the ROM borrows from `super`.
 - `start.py --boot NAME=VALUE` changes what the bootloader says: the other model with `em.model=SM-A556E` and
   `bootloader=A556EXXSABYI4`, a phone with a disabled vbmeta with `veritymode=`, `vbmeta.device_state=` and
@@ -175,6 +177,8 @@ Each of these took time once:
   of the command for its own.
 - **A check that has never failed proves nothing.** Toybox's `diff` writes `+line` and not `> line`, so a check that
   looked for `>` called every slot unchanged. Let a check see a change once before you believe it.
+- **One real phone is one kind of phone.** The first disk was made like the one phone whose log was here, and that one
+  was flashed with `fastboot`. Most people use the zip, and their `super` looks different.
 - **A virtual phone that is simpler than the real one passes too easily.** Before a tester gets something that writes
   to a phone, read the logs of real phones next to those of the virtual one. That is how the borrowed part of `/data`
   and the two extra disks were found.

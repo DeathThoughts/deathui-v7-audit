@@ -65,7 +65,8 @@ def lay_over(folder, name, parent):
         overlay.unlink(missing_ok=True)
         subprocess.run(['qemu-img', 'create', '-q', '-f', 'qcow2', '-b', base, '-F', form.replace('img', 'raw'),
                         overlay], check=True)
-        options += ['-drive', f'file={overlay},if=none,id=disk{number},format=qcow2,cache=unsafe,discard=unmap',
+        options += ['-drive', f'file={overlay},if=none,id=disk{number},format=qcow2,cache=unsafe,discard=unmap,'
+                    'detect-zeroes=unmap',
                     '-device', f'scsi-hd,bus=uas.0,lun={number},drive=disk{number},serial=phone{number},'
                                'logical_block_size=4096,physical_block_size=4096']
     return options
