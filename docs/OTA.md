@@ -45,7 +45,7 @@ a test update that changes 20 MB of `system`, the last ones [the file for a test
 | The mark of the bootloader cannot be emptied after the installation | The tester's file takes the update back: slot A is active again, and the engine is idle |
 | **Without root and over a network:** a program in the rights of Settings (`system_app`) gives the engine an address. The server answers like GitHub Releases, over https with a redirect | The engine follows the redirect and installs while it downloads. `/data` holds no copy of the package |
 | Our own step after such an update, started by init | It empties the mark of the bootloader in the new slot, in the rights of the engine and with SELinux enforcing |
-| **Two updates in a row,** from slot A to B and then from B to A, on an SM-A556B that got DeathUI by the zip | Both slots start, both images have the expected hash, and the files in `/data` are whole. The second package brings no start image: the engine copies the repaired one |
+| **Two updates in a row,** from slot A to B and then from B to A. SM-A556B that got DeathUI by the zip, with OrangeFox, and SM-A556E that got it from a PC, with TWRP | Both slots start, both images have the expected hash, and the files in `/data` are whole. The second package brings no start image: the engine copies the repaired one |
 
 The other slot needs no preparation. The engine copies the firmware by itself, which is also what
 [copy-partitions](A55X-RECOVERY-BUILDS.md#the-other-slot) does. AOSP copies only the partitions that are listed in
