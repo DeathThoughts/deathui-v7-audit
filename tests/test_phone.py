@@ -1,4 +1,8 @@
+import contextlib
 import hashlib
+import http.client
+from http.server import ThreadingHTTPServer
+import io
 import json
 import os
 from pathlib import Path
@@ -9,6 +13,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 import zipfile
@@ -21,6 +26,7 @@ import start  # noqa: E402
 import start_image  # noqa: E402
 import update  # noqa: E402
 import make_slot_test  # noqa: E402
+import over_the_air  # noqa: E402
 
 PHONE = Path(disk.__file__).parent
 
@@ -439,9 +445,14 @@ class SlotTestTest(unittest.TestCase):
             self.assertEqual(said.stdout.strip(), answer)
 
     def test_the_mark_of_the_bootloader_is_emptied_and_nothing_else(self):
+        for script in ('slot-test.sh', 'after-update.sh'):
+            self.empties_the_mark_and_nothing_else((PHONE / script).read_text())
+
+    def empties_the_mark_and_nothing_else(self, script):
         functions = re.findall(r'(?ms)^(?:first_stage\(\) .*?$|without_mark\(\) .*?$|empty_the_mark\(\) \{.*?^\}$)',
-                               (PHONE / 'slot-test.sh').read_text())
-        functions = '\n'.join(functions).replace('/dev/block/by-name', str(self.root))
+                               script)
+        self.assertEqual(len(functions), 3)
+        functions = 'here=a other=b\n' + '\n'.join(functions).replace('/dev/block/by-name', str(self.root))
         stage = disk.first_stage(random.Random(7).randbytes, started=True)
         emptied = stage[:43 * 4096] + bytes(4096) + stage[44 * 4096:]
         no_settings = stage[:42 * 4096] + bytes(4096) + stage[43 * 4096:]
@@ -481,12 +492,49 @@ class SlotTestTest(unittest.TestCase):
             make_slot_test.join(bytes(make_slot_test.SCRIPT_BLOCKS * 4096 + 1), [])
 
 
+class ServerTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        (Path(folder.name) / 'build3').mkdir()
+        (Path(folder.name) / 'build3/payload.bin').write_bytes(bytes(range(200)))
+        (Path(folder.name) / 'root.key').write_text('stays here')
+        handler = type('Handler', (over_the_air.Releases,), {'folder': Path(folder.name), 'log_message': print})
+        self.server = ThreadingHTTPServer(('127.0.0.1', 0), handler)
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def get(self, path, **headers):
+        connection = http.client.HTTPConnection(*self.server.server_address)
+        self.addCleanup(connection.close)
+        with contextlib.redirect_stdout(io.StringIO()):
+            connection.request('GET', path, headers=headers)
+            answer = connection.getresponse()
+            return answer, answer.read()
+
+    def test_the_server_answers_like_github_releases(self):
+        answer, content = self.get('/releases/download/build3/payload.bin', Range='bytes=0-199')
+        self.assertEqual((answer.status, content), (302, b''))
+        place = answer.headers['Location']
+        answer, content = self.get(place, Range='bytes=20-49')
+        self.assertEqual((answer.status, answer.headers['Content-Range']), (206, 'bytes 20-49/200'))
+        self.assertEqual(content, bytes(range(20, 50)))
+        self.assertEqual(self.get(place, Range='bytes=190-')[1], bytes(range(190, 200)))
+        self.assertEqual(self.get(place)[1], bytes(range(200)))
+
+    def test_the_server_gives_nothing_but_packages(self):
+        for path in ('/asset/build3/payload.bin', '/root.key', '/asset/../root.key?signature=throwaway', '/',
+                     '/asset/build4/payload.bin?signature=throwaway'):
+            self.assertEqual(self.get(path)[0].status, 404, path)
+
+
 class ScriptTest(unittest.TestCase):
     def test_the_scripts_are_valid_and_say_when_they_end(self):
         for file in PHONE.glob('*.sh'):
             subprocess.run(['bash' if file.name == 'fetch.sh' else 'sh', '-n', file], check=True)
         self.assertRegex((PHONE / 'functions.sh').read_text(), r'(?m)^    echo "@phone end"$')
-        for script in (PHONE / name for name in ('update-test.sh', 'slot-test-check.sh')):
+        for script in (PHONE / name for name in ('update-test.sh', 'slot-test-check.sh', 'over-the-air.sh')):
             self.assertIn('\n. /metadata/test/functions.sh\n', script.read_text())
             self.assertRegex(script.read_text().rstrip().splitlines()[-1], '^finish ')
 

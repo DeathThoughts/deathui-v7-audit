@@ -109,6 +109,29 @@ phone/start.py b --disk work/disk --kernel work/Image --from a --slot b        #
 
 `update.py --trial` makes up a change for any system image, and `--wrong-base` makes a package that has to be refused.
 
+### Updates over a network, without root
+
+This is how people would get them. A small program asks the engine in the rights of Settings, `over_the_air.py` serves
+the packages as GitHub Releases does, and init starts the step that the ROM needs after an update. The second update
+goes back to the first slot:
+
+```sh
+openssl req -x509 -newkey rsa:2048 -nodes -sha256 -subj '/CN=Throwaway test key' -keyout test.key -out test.crt
+phone/update.py BUILD-1.img --zip DeathUI-9-Revived-Update-to-BUILD-3.zip --whole init_boot=init_boot.img \
+    --key test.key --certificate test.crt --output updates/build3
+phone/update.py BUILD-3.img --trial --date 1793750234 --key test.key --certificate test.crt --output updates/trial
+phone/over_the_air.py --packages updates prepare --system BUILD-1.img --root-app libksud.so --r8 r8.jar \
+    --output work/over-the-air
+phone/disk.py --system BUILD-1.img --vendor work/vendor.img --stock work/stock --recovery work/orangefox.img \
+    --script phone/over-the-air.sh --files work/over-the-air --data 1536 --output work/air-disk
+phone/over_the_air.py --packages updates serve &
+phone/start.py one --disk work/air-disk --kernel work/Image --network --argument build3
+phone/start.py two --disk work/air-disk --kernel work/Image --network --argument trial --from one --slot b
+phone/start.py three --disk work/air-disk --kernel work/Image --argument none --from two
+```
+
+`libksud.so` comes out of the app of the kernel's root. Only the test needs it, to take the rights of Settings.
+
 ### A file for a tester
 
 What goes to a tester runs here first, in the same words. `phone/slot-test-check.sh` is the example: it starts the

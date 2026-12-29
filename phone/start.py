@@ -39,6 +39,8 @@ BOOT = {'hardware': 's5e8845', 'em.model': 'SM-A556B', 'bootloader': 'A556BXXSAB
 # As a USB disk it is called sda, like the storage of the phone. The SELinux labels of the partitions depend on that.
 MACHINE = '''qemu-system-aarch64 -M virt,gic-version=3 -cpu cortex-a76 -smp 4 -m 3072M -nographic -no-reboot -nic none
 -device qemu-xhci -device usb-uas,id=uas'''
+# The stock kernel modules mii, usbnet and cdc_ether in /system_dlkm/lib/modules drive this card.
+NETWORK = '-netdev user,id=net -device usb-net,netdev=net'
 # sda has the partitions, sdb and sdc have the first stage of the bootloader. Behind the first disk QEMU lists the last
 # one before the others, so slot A's comes last here to be sdb.
 DISKS = {'': 'phone.vmdk', '.fld_b': 'fld_b.img', '.fld_a': 'fld_a.img'}
@@ -127,6 +129,7 @@ def main():
     parser.add_argument('--boot', action='append', default=[], metavar='NAME=VALUE',
                         type=lambda text: text.split('=', 1), help='another value from the bootloader, or none at all')
     parser.add_argument('--recovery', type=Path, metavar='SCRIPT', help='start the recovery and run this script there')
+    parser.add_argument('--network', action='store_true', help='add a network card; this computer is 10.0.2.2 there')
     parser.add_argument('--seconds', type=int, default=900)
     parser.add_argument('--level', type=int, default=5, help='kernel messages to log, 7 shows those of init')
     args = parser.parse_args()
@@ -140,7 +143,8 @@ def main():
         del boot['force_normal_boot']
     command_line = ' '.join([ARGUMENTS, f'loglevel={args.level}',
                              *(f'androidboot.{name}={value}' for name, value in boot.items() if value)])
-    machine = [*MACHINE.split(), *disks, '-kernel', args.kernel, '-initrd', initrd, '-append', command_line]
+    machine = [*MACHINE.split(), *(NETWORK.split() if args.network else ()), *disks, '-kernel', args.kernel,
+               '-initrd', initrd, '-append', command_line]
     began, shown = time.monotonic(), 0
     with log.open('wb') as output:
         process = subprocess.Popen(machine, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT)
